@@ -256,13 +256,23 @@ describe('weekly plans and the trial day (ADR 029)', () => {
 });
 
 describe('meal eligibility and allergen safety', () => {
+  /**
+   * Eligibility per option, keyed by its recipes joined with "+". A combined meal (ADR 025)
+   * reports only its first recipe as `recipeSlug`, so keying by that alone let the combo
+   * overwrite the single meal.
+   */
   const optionsBy = (menu: {
-    days: { slots: { options: { recipeSlug: string; eligibility: { status: string } }[] }[] }[];
+    days: {
+      slots: {
+        options: { items: { recipeSlug: string }[]; eligibility: { status: string } }[];
+      }[];
+    }[];
   }) => {
     const map = new Map<string, string>();
     for (const day of menu.days)
       for (const slot of day.slots)
-        for (const o of slot.options) map.set(o.recipeSlug, o.eligibility.status);
+        for (const o of slot.options)
+          map.set(o.items.map((i) => i.recipeSlug).join('+'), o.eligibility.status);
     return map;
   };
 

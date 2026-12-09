@@ -38,6 +38,11 @@ const MEAL_DAYS = ['SCHEDULED', 'LOCKED', 'IN_PRODUCTION', 'PACKED'] as const;
 export const REMINDER_DAYS_BEFORE = 3;
 /** Second reminder this long before the last moment to continue without a pause. */
 export const LAST_CALL_HOURS = 12;
+/**
+ * Plans that ended this many days ago may still be renewed without a pause: a 5-day plan's
+ * last day is Friday, its next day Monday (only weekends are skipped between meal days).
+ */
+const ENDED_LOOKBACK_DAYS = 2;
 
 const WEEKDAYS = ['pon', 'uto', 'sre', 'čet', 'pet', 'sub', 'ned'];
 const dayLabel = (date: TLocalDate) => {
@@ -186,11 +191,10 @@ export class RenewalService implements OnModuleInit, OnModuleDestroy {
         'Adresa iz paketa više ne postoji ili nije u zoni dostave. Izaberite novi paket.',
       );
     }
-    const today = localDateOf(now);
-    const next =
-      lastDate && lastDate >= today
-        ? consumptionDates(addDays(lastDate, 1), 1, daysPerWeek)[0]!
-        : null;
+    // The next day with meals, also after the last one has passed: a 5-day plan that ends on
+    // Friday continues on Monday, and the no-pause deadline may fall on the weekend in between.
+    // A plan that ended long ago has a deadline in the past, which `orderBy` drops below.
+    const next = lastDate ? consumptionDates(addDays(lastDate, 1), 1, daysPerWeek)[0]! : null;
     const mode = await this.prisma.deliveryModeSetting.findUnique({
       where: {
         serviceAreaId_mode: { serviceAreaId: address.serviceAreaId, mode: sub.deliveryMode },
@@ -323,7 +327,10 @@ export class RenewalService implements OnModuleInit, OnModuleDestroy {
         days: {
           some: {
             status: { in: [...MEAL_DAYS] },
-            localDate: { gte: toDbDate(today), lte: toDbDate(horizon) },
+            localDate: {
+              gte: toDbDate(addDays(today, -ENDED_LOOKBACK_DAYS)),
+              lte: toDbDate(horizon),
+            },
           },
           none: { status: { in: [...MEAL_DAYS] }, localDate: { gt: toDbDate(horizon) } },
         },
@@ -336,6 +343,8 @@ export class RenewalService implements OnModuleInit, OnModuleDestroy {
       const s = await this.status(sub.userId, sub.id, now);
       if (!s.canRenew || !s.lastDate) continue;
       const orderBy = s.orderBy ? new Date(s.orderBy) : null;
+      // Already ended: only while continuing without a pause is still possible.
+      if (s.lastDate < today && !orderBy) continue;
       const lastCall =
         !s.trial && !!orderBy && now.getTime() >= orderBy.getTime() - LAST_CALL_HOURS * 3_600_000;
       if (s.trial && (s.lastDate !== today || now < localTimeToInstant(today, 12 * 60))) continue;
