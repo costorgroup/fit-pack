@@ -16,6 +16,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { addDays, localDateOf } from '../src/common/time/local-date.js';
 import { PrismaClient } from '../src/generated/prisma/client.js';
+import { pgPoolConfig } from '../src/database/pg-pool-config.js';
 
 if (process.env.NODE_ENV === 'production') {
   console.error('demo-driver-routes is a development tool and never runs in production.');
@@ -35,7 +36,7 @@ if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
 }
 
 const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  adapter: new PrismaPg(pgPoolConfig(process.env.DATABASE_URL!, process.env.DATABASE_CA_CERT)),
 });
 
 /** Demo street points around the centre of Kragujevac (approximate, inside the DEMO zone). */

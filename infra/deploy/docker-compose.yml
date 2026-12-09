@@ -6,8 +6,7 @@ name: fitpack
 x-next: &next
   build: &next-build
     context: ../..
-    dockerfile: infra/deploy/Dockerfile
-    target: next
+    dockerfile: infra/deploy/next.Dockerfile
   restart: unless-stopped
   environment: &next-env
     API_INTERNAL_URL: http://api:4000/v1
@@ -48,8 +47,7 @@ services:
   api:
     build:
       context: ../..
-      dockerfile: infra/deploy/Dockerfile
-      target: api
+      dockerfile: infra/deploy/api.Dockerfile
     restart: unless-stopped
     env_file: .env
     environment:
@@ -88,6 +86,7 @@ services:
         APP: web
         NEXT_PUBLIC_API_URL: https://${API_HOST}/v1
         NEXT_PUBLIC_WEBSITE_URL: https://${WEB_HOST}
+        SITE_INDEXABLE: ${SITE_INDEXABLE:-false}
     environment:
       <<: *next-env
       WEBSITE_PUBLIC_URL: https://${WEB_HOST}

@@ -140,8 +140,11 @@ pnpm dev              # API + web (website) + app + admin (+ Expo dev server)
 
 To put FitPack online for yourself only (password in front of the websites, simulated payments,
 no e-mail to real people), follow `docs/ops-runbooks/staging-deploy.md`. The files are in
-`infra/deploy/`: Dockerfile, Compose, Caddy (HTTPS + password) and the deploy, backup and server
+`infra/deploy/`: Dockerfiles, Compose, Caddy (HTTPS + password) and the deploy, backup and server
 setup scripts.
+
+To run it on DigitalOcean instead (App Platform, Managed PostgreSQL, a Valkey droplet, deploy on
+every push to `master`), follow `docs/ops-runbooks/digitalocean-deploy.md` with `.do/app.yaml`.
 
 ## Commands
 

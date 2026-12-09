@@ -3,6 +3,7 @@
 import { hash } from '@node-rs/argon2';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Prisma, PrismaClient } from '../src/generated/prisma/client.js';
+import { pgPoolConfig } from '../src/database/pg-pool-config.js';
 import { boundingBox, parseZoneGeometry } from '../src/modules/geography/geo.js';
 import { PERMISSIONS, ROLES } from '../src/modules/rbac/catalog.js';
 import { seedCatalog } from './seed-catalog.js';
@@ -20,7 +21,9 @@ const connectionString = process.env.DATABASE_URL;
 if (!connectionString) throw new Error('DATABASE_URL is required to seed.');
 const devPassword = process.env.SEED_DEV_PASSWORD ?? 'FitPack-dev-2026!';
 
-const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(pgPoolConfig(connectionString, process.env.DATABASE_CA_CERT)),
+});
 const d = (n: number) => new Prisma.Decimal(n.toFixed(6));
 
 /** Fictional demo zone roughly around central Kragujevac (for development only). */

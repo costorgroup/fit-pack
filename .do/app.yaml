@@ -1,0 +1,257 @@
+# FitPack on DigitalOcean App Platform: API + website + customer app + admin in one app.
+# Guide: docs/ops-runbooks/digitalocean-deploy.md
+#
+# App Platform does NOT read this file on push. It is the template for creating the app
+#   (Create App → "App Spec" upload, or: doctl apps create --spec .do/app.yaml)
+# and for later spec changes (doctl apps update <app-id> --spec .do/app.yaml).
+#
+# Values marked REPLACE_ME are secrets: never commit real ones here. Enter them in the control
+# panel (app → Settings → component → Environment Variables, tick "Encrypt"), or replace them
+# with the EV[…] encrypted values from `doctl apps spec get <app-id>`, which are safe to commit.
+#
+# Runs in NODE_ENV=staging: simulated payments, e-mail into admin › Razvojno sanduče. The API
+# refuses NODE_ENV=production until real payment, fiscalization and storage adapters exist.
+
+name: fitpack
+region: fra
+
+# Private network to the Valkey droplet (step 3 of the guide). Uncomment with the VPC's UUID.
+# vpc:
+#   id: REPLACE_ME_VPC_UUID
+
+alerts:
+  - rule: DEPLOYMENT_FAILED
+  - rule: DOMAIN_FAILED
+
+domains:
+  - domain: fitpack.rs
+    type: PRIMARY
+  - domain: app.fitpack.rs
+    type: ALIAS
+  - domain: admin.fitpack.rs
+    type: ALIAS
+  - domain: api.fitpack.rs
+    type: ALIAS
+
+# Each host goes to its own component. Everything else (fitpack.rs, the starter domain) goes to
+# the website.
+ingress:
+  rules:
+    - component:
+        name: api
+      match:
+        authority:
+          exact: api.fitpack.rs
+        path:
+          prefix: /
+    - component:
+        name: app
+      match:
+        authority:
+          exact: app.fitpack.rs
+        path:
+          prefix: /
+    - component:
+        name: admin
+      match:
+        authority:
+          exact: admin.fitpack.rs
+        path:
+          prefix: /
+    - component:
+        name: web
+      match:
+        path:
+          prefix: /
+
+# The existing Managed PostgreSQL cluster (create it first; step 2 of the guide).
+databases:
+  - name: db
+    engine: PG
+    version: '17'
+    production: true
+    cluster_name: fitpack-db
+    db_name: fitpack
+    db_user: fitpack
+
+services:
+  # ── API ──────────────────────────────────────────────────────────────────────
+  - name: api
+    github:
+      repo: costorgroup/fit-pack
+      branch: master
+      deploy_on_push: true
+    dockerfile_path: infra/deploy/api.Dockerfile
+    source_dir: /
+    http_port: 4000
+    # Exactly one instance: the in-process jobs (renewal reminders, notifications) are not
+    # safe to run twice at the same time.
+    instance_count: 1
+    instance_size_slug: apps-s-1vcpu-1gb
+    health_check:
+      http_path: /v1/health
+      # Migrations run before the API listens.
+      initial_delay_seconds: 60
+      period_seconds: 10
+      timeout_seconds: 5
+      failure_threshold: 6
+    envs:
+      - key: NODE_ENV
+        value: staging
+      - key: API_PORT
+        value: '4000'
+      - key: API_PUBLIC_URL
+        value: https://api.fitpack.rs
+      - key: WEB_APP_PUBLIC_URL
+        value: https://app.fitpack.rs
+      - key: ADMIN_APP_PUBLIC_URL
+        value: https://admin.fitpack.rs
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://fitpack.rs,https://app.fitpack.rs,https://admin.fitpack.rs
+      - key: COOKIE_SECURE
+        value: 'true'
+      # Managed database: URL (sslmode=require, used as-is by `prisma migrate deploy`) and its CA
+      # (the API and seed verify the server against it).
+      - key: DATABASE_URL
+        value: ${db.DATABASE_URL}
+      - key: DATABASE_CA_CERT
+        value: ${db.CA_CERT}
+      # redis://:<password>@<droplet private IP>:6379
+      - key: REDIS_URL
+        type: SECRET
+        value: REPLACE_ME
+      # openssl rand -hex 32 — a different value for each.
+      - key: JWT_ACCESS_SECRET
+        type: SECRET
+        value: REPLACE_ME
+      - key: JWT_REFRESH_SECRET
+        type: SECRET
+        value: REPLACE_ME
+      - key: MFA_ENCRYPTION_KEY
+        type: SECRET
+        value: REPLACE_ME
+      - key: PAYMENT_WEBHOOK_SECRET
+        type: SECRET
+        value: REPLACE_ME
+      # Password of the demo accounts (*@fitpack.test) the seed creates. Not the README one.
+      - key: SEED_DEV_PASSWORD
+        type: SECRET
+        value: REPLACE_ME
+      - key: AUTH_RATE_LIMIT_PER_MINUTE
+        value: '10'
+      - key: JOBS_ENABLED
+        value: 'true'
+      - key: EMAIL_DISPATCHER_ENABLED
+        value: 'true'
+      - key: PUSH_DISPATCHER_ENABLED
+        value: 'true'
+      - key: API_DOCS_ENABLED
+        value: 'false'
+      - key: STAFF_MFA_REQUIRED
+        value: 'false'
+      - key: EMAIL_FROM
+        value: FitPack <no-reply@fitpack.rs>
+      # The container disk is wiped on every deploy; the e-mails themselves stay in the database.
+      - key: DEV_MAILBOX_DIR
+        value: /tmp/fitpack-mail
+      - key: EMAIL_PROVIDER
+        value: development
+      - key: PAYMENT_PROVIDER
+        value: development
+      - key: FISCALIZATION_PROVIDER
+        value: development
+      - key: MAPS_PROVIDER
+        value: development
+      - key: PUSH_PROVIDER
+        value: development
+      - key: OBJECT_STORAGE_PROVIDER
+        value: development
+
+  # ── Website (fitpack.rs) ─────────────────────────────────────────────────────
+  - name: web
+    github:
+      repo: costorgroup/fit-pack
+      branch: master
+      deploy_on_push: true
+    dockerfile_path: infra/deploy/next.Dockerfile
+    source_dir: /
+    http_port: 3000
+    instance_count: 1
+    instance_size_slug: apps-s-1vcpu-0.5gb
+    envs:
+      # BUILD_TIME values reach the Dockerfile as --build-arg (compiled into the pages).
+      - key: APP
+        value: web
+        scope: BUILD_TIME
+      - key: NEXT_PUBLIC_API_URL
+        value: https://api.fitpack.rs/v1
+        scope: BUILD_TIME
+      - key: NEXT_PUBLIC_WEBSITE_URL
+        value: https://fitpack.rs
+        scope: BUILD_TIME
+      # true only at the public launch.
+      - key: SITE_INDEXABLE
+        value: 'false'
+        scope: RUN_AND_BUILD_TIME
+      - key: API_INTERNAL_URL
+        value: ${api.PRIVATE_URL}/v1
+        scope: RUN_TIME
+      - key: WEBSITE_PUBLIC_URL
+        value: https://fitpack.rs
+        scope: RUN_TIME
+      - key: WEB_APP_PUBLIC_URL
+        value: https://app.fitpack.rs
+        scope: RUN_TIME
+      - key: WEBSITE_DEFAULT_CITY
+        value: kragujevac
+        scope: RUN_TIME
+
+  # ── Customer app (app.fitpack.rs) ────────────────────────────────────────────
+  - name: app
+    github:
+      repo: costorgroup/fit-pack
+      branch: master
+      deploy_on_push: true
+    dockerfile_path: infra/deploy/next.Dockerfile
+    source_dir: /
+    http_port: 3000
+    instance_count: 1
+    instance_size_slug: apps-s-1vcpu-0.5gb
+    envs:
+      - key: APP
+        value: app
+        scope: BUILD_TIME
+      - key: NEXT_PUBLIC_API_URL
+        value: https://api.fitpack.rs/v1
+        scope: BUILD_TIME
+      - key: NEXT_PUBLIC_WEBSITE_URL
+        value: https://fitpack.rs
+        scope: BUILD_TIME
+      - key: API_INTERNAL_URL
+        value: ${api.PRIVATE_URL}/v1
+        scope: RUN_TIME
+
+  # ── Admin (admin.fitpack.rs) ─────────────────────────────────────────────────
+  - name: admin
+    github:
+      repo: costorgroup/fit-pack
+      branch: master
+      deploy_on_push: true
+    dockerfile_path: infra/deploy/next.Dockerfile
+    source_dir: /
+    http_port: 3000
+    instance_count: 1
+    instance_size_slug: apps-s-1vcpu-0.5gb
+    envs:
+      - key: APP
+        value: admin
+        scope: BUILD_TIME
+      - key: NEXT_PUBLIC_API_URL
+        value: https://api.fitpack.rs/v1
+        scope: BUILD_TIME
+      - key: NEXT_PUBLIC_WEBSITE_URL
+        value: https://fitpack.rs
+        scope: BUILD_TIME
+      - key: API_INTERNAL_URL
+        value: ${api.PRIVATE_URL}/v1
+        scope: RUN_TIME

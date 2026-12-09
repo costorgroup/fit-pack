@@ -38,6 +38,11 @@ const envSchema = z
       .default('true')
       .transform((value) => value === 'true'),
     DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, 'DATABASE_URL must be a PostgreSQL URL'),
+    /** PEM CA of a managed database whose certificate Node does not trust (DigitalOcean). */
+    DATABASE_CA_CERT: z
+      .string()
+      .includes('BEGIN CERTIFICATE', { error: 'DATABASE_CA_CERT must be a PEM certificate' })
+      .optional(),
     REDIS_URL: z.string().regex(/^rediss?:\/\//, 'REDIS_URL must be a redis:// URL'),
     CORS_ALLOWED_ORIGINS: csv,
     APP_TIMEZONE: z.literal('Europe/Belgrade').default('Europe/Belgrade'),
@@ -213,6 +218,7 @@ export type TAppConfig = {
     devInboxEnabled: boolean;
   };
   databaseUrl: string;
+  databaseCaCert: string | null;
   redisUrl: string;
   corsAllowedOrigins: string[];
   timezone: 'Europe/Belgrade';
@@ -289,6 +295,7 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): TAppConfig => 
       devInboxEnabled: e.NODE_ENV !== 'production' && e.PUSH_PROVIDER === 'development',
     },
     databaseUrl: e.DATABASE_URL,
+    databaseCaCert: e.DATABASE_CA_CERT ?? null,
     redisUrl: e.REDIS_URL,
     corsAllowedOrigins: e.CORS_ALLOWED_ORIGINS,
     timezone: e.APP_TIMEZONE,
