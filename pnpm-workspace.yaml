@@ -1,0 +1,25 @@
+packages:
+  - apps/*
+  - packages/*
+  - e2e
+
+# Dependencies allowed to run install scripts (pnpm blocks all others by default).
+allowBuilds:
+  '@embedded-postgres/darwin-arm64': true
+  '@prisma/engines': true
+  '@swc/core': true
+  esbuild: true
+  prisma: true
+  '@scarf/scarf': false
+  # Ships prebuilt binaries; its script only compiles a fallback from source.
+  '@parcel/watcher': false
+
+# openapi-typescript declares typescript ^5 but generates correctly with 6 (verified in Phase 0).
+peerDependencyRules:
+  allowedVersions:
+    openapi-typescript>typescript: '6'
+
+# pnpm delays very fresh releases by default; this one is required by Expo SDK 58 typings.
+minimumReleaseAgeExclude:
+  - '@types/react@19.3.1'
+  - expo-notifications@58.1.10

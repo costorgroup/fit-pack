@@ -1,0 +1,43 @@
+# HTTPS for every host (Let's Encrypt, automatic) and a password in front of the websites
+# while FitPack is not public. The API stays open: the phone app needs it and it has its own
+# sign-in.
+# At launch, delete the `import protected` lines (and the X-Robots-Tag) to open the sites.
+{
+	email {$ACME_EMAIL}
+}
+
+(protected) {
+	basic_auth {
+		{$BASIC_AUTH_USER} {$BASIC_AUTH_HASH}
+	}
+	header X-Robots-Tag "noindex, nofollow"
+}
+
+(common) {
+	encode zstd gzip
+	header -Server
+}
+
+{$WEB_HOST} {
+	import common
+	import protected
+	reverse_proxy web:3000
+}
+
+{$APP_HOST} {
+	import common
+	import protected
+	reverse_proxy app:3000
+}
+
+{$ADMIN_HOST} {
+	import common
+	import protected
+	reverse_proxy admin:3000
+}
+
+{$API_HOST} {
+	import common
+	header X-Robots-Tag "noindex, nofollow"
+	reverse_proxy api:4000
+}

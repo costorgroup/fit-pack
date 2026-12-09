@@ -1,0 +1,9 @@
+{
+  "extends": "@fitpack/config/tsconfig/library.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "lib": ["ES2023"],
+    "types": ["jest"]
+  },
+  "include": ["src"]
+}

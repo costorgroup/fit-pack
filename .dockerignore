@@ -1,0 +1,19 @@
+# Docker build context for infra/deploy/Dockerfile: sources only.
+**/node_modules
+**/.next
+**/dist
+**/.turbo
+**/.expo
+**/coverage
+.git
+.local
+.env
+.env.*
+!.env.example
+infra/deploy/.env
+infra/deploy/backups
+e2e/test-results
+e2e/playwright-report
+apps/api/src/generated
+apps/mobile/ios
+apps/mobile/android

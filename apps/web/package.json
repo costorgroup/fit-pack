@@ -1,0 +1,35 @@
+{
+  "name": "@fitpack/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "next typegen && tsc --noEmit"
+  },
+  "dependencies": {
+    "@emotion/react": "11.14.0",
+    "@emotion/styled": "11.14.1",
+    "@fitpack/api-client": "workspace:*",
+    "@fitpack/contracts": "workspace:*",
+    "@fitpack/i18n": "workspace:*",
+    "@fitpack/theme": "workspace:*",
+    "@fitpack/ui-web": "workspace:*",
+    "@fitpack/utils": "workspace:*",
+    "next": "16.4.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "server-only": "0.0.1"
+  },
+  "devDependencies": {
+    "@fitpack/config": "workspace:*",
+    "@types/node": "24.19.2",
+    "@types/react": "19.3.1",
+    "@types/react-dom": "19.3.0",
+    "eslint": "10.15.0",
+    "typescript": "6.0.3"
+  }
+}

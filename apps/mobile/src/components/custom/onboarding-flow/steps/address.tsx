@@ -1,0 +1,265 @@
+import styled from '@emotion/native';
+import { ApiError, type TAddress, unwrap } from '@fitpack/api-client';
+import { addressSchema, type TAddressForm } from '@fitpack/contracts';
+import { Alert, Input } from '@fitpack/ui-native';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import { LocationMap } from '../../location-map';
+import type { TLatLng } from '../../location-map/types';
+import { OptionCards } from '../../option-cards';
+import { WizardStep } from '../../wizard-step';
+import { api } from '@/lib/api';
+import { errorMessage } from '@/lib/errors';
+import type { TStepProps } from '../types';
+import { useScreens } from '../use-screens';
+
+const SCoverage = styled.Text<{ $ok: boolean | null }>(({ theme, $ok }) => ({
+  ...theme.typography.fonts.semibold,
+  fontSize: theme.typography.sizesNumber.sm,
+  color:
+    $ok === null
+      ? theme.colors.text.secondary
+      : $ok
+        ? theme.colors.success.text
+        : theme.colors.danger.text,
+}));
+
+const NEW = 'NEW';
+const round = (n: number) => Math.round(n * 1e5) / 1e5;
+type TField =
+  | 'street'
+  | 'houseNumber'
+  | 'postalCode'
+  | 'entrance'
+  | 'floor'
+  | 'apartment'
+  | 'intercom'
+  | 'deliveryNotes';
+const LABELS: Record<TField, string> = {
+  street: 'Ulica',
+  houseNumber: 'Broj',
+  postalCode: 'Poštanski broj',
+  entrance: 'Ulaz (opciono)',
+  floor: 'Sprat (opciono)',
+  apartment: 'Stan (opciono)',
+  intercom: 'Interfon (opciono)',
+  deliveryNotes: 'Napomena za dostavljača (opciono)',
+};
+
+/** Saved address, or a new one in three screens: map pin → street → courier details. */
+export const AddressStep = (props: TStepProps) => {
+  const addresses = useQuery({
+    queryKey: ['me', 'addresses'],
+    queryFn: () => unwrap(api.GET('/v1/me/addresses')),
+  });
+  const cities = useQuery({
+    queryKey: ['public', 'cities'],
+    queryFn: () => unwrap(api.GET('/v1/public/cities')),
+  });
+  const city = cities.data?.[0];
+  if (addresses.isPending || cities.isPending) return null;
+  if (!city)
+    return <Alert tone="warning" message="Dostava trenutno nije dostupna ni u jednom gradu." />;
+  return (
+    <AddressFlow
+      {...props}
+      saved={addresses.data ?? []}
+      center={{ latitude: Number(city.centerLat), longitude: Number(city.centerLng) }}
+      cityName={city.name}
+    />
+  );
+};
+
+const AddressFlow = ({
+  saved,
+  center,
+  cityName,
+  ...props
+}: TStepProps & { saved: TAddress[]; center: TLatLng; cityName: string }) => {
+  const { onboarding, onDone } = props;
+  const queryClient = useQueryClient();
+  const [choice, setChoice] = useState<string>(
+    saved.some((a) => a.id === onboarding.addressId)
+      ? onboarding.addressId!
+      : saved.length
+        ? ''
+        : NEW,
+  );
+  const keys =
+    saved.length === 0
+      ? (['pin', 'street', 'extras'] as const)
+      : choice === NEW
+        ? (['list', 'pin', 'street', 'extras'] as const)
+        : (['list'] as const);
+  const screens = useScreens<'list' | 'pin' | 'street' | 'extras'>(keys, props);
+  const [location, setLocation] = useState<TLatLng | null>(null);
+  const [source, setSource] = useState<'USER_PINNED' | 'DEVICE_LOCATION'>('USER_PINNED');
+  const [formError, setFormError] = useState<string | null>(null);
+  const coverage = useQuery({
+    queryKey: [
+      'public',
+      'serviceability',
+      location && round(location.latitude),
+      location && round(location.longitude),
+    ],
+    queryFn: () =>
+      unwrap(
+        api.GET('/v1/public/serviceability', {
+          params: { query: { lat: location!.latitude, lng: location!.longitude } },
+        }),
+      ),
+    enabled: !!location,
+  });
+  const ok = location && coverage.data ? coverage.data.serviceable : null;
+  const { control, handleSubmit, formState, trigger } = useForm<TAddressForm>({
+    resolver: zodResolver(addressSchema),
+    defaultValues: { street: '', houseNumber: '', postalCode: '34000' },
+  });
+  const choose = useMutation({
+    mutationFn: (addressId: string) =>
+      unwrap(api.PUT('/v1/me/onboarding/steps/address', { body: { addressId } })),
+    onSuccess: onDone,
+  });
+  const saveNew = handleSubmit(async (values) => {
+    setFormError(null);
+    if (!location) return setFormError('Označite lokaciju na mapi.');
+    try {
+      const created = await unwrap(
+        api.POST('/v1/me/addresses', {
+          body: {
+            ...values,
+            postalCode: values.postalCode || undefined,
+            lat: location.latitude,
+            lng: location.longitude,
+            locationSource: source,
+          },
+        }),
+      );
+      await queryClient.invalidateQueries({ queryKey: ['me', 'addresses'] });
+      choose.mutate(created.id);
+    } catch (error) {
+      setFormError(
+        error instanceof ApiError && error.code === 'ADDRESS_NOT_SERVICEABLE'
+          ? 'Ova lokacija je van zone dostave. Vratite se i proverite pin.'
+          : errorMessage(error),
+      );
+    }
+  });
+  const field = (name: TField, extra: Partial<Parameters<typeof Input>[0]> = {}) => (
+    <Controller
+      key={name}
+      control={control}
+      name={name}
+      render={({ field: f }) => (
+        <Input
+          label={LABELS[name]}
+          value={f.value ?? ''}
+          onChangeText={f.onChange}
+          error={formState.errors[name]?.message}
+          {...extra}
+        />
+      )}
+    />
+  );
+
+  if (screens.key === 'list')
+    return (
+      <WizardStep
+        screenKey="list"
+        title="Gde da dostavljamo?"
+        hint="Izaberite sačuvanu adresu ili dodajte novu."
+        illustration="home"
+        error={choose.isError ? errorMessage(choose.error) : null}
+        submitting={choose.isPending}
+        submitDisabled={!choice}
+        onBack={screens.back}
+        onSubmit={() => (choice === NEW ? screens.next() : choose.mutate(choice))}
+      >
+        <OptionCards
+          legend="Adresa dostave"
+          value={choice}
+          onChange={setChoice}
+          options={[
+            ...saved.map((a) => ({
+              value: a.id,
+              label: `${a.street} ${a.houseNumber}`,
+              description: [a.cityName, a.zoneName].filter(Boolean).join(' · '),
+              illustration: 'home',
+            })),
+            {
+              value: NEW,
+              label: 'Nova adresa',
+              description: 'Označite je na mapi, proverićemo da li dostavljamo.',
+              illustration: 'location',
+            },
+          ]}
+        />
+      </WizardStep>
+    );
+  if (screens.key === 'pin')
+    return (
+      <WizardStep
+        screenKey="pin"
+        title="Označite gde dostavljamo"
+        hint="Pomerite mapu tako da je pin na ulazu u zgradu."
+        submitDisabled={!location || ok !== true}
+        onBack={screens.back}
+        onSubmit={screens.next}
+      >
+        <LocationMap
+          initialCenter={location ?? center}
+          onChange={(value, how) => {
+            setLocation(value);
+            setSource(how);
+          }}
+        />
+        <SCoverage $ok={location ? ok : null} accessibilityLiveRegion="polite">
+          {!location
+            ? `Grad: ${cityName}. Pomerite mapu do vaše adrese.`
+            : ok === null
+              ? 'Proveravam zonu dostave…'
+              : ok
+                ? `Dostavljamo na ovu lokaciju (${coverage.data?.zoneName}).`
+                : 'Ova lokacija je van zone dostave.'}
+        </SCoverage>
+      </WizardStep>
+    );
+  if (screens.key === 'street')
+    return (
+      <WizardStep
+        screenKey="street"
+        title="Ulica i broj"
+        hint="Kako piše na zgradi."
+        illustration="home"
+        onBack={screens.back}
+        onSubmit={() =>
+          void trigger(['street', 'houseNumber', 'postalCode']).then(
+            (valid) => valid && screens.next(),
+          )
+        }
+      >
+        {field('street', { autoComplete: 'street-address', autoFocus: true })}
+        {field('houseNumber')}
+        {field('postalCode', { keyboardType: 'number-pad', autoComplete: 'postal-code' })}
+      </WizardStep>
+    );
+  return (
+    <WizardStep
+      screenKey="extras"
+      title="Još par detalja za dostavljača"
+      hint="Sve je opciono, ali pomaže da paket stigne brže."
+      illustration="truck"
+      error={formError ?? (choose.isError ? errorMessage(choose.error) : null)}
+      submitLabel="Sačuvaj adresu"
+      submitting={formState.isSubmitting || choose.isPending}
+      onBack={screens.back}
+      onSubmit={() => void saveNew()}
+    >
+      {(['entrance', 'floor', 'apartment', 'intercom', 'deliveryNotes'] as const).map((n) =>
+        field(n),
+      )}
+    </WizardStep>
+  );
+};

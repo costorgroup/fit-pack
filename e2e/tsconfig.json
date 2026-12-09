@@ -1,0 +1,5 @@
+{
+  "extends": "@fitpack/config/tsconfig/library.json",
+  "compilerOptions": { "lib": ["DOM", "ES2023"], "types": ["node"] },
+  "include": ["tests", "playwright.config.ts"]
+}

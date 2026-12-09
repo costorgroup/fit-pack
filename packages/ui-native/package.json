@@ -1,0 +1,38 @@
+{
+  "name": "@fitpack/ui-native",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@emotion/native": "11.11.0",
+    "@emotion/react": "11.14.0",
+    "@fitpack/i18n": "workspace:*",
+    "@fitpack/theme": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0",
+    "react-native": "^0.88.0",
+    "react-native-svg": "^15.0.0"
+  },
+  "devDependencies": {
+    "@fitpack/config": "workspace:*",
+    "@testing-library/react-native": "14.1.0",
+    "@types/jest": "30.0.0",
+    "@types/react": "19.3.1",
+    "eslint": "10.15.0",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-svg": "15.16.0",
+    "test-renderer": "1.3.1",
+    "typescript": "6.0.3"
+  }
+}

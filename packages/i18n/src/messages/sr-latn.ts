@@ -1,0 +1,37 @@
+export const srLatn = {
+  common: {
+    loading: 'Učitavanje…',
+    retry: 'Pokušaj ponovo',
+    save: 'Sačuvaj',
+    cancel: 'Otkaži',
+    continue: 'Nastavi',
+    back: 'Nazad',
+    comingSoon: 'Uskoro',
+    skipToContent: 'Preskoči na sadržaj',
+    errorGeneric: 'Došlo je do greške. Pokušajte ponovo.',
+    notFound: 'Stranica nije pronađena.',
+  },
+  theme: {
+    label: 'Tema',
+    light: 'Svetla',
+    dark: 'Tamna',
+    system: 'Sistemska',
+    modalTitle: 'Izgled aplikacije',
+    modalDescription: 'Izbor se čuva na ovom uređaju i odmah primenjuje.',
+    lightHint: 'Svetle površine, za dan',
+    darkHint: 'Prijatnije za oči uveče',
+    systemHint: 'Prati podešavanje uređaja',
+    done: 'Gotovo',
+  },
+  shell: {
+    inProgressTitle: 'Modul je u izradi',
+    inProgressBody: 'Ova funkcionalnost se uvodi u fazi {phase} implementacije.',
+  },
+  nav: {
+    home: 'Početna',
+    menu: 'Meni',
+    calendar: 'Kalendar',
+    deliveries: 'Dostave',
+    profile: 'Profil',
+  },
+} as const;

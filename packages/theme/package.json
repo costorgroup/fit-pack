@@ -1,0 +1,27 @@
+{
+  "name": "@fitpack/theme",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@emotion/react": "^11.14.0"
+  },
+  "devDependencies": {
+    "@emotion/react": "11.14.0",
+    "@fitpack/config": "workspace:*",
+    "@types/react": "19.3.1",
+    "eslint": "10.15.0",
+    "react": "19.3.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.1"
+  }
+}

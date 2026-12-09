@@ -1,0 +1,4 @@
+{
+  "extends": "@fitpack/config/tsconfig/library.json",
+  "include": ["src"]
+}

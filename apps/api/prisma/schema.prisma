@@ -1,0 +1,3338 @@
+// FitPack relational schema. Domain models are added per implementation phase
+// (docs/implementation-status.md). Conventions: UUID ids, timestamptz, Decimal for money and
+// quantities, append-only history for financial/food-safety data.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Company-wide public brand configuration (accent color, logos, store links).
+/// Distinct from each user's light/dark preference. Exactly one row per `key`
+/// (`default` today); `version` increments on every change for cache invalidation.
+model PublicBrandSetting {
+  id           String   @id @default(uuid()) @db.Uuid
+  key          String   @unique @db.VarChar(64)
+  companyName  String   @db.VarChar(120)
+  accentHex    String   @db.Char(7)
+  logoLightUrl String?  @db.VarChar(2048)
+  logoDarkUrl  String?  @db.VarChar(2048)
+  supportEmail String?  @db.VarChar(254)
+  supportPhone String?  @db.VarChar(32)
+  /// Set only once a verified, published store listing exists. Never placeholder URLs.
+  appStoreUrl  String?  @db.VarChar(2048)
+  playStoreUrl String?  @db.VarChar(2048)
+  version      Int      @default(1)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+
+  @@map("public_brand_setting")
+}
+
+// ---------------------------------------------------------------------------------------
+// Identity, sessions and RBAC (Phase 1, ADR 003)
+// ---------------------------------------------------------------------------------------
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum ThemeMode {
+  LIGHT
+  DARK
+  SYSTEM
+}
+
+enum SessionAudience {
+  CUSTOMER
+  STAFF
+}
+
+enum ClientType {
+  WEB
+  ADMIN
+  MOBILE
+  OTHER
+}
+
+enum VerificationPurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+  STAFF_INVITE
+  /// A household member taking over their own profile (ADR 020); `email` is the invited address.
+  HOUSEHOLD_INVITE
+}
+
+model User {
+  id               String     @id @default(uuid()) @db.Uuid
+  /// Normalized (trimmed, lower-case). Uniqueness is enforced on this value.
+  email            String     @unique @db.VarChar(254)
+  /// Argon2id hash. Null for invited staff who have not set a password yet.
+  passwordHash     String?    @db.VarChar(255)
+  emailVerifiedAt  DateTime?  @db.Timestamptz(3)
+  phoneE164        String?    @db.VarChar(16)
+  phoneVerifiedAt  DateTime?  @db.Timestamptz(3)
+  status           UserStatus @default(ACTIVE)
+  preferredLocale  String     @default("sr-Latn-RS") @db.VarChar(16)
+  themeMode        ThemeMode  @default(SYSTEM)
+  failedLoginCount Int        @default(0)
+  lockedUntil      DateTime?  @db.Timestamptz(3)
+  lastLoginAt      DateTime?  @db.Timestamptz(3)
+  termsAcceptedAt  DateTime?  @db.Timestamptz(3)
+  termsVersion     String?    @db.VarChar(32)
+  /// Household member managed by another customer (ADR 019): no login of its own; the
+  /// owner acts for it and receives its e-mails. Its email is a non-deliverable placeholder.
+  managedById      String?    @db.Uuid
+  /// Free label shown to the owner, e.g. "Partnerka", "Sin".
+  householdLabel   String?    @db.VarChar(40)
+  createdAt        DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime   @updatedAt @db.Timestamptz(3)
+
+  managedBy            User?                        @relation("Household", fields: [managedById], references: [id], onDelete: Restrict)
+  householdMembers     User[]                       @relation("Household")
+  paymentGroups        PaymentGroup[]
+  sessions             UserSession[]
+  verificationTokens   VerificationToken[]
+  roles                UserRole[]                   @relation("UserRoles")
+  grantedRoles         UserRole[]                   @relation("UserRoleGrantedBy")
+  customerProfile      CustomerProfile?
+  onboardingAnswers    OnboardingAnswer[]
+  addresses            CustomerAddress[]
+  emails               EmailOutbox[]
+  auditEntries         AuditLog[]
+  allergens            CustomerAllergen[]
+  excludedIngredients  CustomerExcludedIngredient[]
+  nutritionProfile     NutritionProfile?
+  pushDevices          PushDevice[]
+  pushMessages         PushOutbox[]
+  bodyMeasurements     BodyMeasurement[]
+  quotes               Quote[]
+  orders               Order[]
+  promotionRedemptions PromotionRedemption[]
+  subscriptions        Subscription[]
+  consumptionDays      ConsumptionDay[]
+  changeRequests       ChangeRequest[]
+  driverProfile        DriverProfile?
+  mfa                  UserMfa?
+  notificationPrefs    NotificationPreference?
+  credits              CustomerCreditEntry[]
+  privacyRequests      PrivacyRequest[]
+  drivenRoutes         DeliveryRoute[]              @relation("RouteDriver")
+  cashShifts           DriverCashShift[]
+
+  supportThreads  SupportThread[]  @relation("SupportThreadCustomer")
+  assignedSupport SupportThread[]  @relation("SupportThreadAssignee")
+  supportMessages SupportMessage[] @relation("SupportMessageAuthor")
+
+  @@index([managedById])
+  @@map("user")
+}
+
+model UserSession {
+  id            String          @id @default(uuid()) @db.Uuid
+  userId        String          @db.Uuid
+  audience      SessionAudience
+  clientType    ClientType
+  userAgent     String?         @db.VarChar(512)
+  createdAt     DateTime        @default(now()) @db.Timestamptz(3)
+  lastUsedAt    DateTime        @default(now()) @db.Timestamptz(3)
+  expiresAt     DateTime        @db.Timestamptz(3)
+  revokedAt     DateTime?       @db.Timestamptz(3)
+  revokedReason String?         @db.VarChar(64)
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokens RefreshToken[]
+
+  @@index([userId, revokedAt])
+  @@map("user_session")
+}
+
+/// Rotating refresh tokens. Only SHA-256 hashes are stored. `usedAt` marks rotation.
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  sessionId String    @db.Uuid
+  tokenHash String    @unique @db.Char(64)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+
+  session UserSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("refresh_token")
+}
+
+model VerificationToken {
+  id           String              @id @default(uuid()) @db.Uuid
+  userId       String              @db.Uuid
+  purpose      VerificationPurpose
+  tokenHash    String              @unique @db.Char(64)
+  /// Hash of the 6-digit code (email verification only), salted with the token id.
+  codeHash     String?             @db.Char(64)
+  attemptCount Int                 @default(0)
+  /// HOUSEHOLD_INVITE only: the address the invitation went to (becomes the login).
+  email        String?             @db.VarChar(254)
+  expiresAt    DateTime            @db.Timestamptz(3)
+  consumedAt   DateTime?           @db.Timestamptz(3)
+  createdAt    DateTime            @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose, createdAt])
+  @@map("verification_token")
+}
+
+model Role {
+  id          String   @id @default(uuid()) @db.Uuid
+  /// Stable code, e.g. SUPER_ADMIN, KITCHEN_MANAGER, CUSTOMER.
+  code        String   @unique @db.VarChar(64)
+  name        String   @db.VarChar(120)
+  description String?  @db.VarChar(500)
+  /// Staff roles grant admin-console access; CUSTOMER does not.
+  isStaff     Boolean  @default(true)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  permissions RolePermission[]
+  users       UserRole[]
+
+  @@map("role")
+}
+
+model Permission {
+  id          String   @id @default(uuid()) @db.Uuid
+  /// e.g. `staff.manage`, `pricing.publish`.
+  code        String   @unique @db.VarChar(64)
+  description String   @db.VarChar(300)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  roles RolePermission[]
+
+  @@map("permission")
+}
+
+model RolePermission {
+  roleId       String @db.Uuid
+  permissionId String @db.Uuid
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permission")
+}
+
+/// Role assignment, optionally scoped to a city or kitchen (null = global).
+/// Uniqueness including nulls is enforced in SQL (NULLS NOT DISTINCT).
+model UserRole {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @db.Uuid
+  roleId      String   @db.Uuid
+  cityId      String?  @db.Uuid
+  kitchenId   String?  @db.Uuid
+  grantedById String?  @db.Uuid
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  user      User     @relation("UserRoles", fields: [userId], references: [id], onDelete: Cascade)
+  role      Role     @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  city      City?    @relation(fields: [cityId], references: [id], onDelete: Restrict)
+  kitchen   Kitchen? @relation(fields: [kitchenId], references: [id], onDelete: Restrict)
+  grantedBy User?    @relation("UserRoleGrantedBy", fields: [grantedById], references: [id], onDelete: SetNull)
+
+  /// Created in SQL as NULLS NOT DISTINCT (NULL scope = global, compared as equal).
+  @@unique([userId, roleId, cityId, kitchenId], map: "user_role_user_role_scope_key")
+  @@index([userId])
+  @@map("user_role")
+}
+
+// ---------------------------------------------------------------------------------------
+// Customer profile and onboarding drafts
+// ---------------------------------------------------------------------------------------
+
+enum OnboardingState {
+  NOT_STARTED
+  PROFILE
+  ADDRESS
+  PREFERENCES
+  ALLERGEN_SAFETY
+  MEAL_PREFERENCES
+  DELIVERY_MODE
+  DELIVERY_WINDOW
+  PACKAGE_SELECTION
+  REVIEW
+  COMPLETE
+}
+
+model CustomerProfile {
+  userId                   String               @id @db.Uuid
+  displayName              String?              @db.VarChar(120)
+  marketingConsentAt       DateTime?            @db.Timestamptz(3)
+  onboardingState          OnboardingState      @default(NOT_STARTED)
+  /// When the customer confirmed the allergen/cross-contact policy text (version below).
+  allergenPolicyAcceptedAt DateTime?            @db.Timestamptz(3)
+  allergenPolicyVersion    String?              @db.VarChar(32)
+  /// Explicit answer to the allergen question (null = not answered yet).
+  allergenDeclaration      AllergenDeclaration?
+  createdAt                DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt                DateTime             @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("customer_profile")
+}
+
+/// Versioned draft answers per wizard step. Never holds allergen/medical details: those
+/// get dedicated, access-controlled relations (Phase 2).
+model OnboardingAnswer {
+  id            String          @id @default(uuid()) @db.Uuid
+  userId        String          @db.Uuid
+  step          OnboardingState
+  schemaVersion Int
+  answer        Json
+  updatedAt     DateTime        @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, step])
+  @@map("onboarding_answer")
+}
+
+// ---------------------------------------------------------------------------------------
+// Geography and coverage (ADR 005)
+// ---------------------------------------------------------------------------------------
+
+enum ServiceAreaStatus {
+  PLANNED
+  ACTIVE
+  PAUSED
+}
+
+enum KitchenSafetyStatus {
+  NOT_APPROVED
+  UNDER_REVIEW
+  APPROVED
+  SUSPENDED
+}
+
+enum GeocodeStatus {
+  USER_PINNED
+  DEVICE_LOCATION
+  GEOCODED
+}
+
+model City {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @db.VarChar(120)
+  slug      String   @unique @db.VarChar(64)
+  code      String   @unique @db.VarChar(8)
+  isActive  Boolean  @default(false)
+  timezone  String   @default("Europe/Belgrade") @db.VarChar(64)
+  /// Rough map center for address pickers.
+  centerLat Decimal  @db.Decimal(9, 6)
+  centerLng Decimal  @db.Decimal(9, 6)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  serviceAreas ServiceArea[]
+  kitchens     Kitchen[]
+  addresses    CustomerAddress[]
+  userRoles    UserRole[]
+  priceBooks   PriceBook[]
+  vehicles     Vehicle[]
+  drivers      DriverProfile[]
+
+  @@map("city")
+}
+
+model ServiceArea {
+  id        String            @id @default(uuid()) @db.Uuid
+  cityId    String            @db.Uuid
+  name      String            @db.VarChar(120)
+  status    ServiceAreaStatus @default(PLANNED)
+  createdAt DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime          @updatedAt @db.Timestamptz(3)
+
+  city            City                  @relation(fields: [cityId], references: [id], onDelete: Restrict)
+  zones           DeliveryZone[]
+  kitchens        KitchenServiceArea[]
+  addresses       CustomerAddress[]
+  deliveryModes   DeliveryModeSetting[]
+  deliveryPeriods DeliveryPeriod[]
+
+  @@index([cityId, status])
+  @@map("service_area")
+}
+
+model DeliveryZone {
+  id            String   @id @default(uuid()) @db.Uuid
+  serviceAreaId String   @db.Uuid
+  name          String   @db.VarChar(120)
+  /// GeoJSON Polygon or MultiPolygon, WGS84 [lng, lat].
+  geometry      Json
+  minLat        Decimal  @db.Decimal(9, 6)
+  maxLat        Decimal  @db.Decimal(9, 6)
+  minLng        Decimal  @db.Decimal(9, 6)
+  maxLng        Decimal  @db.Decimal(9, 6)
+  isActive      Boolean  @default(true)
+  /// Lower wins when zones overlap.
+  priority      Int      @default(100)
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+
+  serviceArea ServiceArea       @relation(fields: [serviceAreaId], references: [id], onDelete: Restrict)
+  addresses   CustomerAddress[]
+  surcharges  ZoneSurcharge[]
+
+  @@index([isActive, minLat, maxLat, minLng, maxLng])
+  @@map("delivery_zone")
+}
+
+model Kitchen {
+  id                    String              @id @default(uuid()) @db.Uuid
+  cityId                String              @db.Uuid
+  name                  String              @db.VarChar(120)
+  addressLine           String              @db.VarChar(300)
+  lat                   Decimal             @db.Decimal(9, 6)
+  lng                   Decimal             @db.Decimal(9, 6)
+  isActive              Boolean             @default(false)
+  safetyStatus          KitchenSafetyStatus @default(NOT_APPROVED)
+  /// Meals (portions) the kitchen can produce per day; null = not limited (ADR 014).
+  dailyCapacityPortions Int?
+  createdAt             DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime            @updatedAt @db.Timestamptz(3)
+
+  city                 City                        @relation(fields: [cityId], references: [id], onDelete: Restrict)
+  serviceAreas         KitchenServiceArea[]
+  userRoles            UserRole[]
+  allergenCapabilities KitchenAllergenCapability[]
+  recipeCapabilities   RecipeKitchenCapability[]
+  menuCycles           MenuCycle[]
+  menuDays             MenuDay[]
+  costAssumptions      CostAssumptionSet[]
+  subscriptions        Subscription[]
+  consumptionDays      ConsumptionDay[]
+  cutoffPolicies       CutoffPolicy[]
+  kitchenClosures      KitchenClosure[]
+  storageLocations     StorageLocation[]
+  stockLots            StockLot[]
+  procurementPlans     ProcurementPlan[]
+  purchaseOrders       PurchaseOrder[]
+  productionPlans      ProductionPlan[]
+  deliveryBatches      DeliveryBatch[]
+  deliveryRoutes       DeliveryRoute[]
+
+  @@map("kitchen")
+}
+
+model KitchenServiceArea {
+  kitchenId     String @db.Uuid
+  serviceAreaId String @db.Uuid
+  priority      Int    @default(100)
+
+  kitchen     Kitchen     @relation(fields: [kitchenId], references: [id], onDelete: Cascade)
+  serviceArea ServiceArea @relation(fields: [serviceAreaId], references: [id], onDelete: Cascade)
+
+  @@id([kitchenId, serviceAreaId])
+  @@map("kitchen_service_area")
+}
+
+model CustomerAddress {
+  id             String        @id @default(uuid()) @db.Uuid
+  userId         String        @db.Uuid
+  cityId         String        @db.Uuid
+  label          String?       @db.VarChar(60)
+  street         String        @db.VarChar(160)
+  houseNumber    String        @db.VarChar(20)
+  postalCode     String?       @db.VarChar(10)
+  entrance       String?       @db.VarChar(20)
+  floor          String?       @db.VarChar(20)
+  apartment      String?       @db.VarChar(20)
+  intercom       String?       @db.VarChar(40)
+  deliveryNotes  String?       @db.VarChar(500)
+  lat            Decimal       @db.Decimal(9, 6)
+  lng            Decimal       @db.Decimal(9, 6)
+  geocodeStatus  GeocodeStatus
+  /// Coverage at the time of the last check; re-validated at checkout.
+  serviceAreaId  String?       @db.Uuid
+  deliveryZoneId String?       @db.Uuid
+  checkedAt      DateTime      @db.Timestamptz(3)
+  isDefault      Boolean       @default(false)
+  /// Soft delete: orders will snapshot addresses, history must stay intact.
+  deletedAt      DateTime?     @db.Timestamptz(3)
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  city         City          @relation(fields: [cityId], references: [id], onDelete: Restrict)
+  serviceArea  ServiceArea?  @relation(fields: [serviceAreaId], references: [id], onDelete: SetNull)
+  deliveryZone DeliveryZone? @relation(fields: [deliveryZoneId], references: [id], onDelete: SetNull)
+
+  @@index([userId, deletedAt])
+  @@map("customer_address")
+}
+
+// ---------------------------------------------------------------------------------------
+// Email outbox (ADR 004) and audit log
+// ---------------------------------------------------------------------------------------
+
+enum EmailStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+model EmailOutbox {
+  id            String      @id @default(uuid()) @db.Uuid
+  userId        String?     @db.Uuid
+  template      String      @db.VarChar(64)
+  toEmail       String      @db.VarChar(254)
+  subject       String      @db.VarChar(200)
+  /// Sender override (e.g. podrska@ for support answers); default EMAIL_FROM.
+  fromAddress   String?     @db.VarChar(254)
+  /// Extra headers (Message-ID, In-Reply-To, References for support threads).
+  headers       Json?
+  /// Cleared after delivery through a real provider (links contain secrets).
+  html          String?
+  text          String?
+  status        EmailStatus @default(PENDING)
+  attempts      Int         @default(0)
+  nextAttemptAt DateTime    @default(now()) @db.Timestamptz(3)
+  lastError     String?     @db.VarChar(500)
+  provider      String?     @db.VarChar(32)
+  sentAt        DateTime?   @db.Timestamptz(3)
+  createdAt     DateTime    @default(now()) @db.Timestamptz(3)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([status, nextAttemptAt])
+  @@index([toEmail, createdAt])
+  @@map("email_outbox")
+}
+
+/// Append-only (enforced by a database trigger). Values are redacted before writing.
+model AuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  actorUserId String?  @db.Uuid
+  action      String   @db.VarChar(64)
+  entityType  String   @db.VarChar(64)
+  entityId    String?  @db.VarChar(64)
+  before      Json?
+  after       Json?
+  reason      String?  @db.VarChar(500)
+  ip          String?  @db.VarChar(64)
+  userAgent   String?  @db.VarChar(512)
+  requestId   String?  @db.VarChar(128)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  /// Restrict: the log is append-only, so audited users are anonymised, never hard-deleted.
+  actor User? @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@index([createdAt])
+  @@map("audit_log")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Phase 2 — food catalog and inventory master data (ADR 007)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Units as entered. Normalized on read: KG→G, L→ML (ADR 007).
+enum MeasureUnit {
+  G
+  KG
+  ML
+  L
+  PIECE
+}
+
+enum CanonicalUnit {
+  G
+  ML
+  PIECE
+}
+
+enum AllergenRelation {
+  CONTAINS
+  MAY_CONTAIN
+  CROSS_CONTACT_RISK
+}
+
+enum NutritionBasis {
+  PER_100G
+  PER_100ML
+  PER_PIECE
+}
+
+enum SupplierStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum MealCategory {
+  BREAKFAST
+  LUNCH
+  DINNER
+  SNACK
+  /// Sub-recipe (sauce, dressing, grain base) used inside other recipes.
+  COMPONENT
+}
+
+enum RecipeVersionStatus {
+  DRAFT
+  IN_REVIEW
+  APPROVED
+  RETIRED
+}
+
+enum PortionTier {
+  STANDARD
+  LARGE
+}
+
+enum ExclusionReason {
+  DISLIKE
+  DIET_CHOICE
+  OTHER
+}
+
+model Ingredient {
+  id                    String        @id @default(uuid()) @db.Uuid
+  sku                   String        @unique @db.VarChar(40)
+  name                  String        @db.VarChar(120)
+  /// Admin-managed category (ADR 023).
+  categoryId            String        @db.Uuid
+  canonicalUnit         CanonicalUnit
+  /// Measured density; required to convert between mass and volume. Never assumed.
+  densityGPerMl         Decimal?      @db.Decimal(10, 4)
+  /// Measured average piece weight; required to convert between pieces and grams.
+  pieceWeightG          Decimal?      @db.Decimal(10, 2)
+  /// Edible share after trimming/peeling (0 < y ≤ 1) when the supplier offer states none.
+  /// Supplier offers and recipe lines may override it (ADR 023).
+  defaultEdibleYield    Decimal       @default(1) @db.Decimal(8, 4)
+  description           String?       @db.VarChar(1000)
+  isActive              Boolean       @default(true)
+  /// Key of a built-in illustration (clients fall back when unknown).
+  illustration          String?       @db.VarChar(40)
+  /// Uploaded SVG, validated on save (no scripts, handlers or external references).
+  svgMarkup             String?       @db.Text
+  /// Picture tile in "foods I do not eat" (replaces food groups, ADR 023).
+  showInOnboarding      Boolean       @default(false)
+  onboardingSortOrder   Int           @default(100)
+  /// Deleted by staff while history still references it: hidden everywhere.
+  deletedAt             DateTime?     @db.Timestamptz(3)
+  /// Set when staff saved the allergen list, including an explicit "no allergens".
+  /// Null means nobody has checked: recipe approval is refused (ADR 017).
+  allergensReviewedAt   DateTime?     @db.Timestamptz(3)
+  allergensReviewedById String?       @db.Uuid
+  createdAt             DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime      @updatedAt @db.Timestamptz(3)
+
+  category           IngredientCategory           @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  aliases            IngredientAlias[]
+  allergens          IngredientAllergen[]
+  nutrition          IngredientNutrition[]
+  supplierItems      SupplierIngredient[]
+  recipeLines        RecipeIngredient[]
+  customerExclusions CustomerExcludedIngredient[]
+  stockLots          StockLot[]
+
+  @@index([name])
+  @@index([categoryId])
+  @@map("ingredient")
+}
+
+/// Staff-managed ingredient category ("Meso i riba", "Povrće" …), internal organisation only.
+model IngredientCategory {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @unique @db.VarChar(80)
+  description String?  @db.VarChar(300)
+  sortOrder   Int      @default(100)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  ingredients Ingredient[]
+
+  @@map("ingredient_category")
+}
+
+model IngredientAlias {
+  id           String     @id @default(uuid()) @db.Uuid
+  ingredientId String     @db.Uuid
+  locale       String     @default("sr-Latn") @db.VarChar(10)
+  alias        String     @db.VarChar(120)
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+
+  @@unique([ingredientId, locale, alias])
+  @@index([alias])
+  @@map("ingredient_alias")
+}
+
+/// Regulated allergen list (seeded). Must be reviewed against current Serbian rules.
+model Allergen {
+  id            String   @id @default(uuid()) @db.Uuid
+  code          String   @unique @db.VarChar(32)
+  label         String   @db.VarChar(120)
+  description   String?  @db.VarChar(500)
+  regulatoryRef String   @db.VarChar(160)
+  sortOrder     Int
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+
+  ingredients IngredientAllergen[]
+  customers   CustomerAllergen[]
+  kitchens    KitchenAllergenCapability[]
+
+  @@map("allergen")
+}
+
+model IngredientAllergen {
+  ingredientId String           @db.Uuid
+  allergenId   String           @db.Uuid
+  relation     AllergenRelation
+  /// Where the information comes from (supplier spec sheet, label photo, ...).
+  evidence     String?          @db.VarChar(500)
+  verifiedAt   DateTime?        @db.Timestamptz(3)
+  verifiedById String?          @db.Uuid
+  ingredient   Ingredient       @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  allergen     Allergen         @relation(fields: [allergenId], references: [id], onDelete: Restrict)
+
+  @@id([ingredientId, allergenId])
+  @@index([allergenId])
+  @@map("ingredient_allergen")
+}
+
+model NutrientDefinition {
+  code      String @id @db.VarChar(32)
+  label     String @db.VarChar(80)
+  unit      String @db.VarChar(8)
+  /// Display rounding (energy 0, others 1).
+  decimals  Int
+  sortOrder Int
+
+  values IngredientNutrientValue[]
+
+  @@map("nutrient_definition")
+}
+
+/// One version of an ingredient's nutrient data. Exactly one current version per ingredient.
+model IngredientNutrition {
+  id              String         @id @default(uuid()) @db.Uuid
+  ingredientId    String         @db.Uuid
+  version         Int
+  basis           NutritionBasis
+  source          String         @db.VarChar(200)
+  sourceReference String?        @db.VarChar(500)
+  /// Generic database values are estimates; only lab results are not.
+  isEstimate      Boolean        @default(true)
+  isCurrent       Boolean        @default(true)
+  createdAt       DateTime       @default(now()) @db.Timestamptz(3)
+  createdById     String?        @db.Uuid
+
+  ingredient Ingredient                @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  values     IngredientNutrientValue[]
+
+  @@unique([ingredientId, version])
+  @@map("ingredient_nutrition")
+}
+
+model IngredientNutrientValue {
+  nutritionId  String              @db.Uuid
+  nutrientCode String              @db.VarChar(32)
+  amount       Decimal             @db.Decimal(12, 4)
+  nutrition    IngredientNutrition @relation(fields: [nutritionId], references: [id], onDelete: Cascade)
+  nutrient     NutrientDefinition  @relation(fields: [nutrientCode], references: [code], onDelete: Restrict)
+
+  @@id([nutritionId, nutrientCode])
+  @@map("ingredient_nutrient_value")
+}
+
+model Supplier {
+  id                 String         @id @default(uuid()) @db.Uuid
+  name               String         @db.VarChar(160)
+  /// PIB (Serbian tax id).
+  taxId              String?        @db.VarChar(20)
+  /// Matični broj (company registration number).
+  registrationNumber String?        @db.VarChar(20)
+  address            String?        @db.VarChar(300)
+  website            String?        @db.VarChar(200)
+  bankAccount        String?        @db.VarChar(40)
+  leadTimeDays       Int?
+  minimumOrderRsd    Decimal?       @db.Decimal(14, 2)
+  status             SupplierStatus @default(ACTIVE)
+  notes              String?        @db.VarChar(1000)
+  /// Deleted by staff; kept because prices, lots and orders still reference it.
+  deletedAt          DateTime?      @db.Timestamptz(3)
+  createdAt          DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime       @updatedAt @db.Timestamptz(3)
+
+  contacts        SupplierContact[]
+  items           SupplierIngredient[]
+  packagingPrices PackagingPrice[]
+  stockLots       StockLot[]
+  purchaseOrders  PurchaseOrder[]
+
+  @@map("supplier")
+}
+
+/// A person at a supplier (sales, orders, accounting …). At most one primary contact.
+model SupplierContact {
+  id         String   @id @default(uuid()) @db.Uuid
+  supplierId String   @db.Uuid
+  name       String   @db.VarChar(120)
+  role       String?  @db.VarChar(80)
+  email      String?  @db.VarChar(254)
+  phone      String?  @db.VarChar(32)
+  isPrimary  Boolean  @default(false)
+  notes      String?  @db.VarChar(500)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  supplier Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+
+  @@index([supplierId])
+  @@map("supplier_contact")
+}
+
+/// A purchasable pack of an ingredient from one supplier (e.g. 1 kg bag, 30 eggs).
+model SupplierIngredient {
+  id            String      @id @default(uuid()) @db.Uuid
+  supplierId    String      @db.Uuid
+  ingredientId  String      @db.Uuid
+  supplierSku   String?     @db.VarChar(60)
+  description   String?     @db.VarChar(200)
+  packQuantity  Decimal     @db.Decimal(14, 4)
+  packUnit      MeasureUnit
+  minOrderPacks Int?
+  /// Edible share of this supplier's product (0 < y ≤ 1); null = the ingredient default.
+  edibleYield   Decimal?    @db.Decimal(8, 4)
+  /// At most one preferred offer per ingredient (partial unique index).
+  isPreferred   Boolean     @default(false)
+  isActive      Boolean     @default(true)
+  /// Deleted by staff; kept because its price history is evidence (ADR 007).
+  deletedAt     DateTime?   @db.Timestamptz(3)
+  createdAt     DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime    @updatedAt @db.Timestamptz(3)
+
+  supplier   Supplier        @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  ingredient Ingredient      @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+  prices     SupplierPrice[]
+
+  @@index([ingredientId])
+  @@map("supplier_ingredient")
+}
+
+/// Historical price per pack, excluding VAT. Append-only; only `validTo` may be set once.
+model SupplierPrice {
+  id                   String    @id @default(uuid()) @db.Uuid
+  supplierIngredientId String    @db.Uuid
+  amount               Decimal   @db.Decimal(14, 2)
+  vatRatePercent       Decimal   @db.Decimal(5, 2)
+  currency             String    @default("RSD") @db.Char(3)
+  validFrom            DateTime  @db.Timestamptz(3)
+  validTo              DateTime? @db.Timestamptz(3)
+  sourceDocument       String?   @db.VarChar(200)
+  createdAt            DateTime  @default(now()) @db.Timestamptz(3)
+  createdById          String?   @db.Uuid
+
+  supplierIngredient SupplierIngredient @relation(fields: [supplierIngredientId], references: [id], onDelete: Restrict)
+
+  @@index([supplierIngredientId, validFrom])
+  @@map("supplier_price")
+}
+
+model PackagingSku {
+  id                  String   @id @default(uuid()) @db.Uuid
+  code                String   @unique @db.VarChar(40)
+  name                String   @db.VarChar(160)
+  material            String?  @db.VarChar(80)
+  /// Confirmed suitable for food contact (declaration of compliance on file).
+  foodContactApproved Boolean  @default(false)
+  isActive            Boolean  @default(true)
+  createdAt           DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime @updatedAt @db.Timestamptz(3)
+
+  prices       PackagingPrice[]
+  requirements RecipePackagingRequirement[]
+  stockLots    StockLot[]
+
+  @@map("packaging_sku")
+}
+
+/// Historical unit price of a packaging item, excluding VAT. Append-only like SupplierPrice.
+model PackagingPrice {
+  id             String    @id @default(uuid()) @db.Uuid
+  packagingSkuId String    @db.Uuid
+  supplierId     String?   @db.Uuid
+  unitAmount     Decimal   @db.Decimal(14, 4)
+  vatRatePercent Decimal   @db.Decimal(5, 2)
+  currency       String    @default("RSD") @db.Char(3)
+  validFrom      DateTime  @db.Timestamptz(3)
+  validTo        DateTime? @db.Timestamptz(3)
+  sourceDocument String?   @db.VarChar(200)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+  createdById    String?   @db.Uuid
+
+  packagingSku PackagingSku @relation(fields: [packagingSkuId], references: [id], onDelete: Restrict)
+  supplier     Supplier?    @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+
+  @@index([packagingSkuId, validFrom])
+  @@map("packaging_price")
+}
+
+model Recipe {
+  id           String       @id @default(uuid()) @db.Uuid
+  slug         String       @unique @db.VarChar(120)
+  name         String       @db.VarChar(160)
+  description  String?      @db.VarChar(2000)
+  mealCategory MealCategory
+  /// Built-in picture key, or an uploaded SVG (validated; wins) — shown on menu cards (ADR 024).
+  illustration String?      @db.VarChar(40)
+  svgMarkup    String?      @db.Text
+  createdAt    DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @db.Timestamptz(3)
+  createdById  String?      @db.Uuid
+
+  versions RecipeVersion[]
+
+  @@map("recipe")
+}
+
+/// Immutable once out of DRAFT (enforced by triggers). At most one APPROVED per recipe.
+model RecipeVersion {
+  id                      String              @id @default(uuid()) @db.Uuid
+  recipeId                String              @db.Uuid
+  version                 Int
+  status                  RecipeVersionStatus @default(DRAFT)
+  /// Standard servings one batch of this version makes.
+  plannedServingCount     Int
+  /// Cooked weight ÷ edible raw weight (ADR 007).
+  yieldFactor             Decimal             @default(1) @db.Decimal(8, 4)
+  prepMinutes             Int?
+  equipment               String?             @db.VarChar(500)
+  storageInstructions     String?             @db.VarChar(1000)
+  reheatingInstructions   String?             @db.VarChar(1000)
+  /// Only after a validated process; null means "not validated" (never a default).
+  validatedShelfLifeHours Int?
+  productionNotes         String?             @db.VarChar(2000)
+  submittedAt             DateTime?           @db.Timestamptz(3)
+  submittedById           String?             @db.Uuid
+  approvedAt              DateTime?           @db.Timestamptz(3)
+  approvedById            String?             @db.Uuid
+  approvalNote            String?             @db.VarChar(1000)
+  retiredAt               DateTime?           @db.Timestamptz(3)
+  createdAt               DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt               DateTime            @updatedAt @db.Timestamptz(3)
+  createdById             String?             @db.Uuid
+
+  recipe              Recipe                    @relation(fields: [recipeId], references: [id], onDelete: Restrict)
+  lines               RecipeIngredient[]        @relation("RecipeLines")
+  usedIn              RecipeIngredient[]        @relation("SubRecipeLines")
+  steps               RecipeStep[]
+  portions            RecipePortion[]
+  costSnapshots       RecipeCostSnapshot[]
+  nutritionSnapshots  RecipeNutritionSnapshot[]
+  allergenSnapshots   RecipeAllergenSnapshot[]
+  kitchenCapabilities RecipeKitchenCapability[]
+  menuOptionItems     MenuOptionItem[]
+  mealSelections      MealSelection[]
+  productionBatches   ProductionBatch[]
+
+  @@unique([recipeId, version])
+  @@index([status])
+  @@map("recipe_version")
+}
+
+/// Either an ingredient or an approved sub-recipe version (CHECK). Quantity as entered.
+model RecipeIngredient {
+  id                 String      @id @default(uuid()) @db.Uuid
+  recipeVersionId    String      @db.Uuid
+  sortOrder          Int
+  ingredientId       String?     @db.Uuid
+  subRecipeVersionId String?     @db.Uuid
+  /// Edible raw quantity (ingredient) or finished grams (sub-recipe).
+  quantity           Decimal     @db.Decimal(14, 4)
+  unit               MeasureUnit
+  /// Overrides the ingredient's default edible yield.
+  edibleYield        Decimal?    @db.Decimal(8, 4)
+  stage              String?     @db.VarChar(60)
+  isOptional         Boolean     @default(false)
+  notes              String?     @db.VarChar(300)
+
+  recipeVersion    RecipeVersion  @relation("RecipeLines", fields: [recipeVersionId], references: [id], onDelete: Cascade)
+  ingredient       Ingredient?    @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+  subRecipeVersion RecipeVersion? @relation("SubRecipeLines", fields: [subRecipeVersionId], references: [id], onDelete: Restrict)
+
+  @@index([recipeVersionId, sortOrder])
+  @@index([ingredientId])
+  @@index([subRecipeVersionId])
+  @@map("recipe_ingredient")
+}
+
+model RecipeStep {
+  id              String  @id @default(uuid()) @db.Uuid
+  recipeVersionId String  @db.Uuid
+  sequence        Int
+  instruction     String  @db.VarChar(2000)
+  durationMinutes Int?
+  temperatureC    Int?
+  /// Quality-control check to perform at this step (e.g. core temperature ≥ 75 °C).
+  qualityCheck    String? @db.VarChar(300)
+
+  recipeVersion RecipeVersion @relation(fields: [recipeVersionId], references: [id], onDelete: Cascade)
+
+  @@unique([recipeVersionId, sequence])
+  @@map("recipe_step")
+}
+
+model RecipePortion {
+  id                  String      @id @default(uuid()) @db.Uuid
+  recipeVersionId     String      @db.Uuid
+  tier                PortionTier
+  /// Multiple of one standard serving (STANDARD is normally 1).
+  multiplier          Decimal     @db.Decimal(8, 4)
+  finishedWeightGrams Decimal?    @db.Decimal(10, 2)
+
+  recipeVersion      RecipeVersion                @relation(fields: [recipeVersionId], references: [id], onDelete: Cascade)
+  packaging          RecipePackagingRequirement[]
+  costSnapshots      RecipeCostSnapshot[]
+  nutritionSnapshots RecipeNutritionSnapshot[]
+
+  @@unique([recipeVersionId, tier])
+  @@map("recipe_portion")
+}
+
+model RecipePackagingRequirement {
+  id             String  @id @default(uuid()) @db.Uuid
+  portionId      String  @db.Uuid
+  packagingSkuId String  @db.Uuid
+  quantity       Decimal @db.Decimal(10, 4)
+
+  portion      RecipePortion @relation(fields: [portionId], references: [id], onDelete: Cascade)
+  packagingSku PackagingSku  @relation(fields: [packagingSkuId], references: [id], onDelete: Restrict)
+
+  @@unique([portionId, packagingSkuId])
+  @@map("recipe_packaging_requirement")
+}
+
+/// Material cost of one portion at `asOf`, frozen at approval. Append-only (trigger).
+model RecipeCostSnapshot {
+  id              String   @id @default(uuid()) @db.Uuid
+  recipeVersionId String   @db.Uuid
+  portionId       String   @db.Uuid
+  reason          String   @db.VarChar(40)
+  asOf            DateTime @db.Timestamptz(3)
+  foodCost        Decimal  @db.Decimal(18, 6)
+  packagingCost   Decimal  @db.Decimal(18, 6)
+  /// foodCost + packagingCost, rounded to para.
+  materialCost    Decimal  @db.Decimal(14, 2)
+  /// Per-line quantities, chosen offer/price ids and amounts (immutable evidence).
+  breakdown       Json
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+  createdById     String?  @db.Uuid
+
+  recipeVersion RecipeVersion @relation(fields: [recipeVersionId], references: [id], onDelete: Restrict)
+  portion       RecipePortion @relation(fields: [portionId], references: [id], onDelete: Restrict)
+
+  @@index([recipeVersionId, createdAt])
+  @@map("recipe_cost_snapshot")
+}
+
+model RecipeNutritionSnapshot {
+  id                  String   @id @default(uuid()) @db.Uuid
+  recipeVersionId     String   @db.Uuid
+  portionId           String   @db.Uuid
+  /// Nutrient code → amount per portion (decimal strings).
+  values              Json
+  finishedWeightGrams Decimal? @db.Decimal(10, 2)
+  isComplete          Boolean
+  isEstimate          Boolean
+  warnings            Json
+  createdAt           DateTime @default(now()) @db.Timestamptz(3)
+
+  recipeVersion RecipeVersion @relation(fields: [recipeVersionId], references: [id], onDelete: Restrict)
+  portion       RecipePortion @relation(fields: [portionId], references: [id], onDelete: Restrict)
+
+  @@index([recipeVersionId])
+  @@map("recipe_nutrition_snapshot")
+}
+
+model RecipeAllergenSnapshot {
+  id              String   @id @default(uuid()) @db.Uuid
+  recipeVersionId String   @db.Uuid
+  contains        String[] @db.VarChar(32)
+  mayContain      String[] @db.VarChar(32)
+  crossContact    String[] @db.VarChar(32)
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+
+  recipeVersion RecipeVersion @relation(fields: [recipeVersionId], references: [id], onDelete: Restrict)
+
+  @@index([recipeVersionId])
+  @@map("recipe_allergen_snapshot")
+}
+
+/// Hard safety constraint (spec §7.2). Access-controlled: only the customer and authorized staff.
+model CustomerAllergen {
+  userId     String   @db.Uuid
+  allergenId String   @db.Uuid
+  recordedAt DateTime @default(now()) @db.Timestamptz(3)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  allergen   Allergen @relation(fields: [allergenId], references: [id], onDelete: Restrict)
+
+  @@id([userId, allergenId])
+  @@map("customer_allergen")
+}
+
+/// Preference, not a safety constraint — kept separate from allergens on purpose.
+model CustomerExcludedIngredient {
+  userId       String          @db.Uuid
+  ingredientId String          @db.Uuid
+  reason       ExclusionReason @default(DISLIKE)
+  recordedAt   DateTime        @default(now()) @db.Timestamptz(3)
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ingredient   Ingredient      @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+
+  @@id([userId, ingredientId])
+  @@map("customer_excluded_ingredient")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Phase 3 — kitchen safety, menus, packages, delivery modes, pricing and quotes
+// (ADR 008 pricing/publishing, ADR 009 allergen eligibility)
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum DeliveryMode {
+  MULTIPLE_DAILY
+  DAILY
+  EVERY_TWO_DAYS
+}
+
+/// How a kitchen handles one allergen (cross-contact matrix, spec §7.2). No row = unknown,
+/// which always means manual review (ADR 009).
+enum AllergenControl {
+  /// The allergen is not handled anywhere on site.
+  ABSENT_FROM_SITE
+  /// Handled on site with validated segregation/cleaning controls.
+  CONTROLLED
+  /// Handled on site without validated controls: customers with it cannot be served.
+  NOT_CONTROLLED
+}
+
+/// The customer's explicit allergen answer (never defaulted).
+enum AllergenDeclaration {
+  NONE
+  DECLARED
+  NEEDS_FOLLOW_UP
+}
+
+enum MenuCycleStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum PackageStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+enum PriceBookStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum PromotionKind {
+  PERCENT
+  FIXED
+}
+
+model KitchenAllergenCapability {
+  kitchenId    String          @db.Uuid
+  allergenId   String          @db.Uuid
+  control      AllergenControl
+  evidence     String          @db.VarChar(500)
+  reviewedAt   DateTime        @default(now()) @db.Timestamptz(3)
+  reviewedById String?         @db.Uuid
+
+  kitchen  Kitchen  @relation(fields: [kitchenId], references: [id], onDelete: Restrict)
+  allergen Allergen @relation(fields: [allergenId], references: [id], onDelete: Restrict)
+
+  @@id([kitchenId, allergenId])
+  @@map("kitchen_allergen_capability")
+}
+
+/// Validated holding time of one approved recipe version in one kitchen's process (spec
+/// §7.3 RecipeProductionCapability). Decides which delivery modes may carry the meal.
+model RecipeKitchenCapability {
+  id                    String    @id @default(uuid()) @db.Uuid
+  kitchenId             String    @db.Uuid
+  recipeVersionId       String    @db.Uuid
+  /// Hours from end of production to latest consumption, validated by the food-safety process.
+  validatedHoldingHours Int
+  evidence              String    @db.VarChar(500)
+  validatedAt           DateTime  @default(now()) @db.Timestamptz(3)
+  validatedById         String?   @db.Uuid
+  revokedAt             DateTime? @db.Timestamptz(3)
+
+  kitchen       Kitchen       @relation(fields: [kitchenId], references: [id], onDelete: Restrict)
+  recipeVersion RecipeVersion @relation(fields: [recipeVersionId], references: [id], onDelete: Restrict)
+
+  @@index([kitchenId, recipeVersionId])
+  @@map("recipe_kitchen_capability")
+}
+
+model MealSlot {
+  id           String       @id @default(uuid()) @db.Uuid
+  code         String       @unique @db.VarChar(32)
+  label        String       @db.VarChar(60)
+  /// Recipe category used for reference costing of packages.
+  mealCategory MealCategory
+  sortOrder    Int
+  isActive     Boolean      @default(true)
+
+  menuOptions    MenuOption[]
+  packageSlots   PackageSlot[]
+  periodSlots    DeliveryPeriodSlot[]
+  mealSelections MealSelection[]
+
+  @@map("meal_slot")
+}
+
+/// Dietary style (not a medical programme). Filters menu options; not a health claim.
+model DietProgram {
+  id          String   @id @default(uuid()) @db.Uuid
+  code        String   @unique @db.VarChar(40)
+  name        String   @db.VarChar(80)
+  description String   @db.VarChar(500)
+  sortOrder   Int      @default(100)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  options MenuOptionProgram[]
+
+  @@map("diet_program")
+}
+
+/// A kitchen's menu as a rotation of `lengthDays` days that repeats (ADR 025): day k of the
+/// rotation falls on every date with ((date − startDate) mod lengthDays) + 1 = k, from
+/// `startDate` until `endDate` (null = until a successor is published).
+model MenuCycle {
+  id            String          @id @default(uuid()) @db.Uuid
+  kitchenId     String          @db.Uuid
+  name          String          @db.VarChar(120)
+  /// Days in one turn of the rotation (≥ 1).
+  lengthDays    Int             @default(1)
+  /// Local date of rotation day 1; set when publishing (drafts may leave it empty).
+  startDate     DateTime?       @db.Date
+  /// Last served date (inclusive); null repeats until a successor closes it.
+  endDate       DateTime?       @db.Date
+  status        MenuCycleStatus @default(DRAFT)
+  publishedAt   DateTime?       @db.Timestamptz(3)
+  publishedById String?         @db.Uuid
+  archivedAt    DateTime?       @db.Timestamptz(3)
+  createdAt     DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime        @updatedAt @db.Timestamptz(3)
+  createdById   String?         @db.Uuid
+
+  kitchen Kitchen   @relation(fields: [kitchenId], references: [id], onDelete: Restrict)
+  days    MenuDay[]
+
+  @@index([kitchenId, status, startDate])
+  @@map("menu_cycle")
+}
+
+/// One day of a rotation (1 … lengthDays), not a calendar date.
+model MenuDay {
+  id          String  @id @default(uuid()) @db.Uuid
+  menuCycleId String  @db.Uuid
+  kitchenId   String  @db.Uuid
+  dayIndex    Int
+  isAvailable Boolean @default(true)
+  note        String? @db.VarChar(300)
+
+  menuCycle MenuCycle    @relation(fields: [menuCycleId], references: [id], onDelete: Cascade)
+  kitchen   Kitchen      @relation(fields: [kitchenId], references: [id], onDelete: Restrict)
+  options   MenuOption[]
+
+  @@unique([menuCycleId, dayIndex])
+  @@map("menu_day")
+}
+
+/// One choice in a meal slot of a rotation day: one or more recipes served together
+/// (e.g. "pire sa piletinom" + "čorba"). Several options in a slot are alternatives.
+model MenuOption {
+  id              String        @id @default(uuid()) @db.Uuid
+  menuDayId       String        @db.Uuid
+  mealSlotId      String        @db.Uuid
+  /// Customer-facing name; null = the recipe names joined with " + ".
+  name            String?       @db.VarChar(160)
+  portionTiers    PortionTier[]
+  /// Gross RSD added per portion for premium dishes (0 = included).
+  priceSupplement Decimal       @default(0) @db.Decimal(14, 2)
+  /// Lower = preferred as a default choice (after the customer's program tag).
+  defaultPriority Int           @default(100)
+  /// Maximum portions the kitchen can make for this option on this day (null = no limit).
+  capacityLimit   Int?
+
+  menuDay        MenuDay             @relation(fields: [menuDayId], references: [id], onDelete: Cascade)
+  mealSlot       MealSlot            @relation(fields: [mealSlotId], references: [id], onDelete: Restrict)
+  items          MenuOptionItem[]
+  programs       MenuOptionProgram[]
+  mealSelections MealSelection[]
+
+  @@index([menuDayId, mealSlotId])
+  @@map("menu_option")
+}
+
+/// A recipe served as part of a menu option. Must be APPROVED when added (trigger).
+model MenuOptionItem {
+  id              String @id @default(uuid()) @db.Uuid
+  menuOptionId    String @db.Uuid
+  recipeVersionId String @db.Uuid
+  sortOrder       Int    @default(0)
+
+  menuOption    MenuOption    @relation(fields: [menuOptionId], references: [id], onDelete: Cascade)
+  recipeVersion RecipeVersion @relation(fields: [recipeVersionId], references: [id], onDelete: Restrict)
+
+  @@unique([menuOptionId, recipeVersionId])
+  @@index([recipeVersionId])
+  @@map("menu_option_item")
+}
+
+/// Programs an option is offered in. No rows = offered in every program.
+model MenuOptionProgram {
+  menuOptionId String @db.Uuid
+  programId    String @db.Uuid
+
+  menuOption MenuOption  @relation(fields: [menuOptionId], references: [id], onDelete: Cascade)
+  program    DietProgram @relation(fields: [programId], references: [id], onDelete: Restrict)
+
+  @@id([menuOptionId, programId])
+  @@map("menu_option_program")
+}
+
+model PackageTemplate {
+  id          String        @id @default(uuid()) @db.Uuid
+  code        String        @unique @db.VarChar(40)
+  name        String        @db.VarChar(80)
+  description String        @db.VarChar(500)
+  status      PackageStatus @default(DRAFT)
+  displayRank Int           @default(100)
+  createdAt   DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @db.Timestamptz(3)
+
+  slots         PackageSlot[]
+  prices        PackagePrice[]
+  subscriptions Subscription[]
+
+  @@map("package_template")
+}
+
+model PackageSlot {
+  id                String @id @default(uuid()) @db.Uuid
+  packageTemplateId String @db.Uuid
+  mealSlotId        String @db.Uuid
+  /// Portions of this slot per consumption day.
+  quantity          Int    @default(1)
+
+  packageTemplate PackageTemplate @relation(fields: [packageTemplateId], references: [id], onDelete: Cascade)
+  mealSlot        MealSlot        @relation(fields: [mealSlotId], references: [id], onDelete: Restrict)
+
+  @@unique([packageTemplateId, mealSlotId])
+  @@map("package_slot")
+}
+
+/// Purchasable number of consumption days (trial, 5, 10, 20 …).
+model PlanDuration {
+  id              String  @id @default(uuid()) @db.Uuid
+  code            String  @unique @db.VarChar(32)
+  label           String  @db.VarChar(60)
+  /// Calendar days the plan covers when `weeks` is set (weeks × 7); otherwise meal days (trial).
+  consumptionDays Int
+  /// Weekly plans (ADR 029): meal days = weeks × days per week (5 or 7). Null = fixed days.
+  weeks           Int?
+  isTrial         Boolean @default(false)
+  sortOrder       Int     @default(100)
+  isActive        Boolean @default(true)
+
+  prices PackagePrice[]
+
+  @@map("plan_duration")
+}
+
+/// A delivery mode as operated in one service area.
+model DeliveryModeSetting {
+  id              String       @id @default(uuid()) @db.Uuid
+  serviceAreaId   String       @db.Uuid
+  mode            DeliveryMode
+  isEnabled       Boolean      @default(false)
+  /// A meal may travel in this mode only if its validated holding time is at least this.
+  minHoldingHours Int
+  /// Hours between ordering and the first consumption day (planning estimate until the
+  /// cutoff engine, Phase 4).
+  orderLeadHours  Int
+  description     String       @db.VarChar(500)
+  storageNote     String       @db.VarChar(500)
+  updatedAt       DateTime     @updatedAt @db.Timestamptz(3)
+
+  serviceArea ServiceArea @relation(fields: [serviceAreaId], references: [id], onDelete: Restrict)
+
+  @@unique([serviceAreaId, mode])
+  @@map("delivery_mode_setting")
+}
+
+/// One physical delivery per consumption day (or per pair of days) carrying the listed slots.
+/// MULTIPLE_DAILY has several periods; DAILY and EVERY_TWO_DAYS have one.
+model DeliveryPeriod {
+  id            String       @id @default(uuid()) @db.Uuid
+  serviceAreaId String       @db.Uuid
+  mode          DeliveryMode
+  code          String       @db.VarChar(32)
+  name          String       @db.VarChar(80)
+  sortOrder     Int          @default(100)
+
+  serviceArea ServiceArea              @relation(fields: [serviceAreaId], references: [id], onDelete: Restrict)
+  slots       DeliveryPeriodSlot[]
+  windows     DeliveryWindowTemplate[]
+
+  @@unique([serviceAreaId, mode, code])
+  @@map("delivery_period")
+}
+
+model DeliveryPeriodSlot {
+  deliveryPeriodId String @db.Uuid
+  mealSlotId       String @db.Uuid
+
+  deliveryPeriod DeliveryPeriod @relation(fields: [deliveryPeriodId], references: [id], onDelete: Cascade)
+  mealSlot       MealSlot       @relation(fields: [mealSlotId], references: [id], onDelete: Restrict)
+
+  @@id([deliveryPeriodId, mealSlotId])
+  @@map("delivery_period_slot")
+}
+
+/// A two-hour window offered for a period (spec §11.2). Times are local minutes from midnight.
+model DeliveryWindowTemplate {
+  id               String   @id @default(uuid()) @db.Uuid
+  deliveryPeriodId String   @db.Uuid
+  startMinute      Int
+  endMinute        Int
+  /// 0 = delivered on the consumption day, -1 = the evening before.
+  dayOffset        Int      @default(0)
+  /// ISO weekdays (1 = Monday … 7 = Sunday) of the delivery date.
+  weekdays         Int[]
+  /// Planned stop capacity; reservations arrive with checkout (Phase 4).
+  maxStops         Int
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
+
+  deliveryPeriod     DeliveryPeriod      @relation(fields: [deliveryPeriodId], references: [id], onDelete: Restrict)
+  windowReservations WindowReservation[]
+
+  @@index([deliveryPeriodId, isActive])
+  @@map("delivery_window_template")
+}
+
+/// Effective-dated cost assumptions per kitchen (spec §8.2 layers beyond materials). Append-only.
+model CostAssumptionSet {
+  id                           String   @id @default(uuid()) @db.Uuid
+  kitchenId                    String   @db.Uuid
+  effectiveFrom                DateTime @db.Timestamptz(3)
+  /// Direct preparation labour per meal (RSD, net).
+  laborPerMeal                 Decimal  @db.Decimal(14, 2)
+  /// Energy/utilities per meal (RSD, net).
+  energyPerMeal                Decimal  @db.Decimal(14, 2)
+  /// Packing work per meal (RSD, net).
+  packingPerMeal               Decimal  @db.Decimal(14, 2)
+  /// Route cost per physical drop (driver, vehicle, fuel ÷ stops), RSD net.
+  deliveryCostPerDrop          Decimal  @db.Decimal(14, 2)
+  /// Payment processing fee as % of the gross amount.
+  paymentFeePercent            Decimal  @db.Decimal(5, 2)
+  /// Expected waste as % of food + packaging cost.
+  wasteAllowancePercent        Decimal  @db.Decimal(5, 2)
+  /// Allocated fixed overhead per meal (rent, admin, insurance …), RSD net.
+  overheadPerMeal              Decimal  @db.Decimal(14, 2)
+  /// Guardrail: minimum contribution margin (% of net revenue) for publishing prices.
+  minContributionMarginPercent Decimal  @db.Decimal(5, 2)
+  note                         String?  @db.VarChar(500)
+  createdAt                    DateTime @default(now()) @db.Timestamptz(3)
+  createdById                  String?  @db.Uuid
+
+  kitchen Kitchen @relation(fields: [kitchenId], references: [id], onDelete: Restrict)
+
+  @@index([kitchenId, effectiveFrom])
+  @@map("cost_assumption_set")
+}
+
+/// Versioned, effective-dated price list for one city. Published books are immutable except
+/// for closing `effectiveTo` when a successor is published (trigger).
+model PriceBook {
+  id                    String          @id @default(uuid()) @db.Uuid
+  cityId                String          @db.Uuid
+  name                  String          @db.VarChar(120)
+  status                PriceBookStatus @default(DRAFT)
+  effectiveFrom         DateTime?       @db.Timestamptz(3)
+  effectiveTo           DateTime?       @db.Timestamptz(3)
+  defaultVatRatePercent Decimal         @db.Decimal(5, 2)
+  notes                 String?         @db.VarChar(1000)
+  clonedFromId          String?         @db.Uuid
+  publishedAt           DateTime?       @db.Timestamptz(3)
+  publishedById         String?         @db.Uuid
+  /// Required when publishing despite margin warnings.
+  publishOverrideReason String?         @db.VarChar(500)
+  /// Margin evaluation at publication (immutable evidence).
+  publishEvaluation     Json?
+  createdAt             DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime        @updatedAt @db.Timestamptz(3)
+  createdById           String?         @db.Uuid
+
+  city           City            @relation(fields: [cityId], references: [id], onDelete: Restrict)
+  prices         PackagePrice[]
+  zoneSurcharges ZoneSurcharge[]
+  quotes         Quote[]
+
+  @@index([cityId, status, effectiveFrom])
+  @@map("price_book")
+}
+
+/// Gross RSD price of a whole package configuration (VAT included).
+model PackagePrice {
+  id                String       @id @default(uuid()) @db.Uuid
+  priceBookId       String       @db.Uuid
+  packageTemplateId String       @db.Uuid
+  durationId        String       @db.Uuid
+  portionTier       PortionTier
+  deliveryMode      DeliveryMode
+  daysPerWeek       Int
+  grossAmount       Decimal      @db.Decimal(14, 2)
+  vatRatePercent    Decimal      @db.Decimal(5, 2)
+
+  priceBook       PriceBook       @relation(fields: [priceBookId], references: [id], onDelete: Cascade)
+  packageTemplate PackageTemplate @relation(fields: [packageTemplateId], references: [id], onDelete: Restrict)
+  duration        PlanDuration    @relation(fields: [durationId], references: [id], onDelete: Restrict)
+  quotes          Quote[]
+
+  @@unique([priceBookId, packageTemplateId, durationId, portionTier, deliveryMode, daysPerWeek], name: "combo", map: "package_price_combo_key")
+  @@map("package_price")
+}
+
+/// Gross RSD surcharge per physical drop for a delivery zone.
+model ZoneSurcharge {
+  id             String  @id @default(uuid()) @db.Uuid
+  priceBookId    String  @db.Uuid
+  deliveryZoneId String  @db.Uuid
+  amountPerDrop  Decimal @db.Decimal(14, 2)
+
+  priceBook    PriceBook    @relation(fields: [priceBookId], references: [id], onDelete: Cascade)
+  deliveryZone DeliveryZone @relation(fields: [deliveryZoneId], references: [id], onDelete: Restrict)
+
+  @@unique([priceBookId, deliveryZoneId])
+  @@map("zone_surcharge")
+}
+
+model Promotion {
+  id                String        @id @default(uuid()) @db.Uuid
+  /// Upper-case code customers type.
+  code              String        @unique @db.VarChar(32)
+  name              String        @db.VarChar(120)
+  kind              PromotionKind
+  /// Percent (0–100) or fixed gross RSD amount.
+  value             Decimal       @db.Decimal(14, 2)
+  maxDiscountAmount Decimal?      @db.Decimal(14, 2)
+  minSubtotal       Decimal?      @db.Decimal(14, 2)
+  validFrom         DateTime      @db.Timestamptz(3)
+  validTo           DateTime?     @db.Timestamptz(3)
+  isActive          Boolean       @default(true)
+  firstOrderOnly    Boolean       @default(false)
+  maxRedemptions    Int?
+  perCustomerLimit  Int           @default(1)
+  createdAt         DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime      @updatedAt @db.Timestamptz(3)
+  createdById       String?       @db.Uuid
+
+  quotes               Quote[]
+  orders               Order[]
+  promotionRedemptions PromotionRedemption[]
+
+  @@map("promotion")
+}
+
+/// Server-calculated, immutable price quote (spec §8.1). Append-only (trigger).
+model Quote {
+  id                      String       @id @default(uuid()) @db.Uuid
+  userId                  String       @db.Uuid
+  priceBookId             String       @db.Uuid
+  packagePriceId          String       @db.Uuid
+  promotionId             String?      @db.Uuid
+  /// The subscription this quote continues (one-click renewal, ADR 030).
+  renewalOfSubscriptionId String?      @db.Uuid
+  addressId               String       @db.Uuid
+  deliveryZoneId          String       @db.Uuid
+  kitchenId               String       @db.Uuid
+  programId               String?      @db.Uuid
+  deliveryMode            DeliveryMode
+  portionTier             PortionTier
+  daysPerWeek             Int
+  /// periodId → window template id chosen by the customer.
+  windows                 Json
+  consumptionDays         Int
+  mealCount               Int
+  dropCount               Int
+  firstConsumptionDate    DateTime     @db.Date
+  firstDeliveryDate       DateTime     @db.Date
+  packageAmount           Decimal      @db.Decimal(14, 2)
+  deliverySurcharge       Decimal      @db.Decimal(14, 2)
+  discountAmount          Decimal      @db.Decimal(14, 2)
+  totalAmount             Decimal      @db.Decimal(14, 2)
+  netAmount               Decimal      @db.Decimal(14, 2)
+  vatAmount               Decimal      @db.Decimal(14, 2)
+  vatRatePercent          Decimal      @db.Decimal(5, 2)
+  currency                String       @default("RSD") @db.Char(3)
+  /// Itemised lines, schedule and inputs exactly as shown to the customer.
+  breakdown               Json
+  warnings                Json
+  /// Reasons checkout must not proceed (empty = may proceed to checkout in Phase 4).
+  blockers                Json
+  calcVersion             Int
+  expiresAt               DateTime     @db.Timestamptz(3)
+  createdAt               DateTime     @default(now()) @db.Timestamptz(3)
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  priceBook    PriceBook     @relation(fields: [priceBookId], references: [id], onDelete: Restrict)
+  renewalOf    Subscription? @relation("QuoteRenewalOf", fields: [renewalOfSubscriptionId], references: [id], onDelete: Restrict)
+  packagePrice PackagePrice  @relation(fields: [packagePriceId], references: [id], onDelete: Restrict)
+  promotion    Promotion?    @relation(fields: [promotionId], references: [id], onDelete: Restrict)
+  order        Order?
+
+  @@index([userId, createdAt])
+  @@index([renewalOfSubscriptionId])
+  @@map("quote")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Phase 4 — checkout, payments, subscriptions, consumption days, cutoffs (ADR 010)
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum PaymentMethod {
+  CARD
+  IPS
+  COD
+  BANK_TRANSFER
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  CONFIRMED
+  CANCELLED
+  EXPIRED
+}
+
+enum OrderPaymentStatus {
+  UNPAID
+  PENDING
+  PAID
+  FAILED
+  /// Cash on delivery accepted; nothing collected yet (Phase 6 collects and reconciles).
+  COD_PENDING
+  COD_COLLECTED
+  /// Part of the paid amount was returned (refund rows hold the details).
+  PARTIALLY_REFUNDED
+  REFUNDED
+}
+
+enum PaymentIntentStatus {
+  CREATED
+  PENDING
+  AUTHORIZED
+  PAID
+  FAILED
+  EXPIRED
+  CANCELLED
+}
+
+enum LedgerEntryType {
+  CAPTURE
+  REFUND
+  COD_COLLECTION
+  CREDIT
+  FEE
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum ConsumptionDayStatus {
+  SCHEDULED
+  LOCKED
+  /// Included in a locked production plan (entitlement consumed).
+  IN_PRODUCTION
+  /// Every meal of the day is labelled and verified in its box.
+  PACKED
+  SKIPPED
+  CANCELLED
+}
+
+enum MealSelectionStatus {
+  /// The menu for that date is not published yet; a safe default is chosen on publication.
+  PENDING_MENU
+  SELECTED
+  /// No safe option: never auto-substituted, the customer or staff must decide.
+  ACTION_REQUIRED
+  /// Locked selection became unsafe (allergen change): blocked until staff resolve it.
+  SAFETY_REVIEW
+}
+
+enum SelectionSource {
+  CUSTOMER
+  DEFAULT
+  STAFF
+}
+
+enum EntitlementEntryType {
+  PURCHASE
+  RESERVE
+  RELEASE
+  CONSUME
+  ADJUST
+}
+
+enum ChangeRequestCategory {
+  MEAL_SELECTION
+  SKIP_DAY
+  DELIVERY_WINDOW
+  ADDRESS
+  SAFETY_REVIEW
+  OTHER
+}
+
+enum ChangeRequestStatus {
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum CutoffOperation {
+  MEAL_SELECTION
+  SKIP_DAY
+  DELIVERY_WINDOW_CHANGE
+  ADDRESS_CHANGE
+}
+
+enum WindowReservationStatus {
+  HELD
+  CONFIRMED
+}
+
+/// Admin-switchable payment method (spec §13.1). One row per method.
+model PaymentMethodConfig {
+  method             PaymentMethod @id
+  isEnabled          Boolean       @default(false)
+  displayOrder       Int
+  label              String        @db.VarChar(80)
+  description        String        @db.VarChar(500)
+  /// Adapter name; only "development" exists until a merchant contract is signed.
+  provider           String        @db.VarChar(40)
+  /// Cities where the method is offered; empty = every city.
+  cityIds            String[]      @db.Uuid
+  /// Largest package (consumption days) allowed with this method (COD risk limit).
+  maxConsumptionDays Int?
+  maxAmount          Decimal?      @db.Decimal(14, 2)
+  updatedAt          DateTime      @updatedAt @db.Timestamptz(3)
+  updatedById        String?       @db.Uuid
+
+  @@map("payment_method_config")
+}
+
+model Order {
+  id                String             @id @default(uuid()) @db.Uuid
+  /// Human-readable number (FP-000123), from a sequence.
+  number            String             @unique @default(dbgenerated("('FP-'::text || lpad((nextval('order_number_seq'::regclass))::text, 6, '0'::text))")) @db.VarChar(20)
+  userId            String             @db.Uuid
+  /// One order per quote; the quote is the immutable price promise.
+  quoteId           String             @unique @db.Uuid
+  idempotencyKey    String             @db.VarChar(100)
+  status            OrderStatus
+  paymentStatus     OrderPaymentStatus
+  paymentMethod     PaymentMethod
+  currency          String             @default("RSD") @db.Char(3)
+  packageAmount     Decimal            @db.Decimal(14, 2)
+  deliverySurcharge Decimal            @db.Decimal(14, 2)
+  discountAmount    Decimal            @db.Decimal(14, 2)
+  totalAmount       Decimal            @db.Decimal(14, 2)
+  netAmount         Decimal            @db.Decimal(14, 2)
+  vatAmount         Decimal            @db.Decimal(14, 2)
+  vatRatePercent    Decimal            @db.Decimal(5, 2)
+  addressSnapshot   Json
+  termsVersion      String             @db.VarChar(32)
+  termsAcceptedAt   DateTime           @db.Timestamptz(3)
+  codAcceptedAt     DateTime?          @db.Timestamptz(3)
+  promotionId       String?            @db.Uuid
+  /// Unpaid online orders expire (and release held capacity) at this instant.
+  expiresAt         DateTime?          @db.Timestamptz(3)
+  confirmedAt       DateTime?          @db.Timestamptz(3)
+  cancelledAt       DateTime?          @db.Timestamptz(3)
+  version           Int                @default(1)
+  createdAt         DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime           @updatedAt @db.Timestamptz(3)
+
+  user            User                   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  quote           Quote                  @relation(fields: [quoteId], references: [id], onDelete: Restrict)
+  promotion       Promotion?             @relation(fields: [promotionId], references: [id], onDelete: Restrict)
+  lines           OrderLine[]
+  events          OrderEvent[]
+  paymentIntents  PaymentIntent[]
+  ledgerEntries   FinancialLedgerEntry[]
+  redemption      PromotionRedemption?
+  subscription    Subscription?
+  reservations    WindowReservation[]
+  deliveries      DeliveryBatch[]
+  codCollections  DriverCashCollection[]
+  refunds         Refund[]
+  fiscalDocuments FiscalDocument[]
+
+  @@unique([userId, idempotencyKey])
+  @@index([status, expiresAt])
+  @@index([userId, createdAt])
+  @@map("order")
+}
+
+model OrderLine {
+  id             String  @id @default(uuid()) @db.Uuid
+  orderId        String  @db.Uuid
+  sortOrder      Int
+  code           String  @db.VarChar(40)
+  label          String  @db.VarChar(200)
+  /// Gross RSD; discounts are negative.
+  amount         Decimal @db.Decimal(14, 2)
+  vatRatePercent Decimal @db.Decimal(5, 2)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@unique([orderId, sortOrder])
+  @@map("order_line")
+}
+
+/// Append-only order timeline.
+model OrderEvent {
+  id          String   @id @default(uuid()) @db.Uuid
+  orderId     String   @db.Uuid
+  type        String   @db.VarChar(60)
+  data        Json?
+  actorUserId String?  @db.Uuid
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, createdAt])
+  @@map("order_event")
+}
+
+model PaymentIntent {
+  id                String              @id @default(uuid()) @db.Uuid
+  orderId           String              @db.Uuid
+  /// Set when one provider payment covers several household orders (ADR 019).
+  groupId           String?             @db.Uuid
+  provider          String              @db.VarChar(40)
+  method            PaymentMethod
+  amount            Decimal             @db.Decimal(14, 2)
+  currency          String              @default("RSD") @db.Char(3)
+  status            PaymentIntentStatus
+  providerReference String?             @db.VarChar(120)
+  redirectUrl       String?             @db.VarChar(2048)
+  expiresAt         DateTime            @db.Timestamptz(3)
+  paidAt            DateTime?           @db.Timestamptz(3)
+  failureReason     String?             @db.VarChar(300)
+  createdAt         DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime            @updatedAt @db.Timestamptz(3)
+
+  order         Order                  @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  group         PaymentGroup?          @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  events        PaymentEvent[]
+  ledgerEntries FinancialLedgerEntry[]
+
+  @@unique([provider, providerReference])
+  @@index([orderId])
+  @@index([groupId])
+  @@map("payment_intent")
+}
+
+/// One hosted payment for several household orders. Each order keeps its own intent (status,
+/// ledger, fiscal receipt and refunds); the provider sees only the group's total.
+model PaymentGroup {
+  id                String              @id @default(uuid()) @db.Uuid
+  /// Shown to the provider and the customer, e.g. "FPG-3F9A2C".
+  number            String              @unique @db.VarChar(20)
+  userId            String              @db.Uuid
+  idempotencyKey    String              @db.VarChar(100)
+  provider          String              @db.VarChar(40)
+  method            PaymentMethod
+  amount            Decimal             @db.Decimal(14, 2)
+  currency          String              @default("RSD") @db.Char(3)
+  status            PaymentIntentStatus
+  providerReference String?             @db.VarChar(120)
+  redirectUrl       String?             @db.VarChar(2048)
+  expiresAt         DateTime            @db.Timestamptz(3)
+  paidAt            DateTime?           @db.Timestamptz(3)
+  createdAt         DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime            @updatedAt @db.Timestamptz(3)
+
+  user    User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  intents PaymentIntent[]
+
+  @@unique([provider, providerReference])
+  @@unique([userId, idempotencyKey])
+  @@map("payment_group")
+}
+
+/// Every provider callback, verified or not; (provider, eventId) is processed at most once.
+model PaymentEvent {
+  id              String    @id @default(uuid()) @db.Uuid
+  provider        String    @db.VarChar(40)
+  providerEventId String    @db.VarChar(120)
+  paymentIntentId String?   @db.Uuid
+  type            String    @db.VarChar(60)
+  /// Redacted provider payload (no card data is ever received).
+  payload         Json
+  receivedAt      DateTime  @default(now()) @db.Timestamptz(3)
+  processedAt     DateTime? @db.Timestamptz(3)
+  result          String?   @db.VarChar(120)
+
+  paymentIntent PaymentIntent? @relation(fields: [paymentIntentId], references: [id], onDelete: Restrict)
+
+  @@unique([provider, providerEventId])
+  @@map("payment_event")
+}
+
+/// Append-only money movements (spec §7.9).
+model FinancialLedgerEntry {
+  id              String          @id @default(uuid()) @db.Uuid
+  orderId         String          @db.Uuid
+  paymentIntentId String?         @db.Uuid
+  type            LedgerEntryType
+  amount          Decimal         @db.Decimal(14, 2)
+  currency        String          @default("RSD") @db.Char(3)
+  note            String?         @db.VarChar(300)
+  createdAt       DateTime        @default(now()) @db.Timestamptz(3)
+
+  order         Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  paymentIntent PaymentIntent? @relation(fields: [paymentIntentId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@map("financial_ledger_entry")
+}
+
+model PromotionRedemption {
+  id             String    @id @default(uuid()) @db.Uuid
+  promotionId    String    @db.Uuid
+  userId         String    @db.Uuid
+  orderId        String    @unique @db.Uuid
+  discountAmount Decimal   @db.Decimal(14, 2)
+  /// Set when the order expires or is cancelled; released redemptions do not count.
+  releasedAt     DateTime? @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+
+  promotion Promotion @relation(fields: [promotionId], references: [id], onDelete: Restrict)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  order     Order     @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([promotionId, releasedAt])
+  @@index([userId, promotionId])
+  @@map("promotion_redemption")
+}
+
+model Subscription {
+  id                String             @id @default(uuid()) @db.Uuid
+  userId            String             @db.Uuid
+  orderId           String             @unique @db.Uuid
+  packageTemplateId String             @db.Uuid
+  kitchenId         String             @db.Uuid
+  addressId         String             @db.Uuid
+  deliveryZoneId    String             @db.Uuid
+  programId         String?            @db.Uuid
+  portionTier       PortionTier
+  deliveryMode      DeliveryMode
+  daysPerWeek       Int
+  /// periodId → window template id (from the quote).
+  windows           Json
+  /// Meal slots per consumption day at purchase: [{ mealSlotId, quantity }].
+  slots             Json
+  purchasedDays     Int
+  status            SubscriptionStatus @default(ACTIVE)
+  startDate         DateTime           @db.Date
+  version           Int                @default(1)
+  activatedAt       DateTime           @default(now()) @db.Timestamptz(3)
+  createdAt         DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime           @updatedAt @db.Timestamptz(3)
+
+  user            User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  order           Order               @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  packageTemplate PackageTemplate     @relation(fields: [packageTemplateId], references: [id], onDelete: Restrict)
+  kitchen         Kitchen             @relation(fields: [kitchenId], references: [id], onDelete: Restrict)
+  entitlements    EntitlementEntry[]
+  days            ConsumptionDay[]
+  changeRequests  ChangeRequest[]
+  reservations    WindowReservation[]
+  renewalQuotes   Quote[]             @relation("QuoteRenewalOf")
+  deliveryBatches DeliveryBatch[]
+
+  @@index([userId, status])
+  @@map("subscription")
+}
+
+/// Entitlement ledger: available days = Σ quantity (never a mutable counter). Append-only.
+model EntitlementEntry {
+  id               String               @id @default(uuid()) @db.Uuid
+  subscriptionId   String               @db.Uuid
+  type             EntitlementEntryType
+  quantity         Int
+  consumptionDayId String?              @db.Uuid
+  reason           String?              @db.VarChar(300)
+  actorUserId      String?              @db.Uuid
+  createdAt        DateTime             @default(now()) @db.Timestamptz(3)
+
+  subscription   Subscription    @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  consumptionDay ConsumptionDay? @relation(fields: [consumptionDayId], references: [id], onDelete: Restrict)
+
+  @@index([subscriptionId])
+  @@map("entitlement_entry")
+}
+
+model ConsumptionDay {
+  id                  String               @id @default(uuid()) @db.Uuid
+  subscriptionId      String               @db.Uuid
+  userId              String               @db.Uuid
+  kitchenId           String               @db.Uuid
+  localDate           DateTime             @db.Date
+  status              ConsumptionDayStatus
+  /// Cutoff snapshot taken when the day was scheduled (policy ids in cutoffPolicyVersion).
+  selectionCutoffAt   DateTime             @db.Timestamptz(3)
+  skipCutoffAt        DateTime             @db.Timestamptz(3)
+  windowCutoffAt      DateTime             @db.Timestamptz(3)
+  cutoffPolicyVersion String               @db.VarChar(200)
+  lockedAt            DateTime?            @db.Timestamptz(3)
+  skippedAt           DateTime?            @db.Timestamptz(3)
+  version             Int                  @default(1)
+  createdAt           DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime             @updatedAt @db.Timestamptz(3)
+
+  subscription   Subscription       @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  user           User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  kitchen        Kitchen            @relation(fields: [kitchenId], references: [id], onDelete: Restrict)
+  selections     MealSelection[]
+  entitlements   EntitlementEntry[]
+  changeRequests ChangeRequest[]
+
+  @@unique([subscriptionId, localDate])
+  @@index([status, selectionCutoffAt])
+  @@index([kitchenId, localDate])
+  @@index([userId, localDate])
+  @@map("consumption_day")
+}
+
+model MealSelection {
+  id                String              @id @default(uuid()) @db.Uuid
+  consumptionDayId  String              @db.Uuid
+  mealSlotId        String              @db.Uuid
+  quantity          Int                 @default(1)
+  portionTier       PortionTier
+  /// 0 = the slot's choice; 1… = further recipes of a multi-recipe option (ADR 025). Every
+  /// row is one recipe for production, packing and traceability.
+  component         Int                 @default(0)
+  menuOptionId      String?             @db.Uuid
+  recipeVersionId   String?             @db.Uuid
+  status            MealSelectionStatus
+  source            SelectionSource
+  /// Why a selection needs attention (Serbian, shown to customers and staff).
+  reason            String?             @db.VarChar(500)
+  /// Production batch that makes this meal (set when the production plan is locked).
+  productionBatchId String?             @db.Uuid
+  version           Int                 @default(1)
+  createdAt         DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime            @updatedAt @db.Timestamptz(3)
+
+  consumptionDay  ConsumptionDay   @relation(fields: [consumptionDayId], references: [id], onDelete: Restrict)
+  mealSlot        MealSlot         @relation(fields: [mealSlotId], references: [id], onDelete: Restrict)
+  menuOption      MenuOption?      @relation(fields: [menuOptionId], references: [id], onDelete: Restrict)
+  recipeVersion   RecipeVersion?   @relation(fields: [recipeVersionId], references: [id], onDelete: Restrict)
+  productionBatch ProductionBatch? @relation(fields: [productionBatchId], references: [id], onDelete: Restrict)
+
+  @@unique([consumptionDayId, mealSlotId, component])
+  @@index([status])
+  @@index([menuOptionId])
+  @@map("meal_selection")
+}
+
+model ChangeRequest {
+  id               String                @id @default(uuid()) @db.Uuid
+  userId           String                @db.Uuid
+  subscriptionId   String                @db.Uuid
+  consumptionDayId String?               @db.Uuid
+  category         ChangeRequestCategory
+  status           ChangeRequestStatus   @default(PENDING_REVIEW)
+  /// Requested change (e.g. { menuOptionId } or { skip: true }).
+  payload          Json
+  message          String?               @db.VarChar(1000)
+  decisionReason   String?               @db.VarChar(500)
+  decidedById      String?               @db.Uuid
+  decidedAt        DateTime?             @db.Timestamptz(3)
+  createdAt        DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime              @updatedAt @db.Timestamptz(3)
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  subscription   Subscription    @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  consumptionDay ConsumptionDay? @relation(fields: [consumptionDayId], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+  @@map("change_request")
+}
+
+/// When an operation stops being self-service (spec §10.2). Effective-dated, append-only.
+model CutoffPolicy {
+  id            String          @id @default(uuid()) @db.Uuid
+  kitchenId     String          @db.Uuid
+  operation     CutoffOperation
+  /// Null = every delivery mode; a mode-specific policy wins.
+  deliveryMode  DeliveryMode?
+  /// Days before the (first) consumption date of the delivery.
+  leadDays      Int
+  /// Local minute of day on the lock date (Europe/Belgrade).
+  localMinute   Int
+  effectiveFrom DateTime        @db.Timestamptz(3)
+  createdAt     DateTime        @default(now()) @db.Timestamptz(3)
+  createdById   String?         @db.Uuid
+
+  kitchen Kitchen @relation(fields: [kitchenId], references: [id], onDelete: Restrict)
+
+  @@index([kitchenId, operation, effectiveFrom])
+  @@map("cutoff_policy")
+}
+
+/// Kitchen does not produce or deliver on this local date (holidays, maintenance).
+model KitchenClosure {
+  id          String   @id @default(uuid()) @db.Uuid
+  kitchenId   String   @db.Uuid
+  localDate   DateTime @db.Date
+  reason      String   @db.VarChar(200)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  createdById String?  @db.Uuid
+
+  kitchen Kitchen @relation(fields: [kitchenId], references: [id], onDelete: Restrict)
+
+  @@unique([kitchenId, localDate])
+  @@map("kitchen_closure")
+}
+
+/// Capacity of a two-hour window on one date: one row per order, window and delivery date.
+model WindowReservation {
+  id               String                  @id @default(uuid()) @db.Uuid
+  windowTemplateId String                  @db.Uuid
+  deliveryDate     DateTime                @db.Date
+  orderId          String                  @db.Uuid
+  subscriptionId   String?                 @db.Uuid
+  status           WindowReservationStatus
+  /// HELD rows stop counting after this instant (unpaid order).
+  expiresAt        DateTime?               @db.Timestamptz(3)
+  createdAt        DateTime                @default(now()) @db.Timestamptz(3)
+
+  windowTemplate DeliveryWindowTemplate @relation(fields: [windowTemplateId], references: [id], onDelete: Restrict)
+  order          Order                  @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  subscription   Subscription?          @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+
+  @@unique([orderId, windowTemplateId, deliveryDate])
+  @@index([windowTemplateId, deliveryDate])
+  @@map("window_reservation")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Phase 5 — inventory, procurement, production, packing, traceability (ADR 011)
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum StockLotStatus {
+  AVAILABLE
+  QUARANTINED
+  DISCARDED
+}
+
+enum StockMovementType {
+  RECEIPT
+  CONSUME
+  WASTE
+  ADJUST
+  RETURN
+}
+
+enum ReservationStatus {
+  ACTIVE
+  RELEASED
+  CONSUMED
+}
+
+enum ProcurementPlanStatus {
+  DRAFT
+  APPROVED
+  CANCELLED
+}
+
+enum PurchaseOrderStatus {
+  DRAFT
+  SENT
+  PARTIALLY_RECEIVED
+  RECEIVED
+  CANCELLED
+}
+
+enum ProductionBatchStatus {
+  PLANNED
+  IN_PROGRESS
+  QC_PENDING
+  APPROVED_FOR_PACKING
+  PACKED
+  RELEASED
+  REJECTED
+}
+
+enum QcResult {
+  PASS
+  FAIL
+}
+
+enum PackageUnitStatus {
+  PACKED
+  VERIFIED
+  DISCARDED
+  /// Handed over to the customer.
+  DELIVERED
+  /// Came back from a failed delivery (held for a reattempt or discarded).
+  RETURNED
+}
+
+enum ManifestStatus {
+  OPEN
+  VERIFIED
+}
+
+model StorageLocation {
+  id        String   @id @default(uuid()) @db.Uuid
+  kitchenId String   @db.Uuid
+  code      String   @db.VarChar(32)
+  name      String   @db.VarChar(120)
+  minTempC  Decimal? @db.Decimal(5, 1)
+  maxTempC  Decimal? @db.Decimal(5, 1)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  kitchen Kitchen    @relation(fields: [kitchenId], references: [id], onDelete: Restrict)
+  lots    StockLot[]
+
+  @@unique([kitchenId, code])
+  @@map("storage_location")
+}
+
+/// A received lot of one ingredient or packaging item. On hand = Σ its movements (≥ 0).
+model StockLot {
+  id                 String         @id @default(uuid()) @db.Uuid
+  kitchenId          String         @db.Uuid
+  ingredientId       String?        @db.Uuid
+  packagingSkuId     String?        @db.Uuid
+  supplierId         String?        @db.Uuid
+  lotCode            String         @db.VarChar(80)
+  receivedAt         DateTime       @db.Timestamptz(3)
+  /// Last day the lot may be used (from the supplier label); null = not dated.
+  expiryDate         DateTime?      @db.Date
+  /// Received quantity in the item's canonical unit (g / ml / piece).
+  receivedQuantity   Decimal        @db.Decimal(14, 4)
+  /// Net cost per canonical unit (actual receipt price).
+  unitCost           Decimal        @db.Decimal(18, 6)
+  storageLocationId  String?        @db.Uuid
+  status             StockLotStatus @default(AVAILABLE)
+  goodsReceiptLineId String?        @unique @db.Uuid
+  createdAt          DateTime       @default(now()) @db.Timestamptz(3)
+
+  kitchen          Kitchen            @relation(fields: [kitchenId], references: [id], onDelete: Restrict)
+  ingredient       Ingredient?        @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+  packagingSku     PackagingSku?      @relation(fields: [packagingSkuId], references: [id], onDelete: Restrict)
+  supplier         Supplier?          @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  storageLocation  StorageLocation?   @relation(fields: [storageLocationId], references: [id], onDelete: Restrict)
+  goodsReceiptLine GoodsReceiptLine?  @relation(fields: [goodsReceiptLineId], references: [id], onDelete: Restrict)
+  movements        StockMovement[]
+  reservations     StockReservation[]
+
+  @@index([kitchenId, ingredientId, expiryDate])
+  @@index([kitchenId, packagingSkuId, expiryDate])
+  @@map("stock_lot")
+}
+
+/// Append-only stock ledger; quantity is signed (receipt +, consumption/waste −).
+model StockMovement {
+  id                String            @id @default(uuid()) @db.Uuid
+  kitchenId         String            @db.Uuid
+  lotId             String            @db.Uuid
+  type              StockMovementType
+  quantity          Decimal           @db.Decimal(14, 4)
+  productionBatchId String?           @db.Uuid
+  reason            String?           @db.VarChar(300)
+  actorUserId       String?           @db.Uuid
+  createdAt         DateTime          @default(now()) @db.Timestamptz(3)
+
+  lot             StockLot         @relation(fields: [lotId], references: [id], onDelete: Restrict)
+  productionBatch ProductionBatch? @relation(fields: [productionBatchId], references: [id], onDelete: Restrict)
+
+  @@index([lotId])
+  @@index([kitchenId, createdAt])
+  @@index([productionBatchId])
+  @@map("stock_movement")
+}
+
+/// Stock promised to a production batch: lowers available, not on-hand.
+model StockReservation {
+  id                String            @id @default(uuid()) @db.Uuid
+  lotId             String            @db.Uuid
+  productionBatchId String            @db.Uuid
+  quantity          Decimal           @db.Decimal(14, 4)
+  status            ReservationStatus @default(ACTIVE)
+  createdAt         DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime          @updatedAt @db.Timestamptz(3)
+
+  lot             StockLot        @relation(fields: [lotId], references: [id], onDelete: Restrict)
+  productionBatch ProductionBatch @relation(fields: [productionBatchId], references: [id], onDelete: Restrict)
+
+  @@index([lotId, status])
+  @@index([productionBatchId])
+  @@map("stock_reservation")
+}
+
+model ProcurementPlan {
+  id              String                @id @default(uuid()) @db.Uuid
+  kitchenId       String                @db.Uuid
+  fromDate        DateTime              @db.Date
+  toDate          DateTime              @db.Date
+  status          ProcurementPlanStatus @default(DRAFT)
+  includeForecast Boolean
+  bufferPercent   Decimal               @db.Decimal(5, 2)
+  estimatedTotal  Decimal?              @db.Decimal(14, 2)
+  notes           Json?
+  computedAt      DateTime              @default(now()) @db.Timestamptz(3)
+  createdById     String?               @db.Uuid
+  approvedById    String?               @db.Uuid
+  approvedAt      DateTime?             @db.Timestamptz(3)
+
+  kitchen        Kitchen               @relation(fields: [kitchenId], references: [id], onDelete: Restrict)
+  items          ProcurementPlanItem[]
+  purchaseOrders PurchaseOrder[]
+
+  @@index([kitchenId, computedAt])
+  @@map("procurement_plan")
+}
+
+model ProcurementPlanItem {
+  id                   String   @id @default(uuid()) @db.Uuid
+  planId               String   @db.Uuid
+  ingredientId         String?  @db.Uuid
+  packagingSkuId       String?  @db.Uuid
+  name                 String   @db.VarChar(160)
+  canonicalUnit        String   @db.VarChar(8)
+  /// From locked production (not yet covered by reservations).
+  committedDemand      Decimal  @db.Decimal(14, 4)
+  /// From selections not yet in a locked plan (labelled separately, spec §12.2).
+  forecastDemand       Decimal  @db.Decimal(14, 4)
+  usableStock          Decimal  @db.Decimal(14, 4)
+  incoming             Decimal  @db.Decimal(14, 4)
+  buffer               Decimal  @db.Decimal(14, 4)
+  shortage             Decimal  @db.Decimal(14, 4)
+  supplierId           String?  @db.Uuid
+  supplierIngredientId String?  @db.Uuid
+  packQuantity         Decimal? @db.Decimal(14, 4)
+  packUnitLabel        String?  @db.VarChar(40)
+  packPrice            Decimal? @db.Decimal(14, 2)
+  vatRatePercent       Decimal? @db.Decimal(5, 2)
+  proposedPacks        Int
+  packs                Int
+  estimatedCost        Decimal? @db.Decimal(14, 2)
+  overrideReason       String?  @db.VarChar(300)
+
+  plan ProcurementPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([planId])
+  @@map("procurement_plan_item")
+}
+
+model PurchaseOrder {
+  id                   String              @id @default(uuid()) @db.Uuid
+  number               String              @unique @default(dbgenerated("('PO-'::text || lpad((nextval('purchase_order_number_seq'::regclass))::text, 6, '0'::text))")) @db.VarChar(20)
+  supplierId           String              @db.Uuid
+  kitchenId            String              @db.Uuid
+  procurementPlanId    String?             @db.Uuid
+  status               PurchaseOrderStatus @default(DRAFT)
+  expectedDeliveryDate DateTime?           @db.Date
+  estimatedTotal       Decimal             @db.Decimal(14, 2)
+  notes                String?             @db.VarChar(1000)
+  sentAt               DateTime?           @db.Timestamptz(3)
+  createdById          String?             @db.Uuid
+  createdAt            DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime            @updatedAt @db.Timestamptz(3)
+
+  supplier        Supplier            @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  kitchen         Kitchen             @relation(fields: [kitchenId], references: [id], onDelete: Restrict)
+  procurementPlan ProcurementPlan?    @relation(fields: [procurementPlanId], references: [id], onDelete: Restrict)
+  lines           PurchaseOrderLine[]
+  receipts        GoodsReceipt[]
+
+  @@index([kitchenId, status])
+  @@map("purchase_order")
+}
+
+model PurchaseOrderLine {
+  id                   String  @id @default(uuid()) @db.Uuid
+  purchaseOrderId      String  @db.Uuid
+  ingredientId         String? @db.Uuid
+  packagingSkuId       String? @db.Uuid
+  supplierIngredientId String? @db.Uuid
+  description          String  @db.VarChar(200)
+  packs                Int
+  /// Pack size in the item's canonical unit.
+  packQuantity         Decimal @db.Decimal(14, 4)
+  /// Net price per pack at ordering (snapshot).
+  packPrice            Decimal @db.Decimal(14, 2)
+  vatRatePercent       Decimal @db.Decimal(5, 2)
+  receivedPacks        Int     @default(0)
+
+  purchaseOrder PurchaseOrder      @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  receiptLines  GoodsReceiptLine[]
+
+  @@index([purchaseOrderId])
+  @@map("purchase_order_line")
+}
+
+model GoodsReceipt {
+  id              String   @id @default(uuid()) @db.Uuid
+  purchaseOrderId String   @db.Uuid
+  kitchenId       String   @db.Uuid
+  receivedAt      DateTime @default(now()) @db.Timestamptz(3)
+  receivedById    String?  @db.Uuid
+  documentRef     String?  @db.VarChar(120)
+  notes           String?  @db.VarChar(1000)
+
+  purchaseOrder PurchaseOrder      @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict)
+  lines         GoodsReceiptLine[]
+
+  @@map("goods_receipt")
+}
+
+model GoodsReceiptLine {
+  id                  String    @id @default(uuid()) @db.Uuid
+  receiptId           String    @db.Uuid
+  purchaseOrderLineId String    @db.Uuid
+  acceptedPacks       Int
+  rejectedPacks       Int       @default(0)
+  lotCode             String    @db.VarChar(80)
+  expiryDate          DateTime? @db.Date
+  /// Actual net price per pack from the supplier document.
+  actualPackPrice     Decimal   @db.Decimal(14, 2)
+  temperatureC        Decimal?  @db.Decimal(5, 1)
+  qualityNote         String?   @db.VarChar(300)
+
+  receipt           GoodsReceipt      @relation(fields: [receiptId], references: [id], onDelete: Restrict)
+  purchaseOrderLine PurchaseOrderLine @relation(fields: [purchaseOrderLineId], references: [id], onDelete: Restrict)
+  lot               StockLot?
+
+  @@map("goods_receipt_line")
+}
+
+/// Production for one kitchen and dispatch date, frozen when locked.
+model ProductionPlan {
+  id             String   @id @default(uuid()) @db.Uuid
+  kitchenId      String   @db.Uuid
+  productionDate DateTime @db.Date
+  lockedAt       DateTime @default(now()) @db.Timestamptz(3)
+  lockedById     String?  @db.Uuid
+  /// Days and portions included at lock (evidence).
+  demandSnapshot Json
+
+  kitchen Kitchen           @relation(fields: [kitchenId], references: [id], onDelete: Restrict)
+  batches ProductionBatch[]
+
+  @@unique([kitchenId, productionDate])
+  @@map("production_plan")
+}
+
+model ProductionBatch {
+  id                    String                @id @default(uuid()) @db.Uuid
+  code                  String                @unique @db.VarChar(32)
+  planId                String                @db.Uuid
+  kitchenId             String                @db.Uuid
+  recipeVersionId       String                @db.Uuid
+  portionTier           PortionTier
+  plannedPortions       Int
+  producedPortions      Int?
+  wastedPortions        Int?
+  status                ProductionBatchStatus @default(PLANNED)
+  estimatedMaterialCost Decimal?              @db.Decimal(14, 2)
+  actualMaterialCost    Decimal?              @db.Decimal(14, 2)
+  /// Use-by instant of meals from this batch (production + validated holding hours).
+  useByAt               DateTime?             @db.Timestamptz(3)
+  startedAt             DateTime?             @db.Timestamptz(3)
+  completedAt           DateTime?             @db.Timestamptz(3)
+  approvedAt            DateTime?             @db.Timestamptz(3)
+  approvedById          String?               @db.Uuid
+  rejectedReason        String?               @db.VarChar(500)
+  version               Int                   @default(1)
+  createdAt             DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime              @updatedAt @db.Timestamptz(3)
+
+  plan          ProductionPlan           @relation(fields: [planId], references: [id], onDelete: Restrict)
+  recipeVersion RecipeVersion            @relation(fields: [recipeVersionId], references: [id], onDelete: Restrict)
+  requirements  ProductionRequirement[]
+  reservations  StockReservation[]
+  movements     StockMovement[]
+  checks        ProductionQualityCheck[]
+  units         PackageUnit[]
+  selections    MealSelection[]
+
+  @@index([kitchenId, status])
+  @@map("production_batch")
+}
+
+/// What a batch needs (purchased quantity, canonical unit), fixed at plan lock.
+model ProductionRequirement {
+  id                String  @id @default(uuid()) @db.Uuid
+  productionBatchId String  @db.Uuid
+  ingredientId      String? @db.Uuid
+  packagingSkuId    String? @db.Uuid
+  name              String  @db.VarChar(160)
+  canonicalUnit     String  @db.VarChar(8)
+  requiredQuantity  Decimal @db.Decimal(14, 4)
+
+  productionBatch ProductionBatch @relation(fields: [productionBatchId], references: [id], onDelete: Cascade)
+
+  @@index([productionBatchId])
+  @@map("production_requirement")
+}
+
+/// HACCP-style check record (append-only); the latest record per check counts.
+model ProductionQualityCheck {
+  id                String   @id @default(uuid()) @db.Uuid
+  productionBatchId String   @db.Uuid
+  checkName         String   @db.VarChar(300)
+  result            QcResult
+  measurement       String?  @db.VarChar(200)
+  correctiveAction  String?  @db.VarChar(500)
+  recordedById      String?  @db.Uuid
+  recordedAt        DateTime @default(now()) @db.Timestamptz(3)
+
+  productionBatch ProductionBatch @relation(fields: [productionBatchId], references: [id], onDelete: Restrict)
+
+  @@index([productionBatchId])
+  @@map("production_quality_check")
+}
+
+/// One labelled physical meal (spec §7.6): exactly one batch, recipe version and box.
+model PackageUnit {
+  id                String            @id @default(uuid()) @db.Uuid
+  code              String            @unique @db.VarChar(16)
+  productionBatchId String            @db.Uuid
+  recipeVersionId   String            @db.Uuid
+  mealSelectionId   String            @db.Uuid
+  /// 1..quantity of the selection.
+  unitIndex         Int
+  consumptionDayId  String            @db.Uuid
+  userId            String            @db.Uuid
+  manifestId        String            @db.Uuid
+  useByAt           DateTime?         @db.Timestamptz(3)
+  /// Allergen codes on the label (contains + may contain + cross-contact).
+  allergens         String[]          @db.VarChar(32)
+  status            PackageUnitStatus @default(PACKED)
+  packedAt          DateTime          @default(now()) @db.Timestamptz(3)
+  verifiedAt        DateTime?         @db.Timestamptz(3)
+  verifiedById      String?           @db.Uuid
+
+  productionBatch ProductionBatch @relation(fields: [productionBatchId], references: [id], onDelete: Restrict)
+  manifest        PackingManifest @relation(fields: [manifestId], references: [id], onDelete: Restrict)
+  scans           DeliveryScan[]
+
+  @@unique([mealSelectionId, unitIndex])
+  @@index([consumptionDayId])
+  @@map("package_unit")
+}
+
+/// The physical box for one customer, delivery date and window (spec §7.6, §11.3).
+model PackingManifest {
+  id               String         @id @default(uuid()) @db.Uuid
+  kitchenId        String         @db.Uuid
+  subscriptionId   String         @db.Uuid
+  userId           String         @db.Uuid
+  deliveryDate     DateTime       @db.Date
+  windowTemplateId String         @db.Uuid
+  status           ManifestStatus @default(OPEN)
+  verifiedAt       DateTime?      @db.Timestamptz(3)
+  verifiedById     String?        @db.Uuid
+  createdAt        DateTime       @default(now()) @db.Timestamptz(3)
+
+  units    PackageUnit[]
+  shipment DeliveryBatch?
+
+  @@unique([subscriptionId, deliveryDate, windowTemplateId])
+  @@index([kitchenId, deliveryDate])
+  @@map("packing_manifest")
+}
+
+// ── Phase 6: dispatch, driver and cash on delivery (ADR 012) ─────────────────
+
+enum ShipmentStatus {
+  /// Planned from locked demand; not packed and verified yet.
+  PLANNED
+  /// Box verified at packing: may be assigned and loaded.
+  READY_FOR_DISPATCH
+  /// Every unit scanned into the vehicle by the driver.
+  LOADED
+  OUT_FOR_DELIVERY
+  DELIVERED
+  FAILED
+  CANCELLED
+}
+
+enum RouteStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum StopStatus {
+  PENDING
+  ARRIVED
+  COMPLETED
+  FAILED
+}
+
+enum DeliveryScanType {
+  PICKUP
+  RETURN
+}
+
+enum DeliveryExceptionType {
+  CUSTOMER_ABSENT
+  WRONG_ADDRESS
+  DAMAGED
+  TEMPERATURE
+  PAYMENT_REFUSED
+  MISSING_PACKAGE
+  EXPIRED
+  OTHER
+}
+
+enum DeliveryExceptionStatus {
+  OPEN
+  RESOLVED
+}
+
+enum DeliveryResolution {
+  /// Same food goes out again (only while within use-by).
+  REATTEMPT
+  /// Food is discarded; compensation is a finance decision (credit/refund, Phase 7).
+  DISCARD
+}
+
+enum CashShiftStatus {
+  OPEN
+  SUBMITTED
+  RECONCILED
+}
+
+model Vehicle {
+  id              String   @id @default(uuid()) @db.Uuid
+  cityId          String   @db.Uuid
+  code            String   @unique @db.VarChar(32)
+  name            String   @db.VarChar(120)
+  capacityParcels Int
+  refrigerated    Boolean
+  /// Highest allowed cargo temperature at loading (chilled food), null = not refrigerated.
+  maxTempC        Decimal? @db.Decimal(4, 1)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+
+  city    City            @relation(fields: [cityId], references: [id], onDelete: Restrict)
+  routes  DeliveryRoute[]
+  drivers DriverProfile[]
+
+  @@map("vehicle")
+}
+
+model DriverProfile {
+  userId           String   @id @db.Uuid
+  cityId           String   @db.Uuid
+  defaultVehicleId String?  @db.Uuid
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
+
+  user           User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  city           City     @relation(fields: [cityId], references: [id], onDelete: Restrict)
+  defaultVehicle Vehicle? @relation(fields: [defaultVehicleId], references: [id], onDelete: SetNull)
+
+  @@map("driver_profile")
+}
+
+/// One physical shipment (box) for one customer, delivery date and two-hour window (spec §7.8).
+model DeliveryBatch {
+  id                String         @id @default(uuid()) @db.Uuid
+  kitchenId         String         @db.Uuid
+  subscriptionId    String         @db.Uuid
+  orderId           String         @db.Uuid
+  userId            String         @db.Uuid
+  dispatchDate      DateTime       @db.Date
+  windowTemplateId  String         @db.Uuid
+  windowStartMinute Int
+  windowEndMinute   Int
+  deliveryMode      DeliveryMode
+  /// Consumption dates whose meals travel in this box.
+  consumptionDates  DateTime[]     @db.Date
+  /// Address at planning (customer may not change it after the window cutoff).
+  addressSnapshot   Json
+  lat               Decimal        @db.Decimal(9, 6)
+  lng               Decimal        @db.Decimal(9, 6)
+  /// Cash to collect at handoff (cash-on-delivery orders), 0 otherwise.
+  codAmount         Decimal        @default(0) @db.Decimal(14, 2)
+  status            ShipmentStatus @default(PLANNED)
+  manifestId        String?        @unique @db.Uuid
+  stopId            String?        @db.Uuid
+  loadedAt          DateTime?      @db.Timestamptz(3)
+  deliveredAt       DateTime?      @db.Timestamptz(3)
+  failedAt          DateTime?      @db.Timestamptz(3)
+  /// Handed over inside the accepted window (null until delivered).
+  onTime            Boolean?
+  version           Int            @default(1)
+  createdAt         DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime       @updatedAt @db.Timestamptz(3)
+
+  kitchen      Kitchen               @relation(fields: [kitchenId], references: [id], onDelete: Restrict)
+  subscription Subscription          @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  order        Order                 @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  manifest     PackingManifest?      @relation(fields: [manifestId], references: [id], onDelete: Restrict)
+  stop         DeliveryStop?         @relation(fields: [stopId], references: [id], onDelete: SetNull)
+  scans        DeliveryScan[]
+  exceptions   DeliveryException[]
+  collection   DriverCashCollection?
+
+  @@unique([subscriptionId, dispatchDate, windowTemplateId])
+  @@index([kitchenId, dispatchDate, status])
+  @@index([stopId])
+  @@map("delivery_batch")
+}
+
+model DeliveryRoute {
+  id                 String      @id @default(uuid()) @db.Uuid
+  code               String      @unique @db.VarChar(32)
+  kitchenId          String      @db.Uuid
+  dispatchDate       DateTime    @db.Date
+  windowStartMinute  Int
+  windowEndMinute    Int
+  driverUserId       String?     @db.Uuid
+  vehicleId          String?     @db.Uuid
+  status             RouteStatus @default(PLANNED)
+  /// Distance/time source used for the estimate (e.g. "development-haversine").
+  mapProvider        String      @db.VarChar(60)
+  plannedDistanceKm  Decimal?    @db.Decimal(8, 2)
+  plannedDepartureAt DateTime?   @db.Timestamptz(3)
+  /// Last live re-estimate (ADR 015), its travel source and the projected finish.
+  etaUpdatedAt       DateTime?   @db.Timestamptz(3)
+  liveEtaSource      String?     @db.VarChar(80)
+  projectedEndAt     DateTime?   @db.Timestamptz(3)
+  startedAt          DateTime?   @db.Timestamptz(3)
+  completedAt        DateTime?   @db.Timestamptz(3)
+  createdById        String?     @db.Uuid
+  version            Int         @default(1)
+  createdAt          DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime    @updatedAt @db.Timestamptz(3)
+
+  kitchen      Kitchen                     @relation(fields: [kitchenId], references: [id], onDelete: Restrict)
+  driver       User?                       @relation("RouteDriver", fields: [driverUserId], references: [id], onDelete: Restrict)
+  vehicle      Vehicle?                    @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  stops        DeliveryStop[]
+  temperatures DeliveryTemperatureRecord[]
+  collections  DriverCashCollection[]
+  scans        DeliveryScan[]
+
+  @@index([kitchenId, dispatchDate])
+  @@index([driverUserId, dispatchDate])
+  @@map("delivery_route")
+}
+
+/// One address on a route; several boxes (subscriptions) at one address share a stop.
+model DeliveryStop {
+  id           String     @id @default(uuid()) @db.Uuid
+  routeId      String     @db.Uuid
+  sequence     Int
+  lat          Decimal    @db.Decimal(9, 6)
+  lng          Decimal    @db.Decimal(9, 6)
+  addressLabel String     @db.VarChar(300)
+  /// Estimated arrival (map provider estimate, not live tracking).
+  etaAt        DateTime?  @db.Timestamptz(3)
+  windowBreach Boolean    @default(false)
+  /// Live estimate while the route runs, from the courier's progress (ADR 015).
+  liveEtaAt    DateTime?  @db.Timestamptz(3)
+  /// The live estimate is after the stop's window.
+  liveLate     Boolean    @default(false)
+  status       StopStatus @default(PENDING)
+  arrivedAt    DateTime?  @db.Timestamptz(3)
+  completedAt  DateTime?  @db.Timestamptz(3)
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @db.Timestamptz(3)
+
+  route      DeliveryRoute       @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  shipments  DeliveryBatch[]
+  exceptions DeliveryException[]
+
+  @@index([routeId, sequence])
+  @@map("delivery_stop")
+}
+
+/// Append-only scan log (pickup into the vehicle, return to the kitchen).
+model DeliveryScan {
+  id            String           @id @default(uuid()) @db.Uuid
+  shipmentId    String           @db.Uuid
+  packageUnitId String           @db.Uuid
+  type          DeliveryScanType
+  /// Route the scan belongs to (a reattempted box is scanned again on its new route).
+  routeId       String           @db.Uuid
+  actorUserId   String           @db.Uuid
+  createdAt     DateTime         @default(now()) @db.Timestamptz(3)
+
+  shipment    DeliveryBatch @relation(fields: [shipmentId], references: [id], onDelete: Restrict)
+  packageUnit PackageUnit   @relation(fields: [packageUnitId], references: [id], onDelete: Restrict)
+  route       DeliveryRoute @relation(fields: [routeId], references: [id], onDelete: Restrict)
+
+  @@unique([packageUnitId, type, routeId])
+  @@index([shipmentId])
+  @@map("delivery_scan")
+}
+
+model DeliveryException {
+  id             String                  @id @default(uuid()) @db.Uuid
+  shipmentId     String                  @db.Uuid
+  stopId         String?                 @db.Uuid
+  type           DeliveryExceptionType
+  note           String?                 @db.VarChar(500)
+  status         DeliveryExceptionStatus @default(OPEN)
+  resolution     DeliveryResolution?
+  resolutionNote String?                 @db.VarChar(500)
+  resolvedById   String?                 @db.Uuid
+  resolvedAt     DateTime?               @db.Timestamptz(3)
+  createdById    String                  @db.Uuid
+  createdAt      DateTime                @default(now()) @db.Timestamptz(3)
+
+  shipment DeliveryBatch @relation(fields: [shipmentId], references: [id], onDelete: Restrict)
+  stop     DeliveryStop? @relation(fields: [stopId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@map("delivery_exception")
+}
+
+/// Cargo temperature at loading (append-only); out-of-range readings block the route start.
+model DeliveryTemperatureRecord {
+  id           String   @id @default(uuid()) @db.Uuid
+  routeId      String   @db.Uuid
+  stage        String   @db.VarChar(20)
+  valueC       Decimal  @db.Decimal(4, 1)
+  limitC       Decimal? @db.Decimal(4, 1)
+  withinLimit  Boolean
+  recordedById String   @db.Uuid
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  route DeliveryRoute @relation(fields: [routeId], references: [id], onDelete: Restrict)
+
+  @@index([routeId])
+  @@map("delivery_temperature_record")
+}
+
+/// One driver's cash for one local day: expected (Σ collections) vs counted at remittance.
+model DriverCashShift {
+  id                  String          @id @default(uuid()) @db.Uuid
+  driverUserId        String          @db.Uuid
+  shiftDate           DateTime        @db.Date
+  status              CashShiftStatus @default(OPEN)
+  driverCountedAmount Decimal?        @db.Decimal(14, 2)
+  submittedAt         DateTime?       @db.Timestamptz(3)
+  driverNote          String?         @db.VarChar(500)
+  countedAmount       Decimal?        @db.Decimal(14, 2)
+  /// counted − expected at reconciliation (negative = missing cash).
+  discrepancy         Decimal?        @db.Decimal(14, 2)
+  reconciledById      String?         @db.Uuid
+  reconciledAt        DateTime?       @db.Timestamptz(3)
+  reconcileNote       String?         @db.VarChar(500)
+  createdAt           DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime        @updatedAt @db.Timestamptz(3)
+
+  driver      User                   @relation(fields: [driverUserId], references: [id], onDelete: Restrict)
+  collections DriverCashCollection[]
+
+  @@unique([driverUserId, shiftDate])
+  @@map("driver_cash_shift")
+}
+
+/// Cash handed over by a customer at delivery (append-only, one per shipment).
+model DriverCashCollection {
+  id           String   @id @default(uuid()) @db.Uuid
+  shipmentId   String   @unique @db.Uuid
+  orderId      String   @db.Uuid
+  routeId      String   @db.Uuid
+  driverUserId String   @db.Uuid
+  shiftId      String   @db.Uuid
+  amount       Decimal  @db.Decimal(14, 2)
+  collectedAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  shipment DeliveryBatch   @relation(fields: [shipmentId], references: [id], onDelete: Restrict)
+  order    Order           @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  route    DeliveryRoute   @relation(fields: [routeId], references: [id], onDelete: Restrict)
+  shift    DriverCashShift @relation(fields: [shiftId], references: [id], onDelete: Restrict)
+
+  @@index([shiftId])
+  @@map("driver_cash_collection")
+}
+
+// ── Phase 7: finance, content, privacy and security (ADR 013) ────────────────
+
+enum RefundMethod {
+  /// Back to the card/IPS payment through the provider.
+  ORIGINAL_PAYMENT
+  /// Cash handed back (cash-on-delivery orders), recorded by staff.
+  CASH
+  /// Customer credit for a later order.
+  CREDIT
+}
+
+enum RefundStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
+model Refund {
+  id                String       @id @default(uuid()) @db.Uuid
+  orderId           String       @db.Uuid
+  paymentIntentId   String?      @db.Uuid
+  method            RefundMethod
+  amount            Decimal      @db.Decimal(14, 2)
+  status            RefundStatus @default(PENDING)
+  reason            String       @db.VarChar(500)
+  providerReference String?      @db.VarChar(120)
+  failureReason     String?      @db.VarChar(300)
+  requestedById     String       @db.Uuid
+  createdAt         DateTime     @default(now()) @db.Timestamptz(3)
+  completedAt       DateTime?    @db.Timestamptz(3)
+
+  order           Order                @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  creditEntry     CustomerCreditEntry?
+  fiscalDocuments FiscalDocument[]
+
+  @@index([orderId])
+  @@map("refund")
+}
+
+/// Append-only customer credit ledger (balance = Σ amount, never negative).
+model CustomerCreditEntry {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @db.Uuid
+  amount      Decimal  @db.Decimal(14, 2)
+  reason      String   @db.VarChar(300)
+  orderId     String?  @db.Uuid
+  refundId    String?  @unique @db.Uuid
+  createdById String?  @db.Uuid
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  refund Refund? @relation(fields: [refundId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@map("customer_credit_entry")
+}
+
+enum FiscalDocumentType {
+  /// Prepaid subscription (avansni račun) — accountant to confirm the scheme.
+  ADVANCE_SALE
+  ADVANCE_REFUND
+  /// Sale at delivery (cash on delivery) or final invoice closing an advance.
+  NORMAL_SALE
+  NORMAL_REFUND
+}
+
+enum FiscalDocumentStatus {
+  PENDING
+  ISSUED
+  FAILED
+}
+
+/// Fiscal receipt request (spec §13.4); issued asynchronously with retries.
+model FiscalDocument {
+  id              String               @id @default(uuid()) @db.Uuid
+  orderId         String               @db.Uuid
+  refundId        String?              @db.Uuid
+  type            FiscalDocumentType
+  status          FiscalDocumentStatus @default(PENDING)
+  /// Prevents duplicates (e.g. "capture:<intentId>").
+  dedupeKey       String               @unique @db.VarChar(120)
+  amount          Decimal              @db.Decimal(14, 2)
+  vatRatePercent  Decimal              @db.Decimal(5, 2)
+  paymentMethod   PaymentMethod
+  items           Json
+  provider        String               @db.VarChar(60)
+  attempts        Int                  @default(0)
+  nextAttemptAt   DateTime             @default(now()) @db.Timestamptz(3)
+  lastError       String?              @db.VarChar(500)
+  receiptNumber   String?              @db.VarChar(80)
+  verificationUrl String?              @db.VarChar(500)
+  issuedAt        DateTime?            @db.Timestamptz(3)
+  createdAt       DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime             @updatedAt @db.Timestamptz(3)
+
+  order  Order   @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  refund Refund? @relation(fields: [refundId], references: [id], onDelete: Restrict)
+
+  @@index([status, nextAttemptAt])
+  @@index([orderId])
+  @@map("fiscal_document")
+}
+
+enum CmsKind {
+  PAGE
+  LEGAL
+  BLOG
+}
+
+enum CmsStatus {
+  DRAFT
+  PUBLISHED
+}
+
+/// Website content (spec §16.1). Legal texts show a "not reviewed" note until reviewed.
+model CmsPage {
+  id              String    @id @default(uuid()) @db.Uuid
+  slug            String    @unique @db.VarChar(80)
+  kind            CmsKind
+  title           String    @db.VarChar(160)
+  summary         String?   @db.VarChar(300)
+  /// Limited Markdown (headings, paragraphs, lists, bold, links).
+  body            String
+  status          CmsStatus @default(DRAFT)
+  version         Int       @default(1)
+  legalReviewedAt DateTime? @db.Timestamptz(3)
+  legalReviewer   String?   @db.VarChar(160)
+  publishedAt     DateTime? @db.Timestamptz(3)
+  updatedById     String?   @db.Uuid
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([kind, status])
+  @@map("cms_page")
+}
+
+model FaqEntry {
+  id          String   @id @default(uuid()) @db.Uuid
+  category    String   @db.VarChar(60)
+  question    String   @db.VarChar(300)
+  answer      String   @db.VarChar(3000)
+  sortOrder   Int      @default(100)
+  isPublished Boolean  @default(false)
+  updatedById String?  @db.Uuid
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([isPublished, category, sortOrder])
+  @@map("faq_entry")
+}
+
+enum PrivacyRequestStatus {
+  PENDING
+  COMPLETED
+  REJECTED
+}
+
+/// Account deletion request; completed by anonymisation once obligations allow.
+model PrivacyRequest {
+  id           String               @id @default(uuid()) @db.Uuid
+  userId       String               @db.Uuid
+  status       PrivacyRequestStatus @default(PENDING)
+  message      String?              @db.VarChar(1000)
+  decisionNote String?              @db.VarChar(500)
+  decidedById  String?              @db.Uuid
+  decidedAt    DateTime?            @db.Timestamptz(3)
+  createdAt    DateTime             @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt])
+  @@map("privacy_request")
+}
+
+model NotificationPreference {
+  userId           String   @id @db.Uuid
+  /// E-mail when a meal still needs a choice before its cutoff.
+  cutoffReminders  Boolean  @default(true)
+  /// E-mail when a delivery fails.
+  deliveryUpdates  Boolean  @default(true)
+  /// Reminder before a plan ends, with the next period's price (ADR 030).
+  renewalReminders Boolean  @default(true)
+  /// News and offers (explicit opt-in).
+  marketing        Boolean  @default(false)
+  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_preference")
+}
+
+/// Staff TOTP (RFC 6238). The secret is encrypted at rest (AES-256-GCM).
+model UserMfa {
+  userId             String    @id @db.Uuid
+  secretCiphertext   String    @db.VarChar(300)
+  enabledAt          DateTime? @db.Timestamptz(3)
+  /// Last accepted 30-second step (a code is never accepted twice).
+  lastUsedStep       Int?
+  recoveryCodeHashes String[]  @db.VarChar(128)
+  createdAt          DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_mfa")
+}
+
+/// Reminder e-mails sent (one per consumption day and kind).
+model NotificationLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  kind      String   @db.VarChar(60)
+  dedupeKey String   @unique @db.VarChar(160)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@map("notification_log")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Phone notifications (ADR 021): devices that opted in, and an outbox with one row per device.
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum PushPlatform {
+  IOS
+  ANDROID
+}
+
+/// A phone that allowed notifications for this account. The token moves to whoever signs in
+/// on the device; a provider "not registered" answer disables it.
+model PushDevice {
+  id             String       @id @default(uuid()) @db.Uuid
+  userId         String       @db.Uuid
+  /// Expo push token, or a labelled development token outside production.
+  token          String       @unique @db.VarChar(200)
+  platform       PushPlatform
+  appVersion     String?      @db.VarChar(40)
+  lastSeenAt     DateTime     @default(now()) @db.Timestamptz(3)
+  disabledAt     DateTime?    @db.Timestamptz(3)
+  disabledReason String?      @db.VarChar(120)
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+
+  user     User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages PushOutbox[]
+
+  @@index([userId])
+  @@map("push_device")
+}
+
+model PushOutbox {
+  id             String      @id @default(uuid()) @db.Uuid
+  /// The account whose phone receives it (the owner for a household member).
+  userId         String      @db.Uuid
+  deviceId       String      @db.Uuid
+  template       String      @db.VarChar(64)
+  title          String      @db.VarChar(120)
+  body           String      @db.VarChar(500)
+  /// App route to open on tap, e.g. { "href": "/calendar", "personId": "…" }.
+  data           Json?
+  status         EmailStatus @default(PENDING)
+  attempts       Int         @default(0)
+  nextAttemptAt  DateTime    @default(now()) @db.Timestamptz(3)
+  lastError      String?     @db.VarChar(500)
+  provider       String?     @db.VarChar(32)
+  /// Provider ticket id (Expo), for receipts.
+  providerTicket String?     @db.VarChar(120)
+  sentAt         DateTime?   @db.Timestamptz(3)
+  createdAt      DateTime    @default(now()) @db.Timestamptz(3)
+
+  user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  device PushDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([status, nextAttemptAt])
+  @@index([userId, createdAt])
+  @@map("push_outbox")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Nutrition profile (ADR 018): body data with explicit consent, estimated daily targets
+// and a weight history. Health-related personal data: exported and deleted with the account.
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum BiologicalSex {
+  MALE
+  FEMALE
+  UNSPECIFIED
+}
+
+enum DailyActivity {
+  SEDENTARY
+  LIGHT
+  ACTIVE
+  VERY_ACTIVE
+}
+
+enum TrainingType {
+  NONE
+  STRENGTH
+  CARDIO
+  MIXED
+  ENDURANCE
+  TEAM_SPORTS
+}
+
+enum NutritionGoal {
+  LOSE
+  MAINTAIN
+  GAIN
+}
+
+enum MeasurementSource {
+  ONBOARDING
+  PROFILE
+  REMINDER
+}
+
+model NutritionProfile {
+  userId                  String        @id @db.Uuid
+  sex                     BiologicalSex
+  /// Local date; targets are only calculated for adults (18+).
+  birthDate               DateTime      @db.Date
+  heightCm                Decimal       @db.Decimal(5, 1)
+  dailyActivity           DailyActivity
+  trainingDaysPerWeek     Int
+  trainingType            TrainingType
+  goal                    NutritionGoal
+  /// No calorie deficit is ever suggested while this is true.
+  pregnantOrBreastfeeding Boolean       @default(false)
+  consentVersion          String        @db.VarChar(20)
+  consentedAt             DateTime      @db.Timestamptz(3)
+  /// Ask "has anything changed?" every N weeks; null = never ask.
+  reminderWeeks           Int?
+  reminderSnoozedAt       DateTime?     @db.Timestamptz(3)
+  createdAt               DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt               DateTime      @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("nutrition_profile")
+}
+
+model BodyMeasurement {
+  id         String            @id @default(uuid()) @db.Uuid
+  userId     String            @db.Uuid
+  measuredAt DateTime          @default(now()) @db.Timestamptz(3)
+  weightKg   Decimal           @db.Decimal(5, 1)
+  heightCm   Decimal?          @db.Decimal(5, 1)
+  source     MeasurementSource
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, measuredAt])
+  @@map("body_measurement")
+}
+
+// ── Support inbox (ADR 032) ────────────────────────────────────────────────────
+
+enum SupportThreadStatus {
+  OPEN
+  /// Answered; waiting for the customer.
+  WAITING_CUSTOMER
+  RESOLVED
+}
+
+enum SupportChannel {
+  /// E-mail to podrska@ (or a reply to one of our e-mails).
+  EMAIL
+  /// Written in the customer app (web or phone).
+  APP
+}
+
+enum SupportMessageKind {
+  /// From the customer (e-mail or app).
+  INBOUND
+  /// Our answer, sent to the customer.
+  OUTBOUND
+  /// Internal note, never shown to the customer.
+  NOTE
+}
+
+/// One conversation with a customer (or an unknown sender).
+model SupportThread {
+  id             String              @id @default(uuid()) @db.Uuid
+  /// Human reference shown as S-1001 and kept in e-mail subjects for threading.
+  number         Int                 @unique @default(autoincrement())
+  channel        SupportChannel
+  status         SupportThreadStatus @default(OPEN)
+  subject        String              @db.VarChar(200)
+  /// Known customer (matched by e-mail, or the signed-in customer in the app).
+  customerUserId String?             @db.Uuid
+  /// Where answers go; for app threads the customer's e-mail.
+  contactEmail   String              @db.VarChar(254)
+  contactName    String?             @db.VarChar(160)
+  assignedToId   String?             @db.Uuid
+  lastMessageAt  DateTime            @default(now()) @db.Timestamptz(3)
+  /// Last message from the customer not yet answered or noted.
+  unanswered     Boolean             @default(true)
+  createdAt      DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime            @updatedAt @db.Timestamptz(3)
+
+  customer   User?            @relation("SupportThreadCustomer", fields: [customerUserId], references: [id], onDelete: SetNull)
+  assignedTo User?            @relation("SupportThreadAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  messages   SupportMessage[]
+
+  @@index([status, lastMessageAt])
+  @@index([customerUserId, lastMessageAt])
+  @@index([contactEmail])
+  @@map("support_thread")
+}
+
+model SupportMessage {
+  id           String             @id @default(uuid()) @db.Uuid
+  threadId     String             @db.Uuid
+  kind         SupportMessageKind
+  /// Staff member who answered or noted; the customer for app messages.
+  authorUserId String?            @db.Uuid
+  fromEmail    String?            @db.VarChar(254)
+  /// The new text (quoted earlier messages removed from e-mail replies).
+  text         String
+  /// The full text as received, when quotes were removed.
+  fullText     String?
+  /// File names of attachments (files are not stored, ADR 032).
+  attachments  String[]           @default([])
+  /// RFC 5322 Message-ID: ours for answers, the sender's for e-mails (dedupe and threading).
+  messageId    String?            @unique @db.VarChar(400)
+  createdAt    DateTime           @default(now()) @db.Timestamptz(3)
+
+  thread SupportThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  author User?         @relation("SupportMessageAuthor", fields: [authorUserId], references: [id], onDelete: SetNull)
+
+  @@index([threadId, createdAt])
+  @@map("support_message")
+}
