@@ -4,15 +4,15 @@ This guide runs FitPack on DigitalOcean. Every push to `master` builds and deplo
 The app spec is `.do/app.yaml`, and the images come from `infra/deploy/api.Dockerfile` and
 `infra/deploy/next.Dockerfile`.
 
-| Address            | Component  | Size (2026 prices)         |
-| ------------------ | ---------- | -------------------------- |
-| `fitpack.rs`       | `web`      | `apps-s-1vcpu-0.5gb`, $5   |
-| `app.fitpack.rs`   | `app`      | `apps-s-1vcpu-0.5gb`, $5   |
-| `admin.fitpack.rs` | `admin`    | `apps-s-1vcpu-0.5gb`, $5   |
-| `api.fitpack.rs`   | `api`      | `apps-s-1vcpu-1gb`, $12    |
-| (private)          | PostgreSQL | Managed, 1 GB, 1 node, $15 |
-| (private)          | Valkey     | Droplet, 512 MB–1 GB, $4–6 |
-|                    | **Total**  | **about $46–48 a month**   |
+| Address            | Component  | Size (2026 prices)              |
+| ------------------ | ---------- | ------------------------------- |
+| `fitpack.rs`       | `web`      | `apps-s-1vcpu-0.5gb`, $5        |
+| `app.fitpack.rs`   | `app`      | `apps-s-1vcpu-0.5gb`, $5        |
+| `admin.fitpack.rs` | `admin`    | `apps-s-1vcpu-0.5gb`, $5        |
+| `api.fitpack.rs`   | `api`      | `apps-s-1vcpu-1gb`, $12         |
+| (private)          | PostgreSQL | Managed, 1 GB, 1 node, $15      |
+| (private)          | Valkey     | Droplet, Premium Intel 1 GB, $8 |
+|                    | **Total**  | **about $50 a month**           |
 
 If a website restarts with "out of memory", move it to `apps-s-1vcpu-1gb-fixed` ($10).
 
@@ -51,9 +51,10 @@ The app spec attaches the cluster. That adds the app as a trusted source, and it
 ## 3. Valkey droplet (once)
 
 1. **Droplets → Create**:
-   - Frankfurt, Ubuntu 24.04, Basic $4 or $6;
+   - Frankfurt, Ubuntu 24.04, Premium Intel 1 vCPU / 1 GB ($8; Basic $4–6 where the account offers it);
    - in the **same VPC** as the database (the default VPC of FRA1);
-   - with your SSH key.
+   - with your SSH key;
+   - no Droplet backups: Valkey keeps nothing that cannot be recreated.
 
    A droplet cannot join a VPC after it is created.
 
@@ -84,7 +85,7 @@ and reports `degraded`.
 
 ## 4. Create the app (once)
 
-1. In `.do/app.yaml`, uncomment `vpc:` and fill in the VPC's UUID from **Networking → VPC**.
+1. `.do/app.yaml` names the app `fitpack-app` and holds the ID of `default-fra1` (the UUID in the address bar of **Networking → VPC → default-fra1**). Change both if you set up a new account or app.
 2. **Apps → Create App → "Import from App Spec"** and upload `.do/app.yaml`. You can also use
    `doctl apps create --spec .do/app.yaml`.
 3. Before the first deploy finishes, open **Settings → api → Environment Variables**. Replace

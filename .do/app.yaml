@@ -12,12 +12,12 @@
 # Runs in NODE_ENV=staging: simulated payments, e-mail into admin › Razvojno sanduče. The API
 # refuses NODE_ENV=production until real payment, fiscalization and storage adapters exist.
 
-name: fitpack
+name: fitpack-app
 region: fra
 
-# Private network to the Valkey droplet (step 3 of the guide). Uncomment with the VPC's UUID.
-# vpc:
-#   id: REPLACE_ME_VPC_UUID
+# Private network (default-fra1, 10.114.0.0/20) shared with the database and the Valkey droplet.
+vpc:
+  id: 473de011-37af-4c05-ad08-55503a81a6ba
 
 alerts:
   - rule: DEPLOYMENT_FAILED
