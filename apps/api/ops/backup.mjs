@@ -12,10 +12,16 @@ const outDir = resolve(process.argv[2] ?? join(import.meta.dirname, '../../../.l
 mkdirSync(outDir, { recursive: true });
 const file = join(outDir, `fitpack-${new Date().toISOString().replace(/[:.]/g, '-')}.dump`);
 try {
-  execFileSync('pg_dump', ['--format=custom', '--no-owner', '--no-privileges', `--file=${file}`, url], { stdio: 'inherit' });
+  execFileSync(
+    'pg_dump',
+    ['--format=custom', '--no-owner', '--no-privileges', `--file=${file}`, url],
+    { stdio: 'inherit' },
+  );
 } catch (error) {
   if (error.code === 'ENOENT') {
-    console.error('pg_dump not found. Install the PostgreSQL 17 client tools (e.g. apt install postgresql-client-17).');
+    console.error(
+      'pg_dump not found. Install the PostgreSQL 17 client tools (e.g. apt install postgresql-client-17).',
+    );
     process.exit(2);
   }
   throw error;

@@ -24,7 +24,11 @@ export const parseInline = (text: string): TInline[] => {
     if (m[1] !== undefined) out.push({ type: 'strong', value: m[1] });
     else if (m[2] !== undefined) out.push({ type: 'em', value: m[2] });
     else if (m[3] !== undefined && m[4] !== undefined) {
-      out.push(SAFE_HREF.test(m[4]) ? { type: 'link', value: m[3], href: m[4] } : { type: 'text', value: m[3] });
+      out.push(
+        SAFE_HREF.test(m[4])
+          ? { type: 'link', value: m[3], href: m[4] }
+          : { type: 'text', value: m[3] },
+      );
     }
     last = m.index + m[0].length;
   }

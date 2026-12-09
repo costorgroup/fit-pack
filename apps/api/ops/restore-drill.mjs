@@ -25,11 +25,20 @@ await c.connect();
 await c.query(`CREATE DATABASE "${scratch}"`);
 const started = Date.now();
 try {
-  execFileSync('pg_restore', ['--no-owner', '--no-privileges', `--dbname=${target}`, file], { stdio: 'inherit' });
-  execFileSync(process.execPath, [resolve(import.meta.dirname, 'integrity-check.mjs'), target.toString()], { stdio: 'inherit' });
-  console.log(`Restore drill passed in ${((Date.now() - started) / 1000).toFixed(1)} s — record the date in docs/launch-readiness.md.`);
+  execFileSync('pg_restore', ['--no-owner', '--no-privileges', `--dbname=${target}`, file], {
+    stdio: 'inherit',
+  });
+  execFileSync(
+    process.execPath,
+    [resolve(import.meta.dirname, 'integrity-check.mjs'), target.toString()],
+    { stdio: 'inherit' },
+  );
+  console.log(
+    `Restore drill passed in ${((Date.now() - started) / 1000).toFixed(1)} s — record the date in docs/launch-readiness.md.`,
+  );
 } catch (error) {
-  if (error.code === 'ENOENT') console.error('pg_restore not found. Install the PostgreSQL 17 client tools.');
+  if (error.code === 'ENOENT')
+    console.error('pg_restore not found. Install the PostgreSQL 17 client tools.');
   process.exitCode = 1;
 } finally {
   await c.query(`DROP DATABASE IF EXISTS "${scratch}"`);

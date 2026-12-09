@@ -45,8 +45,17 @@ const pct = (arr, p) => {
   const s = [...arr].sort((a, b) => a - b);
   return s[Math.min(s.length - 1, Math.floor((p / 100) * s.length))];
 };
-console.log(`${total} requests, concurrency ${concurrency}, ${seconds.toFixed(1)} s, ${(total / seconds).toFixed(0)} req/s\n`);
-console.log('endpoint'.padEnd(36), 'n'.padStart(5), 'p50'.padStart(8), 'p95'.padStart(8), 'p99'.padStart(8), ' errors');
+console.log(
+  `${total} requests, concurrency ${concurrency}, ${seconds.toFixed(1)} s, ${(total / seconds).toFixed(0)} req/s\n`,
+);
+console.log(
+  'endpoint'.padEnd(36),
+  'n'.padStart(5),
+  'p50'.padStart(8),
+  'p95'.padStart(8),
+  'p99'.padStart(8),
+  ' errors',
+);
 for (const [path, r] of results) {
   console.log(
     path.padEnd(36),
