@@ -44,6 +44,7 @@ export const DEFAULT_ERROR_MESSAGES: Record<TApiErrorCode, string> = {
   COD_REQUIRED: 'Pre predaje naplatite pouzeće.',
   MFA_REQUIRED: 'Unesite kod iz aplikacije za potvrdu identiteta.',
   MFA_ENROLLMENT_REQUIRED: 'Uključite potvrdu u dva koraka pre rada u administraciji.',
+  REGISTRATION_CLOSED: 'Otvaranje novih naloga je trenutno zatvoreno.',
   RATE_LIMITED: 'Previše zahteva. Pokušajte ponovo za nekoliko trenutaka.',
   SERVICE_UNAVAILABLE: 'Usluga je trenutno nedostupna. Pokušajte ponovo kasnije.',
   INTERNAL_ERROR: 'Došlo je do neočekivane greške.',

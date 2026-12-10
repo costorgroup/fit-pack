@@ -4655,6 +4655,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/admin/settings/features': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Technical feature switches */
+    get: operations['listFeatureSwitches'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/settings/features/{key}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Switch a feature on or off */
+    put: operations['updateFeatureSwitch'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/public/brand': {
     parameters: {
       query?: never;
@@ -5093,6 +5127,7 @@ export interface components {
       | 'COD_REQUIRED'
       | 'MFA_REQUIRED'
       | 'MFA_ENROLLMENT_REQUIRED'
+      | 'REGISTRATION_CLOSED'
       | 'RATE_LIMITED'
       | 'SERVICE_UNAVAILABLE'
       | 'INTERNAL_ERROR';
@@ -8670,6 +8705,22 @@ export interface components {
       checks: components['schemas']['HealthChecksDto'];
       /** @example 2026-11-25T10:00:00.000Z */
       time: string;
+    };
+    FeatureSwitchDto: {
+      /** @description Stable key, e.g. accounts.registration */
+      key: string;
+      label: string;
+      description: string;
+      isEnabled: boolean;
+      /** @description Value used until an administrator changes it */
+      defaultEnabled: boolean;
+      /** @description Last change (null = default) */
+      updatedAt: string | null;
+    };
+    UpdateFeatureSwitchDto: {
+      isEnabled: boolean;
+      /** @description Audit reason */
+      reason: string;
     };
     PublicBrandDto: {
       /** @example FitPack */
@@ -16245,6 +16296,50 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['HealthDto'];
+        };
+      };
+    };
+  };
+  listFeatureSwitches: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FeatureSwitchDto'][];
+        };
+      };
+    };
+  };
+  updateFeatureSwitch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        key: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateFeatureSwitchDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FeatureSwitchDto'][];
         };
       };
     };

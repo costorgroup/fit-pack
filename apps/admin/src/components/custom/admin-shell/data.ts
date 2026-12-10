@@ -106,6 +106,7 @@ export const ADMIN_NAV: readonly TAdminNavGroup[] = [
       { href: '/content', label: 'Sadržaj sajta', permission: 'content.write' },
       { href: '/settings', label: 'Gradovi i kuhinje', permission: 'settings.geography' },
       { href: '/staff', label: 'Zaposleni', permission: 'staff.manage' },
+      { href: '/features', label: 'Funkcije', permission: 'settings.features' },
       { href: '/audit', label: 'Revizioni trag', permission: 'audit.read' },
       { href: '/privacy-requests', label: 'Zahtevi za privatnost', permission: 'customers.read' },
       { href: '/readiness', label: 'Spremnost za pokretanje', permission: 'staff.manage' },

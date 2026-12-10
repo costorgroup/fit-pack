@@ -23,6 +23,16 @@ alerts:
   - rule: DEPLOYMENT_FAILED
   - rule: DOMAIN_FAILED
 
+# App-level: every component gets it; the three websites use it, the API ignores it.
+envs:
+  # Password in front of fitpack.rs, app. and admin. while FitPack is not public (ADR 033):
+  # user:password. Runtime only, never in a build. A malformed value (e.g. REPLACE_ME) locks the
+  # sites for everyone; delete the variable to open them at launch.
+  - key: SITE_BASIC_AUTH
+    type: SECRET
+    scope: RUN_TIME
+    value: REPLACE_ME
+
 domains:
   - domain: fitpack.rs
     type: PRIMARY

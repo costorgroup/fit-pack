@@ -25,8 +25,9 @@ The app runs in `NODE_ENV=staging`, like `staging-deploy.md`:
 `NODE_ENV=production` refuses to start until real payment, fiscalization and storage adapters
 exist.
 
-Unlike the Caddy server, App Platform has **no password in front of the websites**. They are
-public, but search engines do not index them (`SITE_INDEXABLE=false`).
+While FitPack is not public, the websites ask for a password (`SITE_BASIC_AUTH`, ADR 033), and
+search engines do not index them (`SITE_INDEXABLE=false`). Account sign-up can be closed in
+admin › Sistem › Funkcije (step 6).
 
 Put everything in **Frankfurt (FRA1)** and in the same VPC.
 
@@ -96,6 +97,10 @@ and reports `degraded`.
    The API refuses to start while a secret is too short, so a forgotten `REPLACE_ME` shows up
    in the deploy log.
 
+   Also set the app-level **`SITE_BASIC_AUTH`** (**Settings → App-Level Environment
+   Variables**) to `user:password` and tick **Encrypt**. While it still says `REPLACE_ME`, the
+   websites refuse everyone.
+
 4. Save. The app redeploys.
    - The first build takes 10–20 minutes, because all four components build.
    - The API applies database migrations before it starts.
@@ -137,6 +142,10 @@ pnpm exec tsx prisma/seed.ts
 
 Demo accounts are `*@fitpack.test`, with the `SEED_DEV_PASSWORD` you chose.
 
+**Close account sign-up:** sign in to `https://admin.fitpack.rs` as `admin@fitpack.test`. Open
+**Sistem › Funkcije**, switch **Otvaranje naloga** off, give a reason and save. New sign-ups on
+the web and phone are then refused at once. Existing accounts keep working.
+
 ## 7. Check
 
 1. `https://api.fitpack.rs/v1/health` shows `"status":"ok"`. `degraded` means Valkey is not
@@ -170,6 +179,8 @@ Each push rebuilds all four components, even when only one changed.
 1. Set `NODE_ENV=production` on the API. Real e-mail (ADR 031), payments, fiscalization, push
    and storage must be configured first.
 2. Set `STAFF_MFA_REQUIRED=true`, and set `SITE_INDEXABLE=true` on `web`.
-3. Go through `docs/launch-readiness.md`.
-4. Consider running deploys from CI: turn off `deploy_on_push` and deploy with
+3. Open the sites: delete the app-level `SITE_BASIC_AUTH`, and switch **Otvaranje naloga** on in
+   admin › Sistem › Funkcije.
+4. Go through `docs/launch-readiness.md`.
+5. Consider running deploys from CI: turn off `deploy_on_push` and deploy with
    `digitalocean/app_action` only after the CI workflow passes.

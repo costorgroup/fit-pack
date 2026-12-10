@@ -104,6 +104,8 @@ export {
   type TDevPayment,
   type TPaymentMethodConfig,
   type TUpdatePaymentMethod,
+  type TFeatureSwitch,
+  type TUpdateFeatureSwitch,
   type TAdminOrderSummary,
   type TAdminOrderDetail,
   type TAdminOrderPage,

@@ -24,6 +24,7 @@ import { FiscalModule } from './modules/fiscal/fiscal.module.js';
 import { DevMailboxModule } from './modules/dev-mailbox/dev-mailbox.module.js';
 import { EmailModule } from './modules/email/email.module.js';
 import { GeographyModule } from './modules/geography/geography.module.js';
+import { FeaturesModule } from './modules/features/features.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { KitchenModule } from './modules/kitchen/kitchen.module.js';
 import { MenusModule } from './modules/menus/menus.module.js';
@@ -73,6 +74,7 @@ export class AppModule {
         KitchenModule,
         DeliveryModule,
         HealthModule,
+        FeaturesModule,
         ThemeSettingsModule,
         ...(config.devMailboxEnabled ? [DevMailboxModule] : []),
       ],

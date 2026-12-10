@@ -33,6 +33,7 @@ export const PERMISSIONS = {
   'settings.geography': 'Gradovi, oblasti, zone i kuhinje',
   'delivery.settings': 'Načini dostave, periodi i termini',
   'settings.brand': 'Brend i izgled',
+  'settings.features': 'Funkcije: uključivanje i isključivanje (npr. otvaranje naloga)',
   'content.write': 'Sadržaj sajta',
   'promotions.write': 'Promocije i kuponi',
   'analytics.read': 'Analitika i izveštaji',

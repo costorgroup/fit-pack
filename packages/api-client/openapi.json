@@ -11502,6 +11502,75 @@
         ]
       }
     },
+    "/v1/admin/settings/features": {
+      "get": {
+        "operationId": "listFeatureSwitches",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FeatureSwitchDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Technical feature switches",
+        "tags": [
+          "admin-settings"
+        ]
+      }
+    },
+    "/v1/admin/settings/features/{key}": {
+      "put": {
+        "operationId": "updateFeatureSwitch",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFeatureSwitchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FeatureSwitchDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Switch a feature on or off",
+        "tags": [
+          "admin-settings"
+        ]
+      }
+    },
     "/v1/public/brand": {
       "get": {
         "operationId": "getPublicBrand",
@@ -12868,6 +12937,7 @@
           "COD_REQUIRED",
           "MFA_REQUIRED",
           "MFA_ENROLLMENT_REQUIRED",
+          "REGISTRATION_CLOSED",
           "RATE_LIMITED",
           "SERVICE_UNAVAILABLE",
           "INTERNAL_ERROR"
@@ -26718,6 +26788,57 @@
           "status",
           "checks",
           "time"
+        ]
+      },
+      "FeatureSwitchDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Stable key, e.g. accounts.registration"
+          },
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "isEnabled": {
+            "type": "boolean"
+          },
+          "defaultEnabled": {
+            "type": "boolean",
+            "description": "Value used until an administrator changes it"
+          },
+          "updatedAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "Last change (null = default)"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "description",
+          "isEnabled",
+          "defaultEnabled",
+          "updatedAt"
+        ]
+      },
+      "UpdateFeatureSwitchDto": {
+        "type": "object",
+        "properties": {
+          "isEnabled": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Audit reason"
+          }
+        },
+        "required": [
+          "isEnabled",
+          "reason"
         ]
       },
       "PublicBrandDto": {

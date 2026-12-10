@@ -901,3 +901,18 @@ The files are in `infra/deploy/`; the guide is `docs/ops-runbooks/staging-deploy
   replace the Kraljevo DEMO data or hide it in admin).
 - Food-safety/HACCP review; legal review of terms and privacy (terms version is `2026-11-draft`).
 - Final brand assets; store accounts.
+
+## Site password and feature switches (account sign-up) ✅ (2026-12-10)
+
+Decisions are in ADR 033 (migration `20261215090000_feature_switches`).
+
+- **Site password:** `SITE_BASIC_AUTH=user:password` puts an HTTP Basic password in front of the
+  website, customer app and admin (`src/proxy.ts` in each). Read at run time; unset = off; a
+  malformed value locks the sites.
+- **Admin › Sistem › Funkcije:** switches for technical features, with a reason and an audit entry
+  for each change. Permission `settings.features` (Super administrator).
+- **Otvaranje naloga:** when off, sign-up answers `REGISTRATION_CLOSED` on web, app and phone.
+  Existing accounts, staff creation and household profiles keep working.
+- **Verified:**
+  - unit tests (`basic-auth.test.ts`) and integration tests (`features.int.test.ts`);
+  - a production build of the website, started with and without the password.

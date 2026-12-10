@@ -15,6 +15,7 @@ import { type TAppConfig } from '../../config/env.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { EmailOutboxService } from '../email/email-outbox.service.js';
+import { FeaturesService } from '../features/features.service.js';
 import { UsersService } from '../users/users.service.js';
 import { type MeDto } from '../users/dto/me.dto.js';
 import { MfaService } from './mfa/mfa.service.js';
@@ -53,14 +54,21 @@ export class AuthService {
     private readonly audit: AuditService,
     @Inject(APP_CONFIG) private readonly config: TAppConfig,
     private readonly mfa: MfaService,
+    private readonly features: FeaturesService,
   ) {}
 
-  /** Always resolves the same way whether or not the email exists (no enumeration). */
+  /**
+   * Always resolves the same way whether or not the email exists (no enumeration). Refused for
+   * everyone while an administrator has account sign-up switched off (ADR 033).
+   */
   async register(input: {
     email: string;
     password: string;
     displayName?: string | undefined;
   }): Promise<void> {
+    if (!(await this.features.isEnabled('accounts.registration'))) {
+      throw new AppException('REGISTRATION_CLOSED', HttpStatus.FORBIDDEN);
+    }
     const brand = await this.outbox.brand();
     const existing = await this.prisma.user.findUnique({ where: { email: input.email } });
     if (existing) {

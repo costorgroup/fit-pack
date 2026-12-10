@@ -35,6 +35,18 @@ model PublicBrandSetting {
   @@map("public_brand_setting")
 }
 
+/// Technical feature switched on or off by an administrator (ADR 033), e.g. account sign-up.
+/// The keys and their defaults live in code (features/catalog.ts); a missing row means the
+/// default. Every change is audited.
+model FeatureSwitch {
+  key         String   @id @db.VarChar(64)
+  isEnabled   Boolean
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+  updatedById String?  @db.Uuid
+
+  @@map("feature_switch")
+}
+
 // ---------------------------------------------------------------------------------------
 // Identity, sessions and RBAC (Phase 1, ADR 003)
 // ---------------------------------------------------------------------------------------
