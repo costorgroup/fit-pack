@@ -2,8 +2,8 @@ import { createTransport, type Transporter } from 'nodemailer';
 import { type IEmailSender, type TOutgoingEmail } from './email-sender.js';
 
 /**
- * Real delivery over SMTP (ADR 031): Amazon SES, Resend, Brevo or Postmark — chosen by host and
- * credentials only. STARTTLS on 587 (or TLS on 465); the provider signs with DKIM for the
+ * Real delivery over SMTP (ADR 031, Resend per ADR 034): Resend, Amazon SES, Brevo or Postmark —
+ * chosen by host and credentials only. STARTTLS on 587 or 2587 (or TLS on 465); the provider signs with DKIM for the
  * verified domain. Bodies are cleared from the outbox after sending (links hold secrets).
  */
 export class SmtpEmailSender implements IEmailSender {

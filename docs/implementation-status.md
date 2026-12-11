@@ -916,3 +916,14 @@ Decisions are in ADR 033 (migration `20261215090000_feature_switches`).
 - **Verified:**
   - unit tests (`basic-auth.test.ts`) and integration tests (`features.int.test.ts`);
   - a production build of the website, started with and without the password.
+
+## E-mail provider: Resend; noreply@ and contact@ ✅ (2026-12-10)
+
+Decisions are in ADR 034 (no migration, no code change in the SMTP adapter).
+
+- **Sending:** Resend over SMTP replaces Amazon SES in the setup guide
+  (`docs/ops-runbooks/email-setup.md`). Receiving stays on Cloudflare Email Routing.
+- **Addresses:** the app sends as `noreply@fitpack.rs`; support is `contact@fitpack.rs` (defaults,
+  the customer support page, the Worker docs). `filip@` and `zoran@` forward to Gmail and send
+  through Resend with "Send mail as".
+- **Verified:** typecheck, lint and tests; real delivery waits for the owners' Resend account.

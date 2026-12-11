@@ -30,7 +30,7 @@ const envSchema = z
       .enum(['true', 'false'])
       .optional()
       .transform((value) => (value === undefined ? undefined : value === 'true')),
-    EMAIL_FROM: z.string().min(3).default('FitPack <no-reply@fitpack.rs>'),
+    EMAIL_FROM: z.string().min(3).default('FitPack <noreply@fitpack.rs>'),
     DEV_MAILBOX_DIR: z.string().default('.local/mail'),
     AUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).max(10_000).default(10),
     EMAIL_DISPATCHER_ENABLED: z
@@ -53,17 +53,17 @@ const envSchema = z
     EMAIL_PROVIDER: z
       .enum(['development', 'smtp'], {
         error: () =>
-          'EMAIL_PROVIDER: "development" or "smtp" (Amazon SES, Resend, Brevo… over SMTP).',
+          'EMAIL_PROVIDER: "development" or "smtp" (Resend, Amazon SES, Brevo… over SMTP).',
       })
       .default('development'),
     SMTP_HOST: z.string().min(3).optional(),
     SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
     SMTP_USER: z.string().min(1).optional(),
     SMTP_PASSWORD: z.string().min(1).optional(),
-    /** Where replies to our e-mails go (e.g. podrska@fitpack.rs); the sender stays no-reply. */
+    /** Where replies to our e-mails go (e.g. contact@fitpack.rs); the sender stays noreply@. */
     EMAIL_REPLY_TO: z.email().optional(),
     /** Sender of support answers (ADR 032); replies to it come back into the inbox. */
-    SUPPORT_EMAIL_FROM: z.string().min(3).default('FitPack podrška <podrska@fitpack.rs>'),
+    SUPPORT_EMAIL_FROM: z.string().min(3).default('FitPack podrška <contact@fitpack.rs>'),
     /** Shared secret of the Cloudflare Email Worker; the inbound route is off without it. */
     INBOUND_EMAIL_SECRET: z.string().min(32).optional(),
     PAYMENT_PROVIDER: provider('PAYMENT_PROVIDER').default('development'),

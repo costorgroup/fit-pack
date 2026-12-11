@@ -2,7 +2,7 @@ import PostalMime from 'postal-mime';
 import { hmacHex } from './sign.js';
 
 /**
- * Cloudflare Email Worker for podrska@fitpack.rs (ADR 032).
+ * Cloudflare Email Worker for contact@fitpack.rs (ADR 032, address per ADR 034).
  *
  * Every e-mail routed to this Worker is parsed, reduced to plain text (attachments are listed by
  * name, files are not kept) and sent, signed, to the API's support inbox. If the API cannot be

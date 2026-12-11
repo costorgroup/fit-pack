@@ -2,6 +2,7 @@
 
 - Status: Accepted (phase 2 of the e-mail plan, after ADR 031)
 - Date: 2026-12-01
+- Changed by: ADR 034 (the support address is `contact@fitpack.rs`)
 
 ## Context
 

@@ -1,15 +1,17 @@
-# Cloudflare Email Worker for podrska@fitpack.rs (ADR 032). Deploy: see README.md.
+# Cloudflare Email Worker for contact@fitpack.rs (ADR 032, address per ADR 034). Deploy: see README.md.
 name = "fitpack-email"
 main = "src/index.js"
 compatibility_date = "2025-06-01"
+# E-mail only: no public https://fitpack-email.<subdomain>.workers.dev address.
+workers_dev = false
 
 [vars]
 # The API that receives the messages (no trailing slash).
 API_URL = "https://api.fitpack.rs"
-# A mailbox that receives a message when the API is unreachable (verified in Email Routing).
-BACKUP_TO = ""
 # "true" also copies every message to BACKUP_TO.
 ALWAYS_COPY = "false"
 
-# Secret (never here): npx wrangler secret put INBOUND_EMAIL_SECRET
-# It must equal INBOUND_EMAIL_SECRET on the API server (at least 32 characters).
+# Secrets (never here; this repository is public):
+#   npx wrangler secret put INBOUND_EMAIL_SECRET   same value as INBOUND_EMAIL_SECRET on the API
+#   npx wrangler secret put BACKUP_TO              a Gmail verified in Email Routing; gets the
+#                                                  message when the API is unreachable

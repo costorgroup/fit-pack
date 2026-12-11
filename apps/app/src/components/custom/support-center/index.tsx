@@ -45,7 +45,7 @@ export const SupportCenter = () => {
           <h1>Podrška</h1>
           <p>
             Pišite nam o dostavi, obrocima, plaćanju ili nalogu. Odgovaramo ovde i e-poštom; možete
-            pisati i na podrska@fitpack.rs.
+            pisati i na contact@fitpack.rs.
           </p>
         </div>
         <Button

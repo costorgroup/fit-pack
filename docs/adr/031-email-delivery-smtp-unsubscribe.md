@@ -3,6 +3,7 @@
 - Status: Accepted (phase 1 of the e-mail plan; phase 2 is incoming mail → admin › Podrška)
 - Date: 2026-12-01
 - Changes: ADR 004 (development-only e-mail adapter)
+- Changed by: ADR 034 (Resend instead of Amazon SES; `noreply@` sender)
 
 ## Context
 

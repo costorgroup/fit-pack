@@ -2,7 +2,7 @@
   "name": "fitpack-email-worker",
   "private": true,
   "type": "module",
-  "description": "Cloudflare Email Worker: podrska@fitpack.rs → FitPack support inbox (ADR 032)",
+  "description": "Cloudflare Email Worker: contact@fitpack.rs → FitPack support inbox (ADR 032, 034)",
   "scripts": {
     "deploy": "wrangler deploy",
     "tail": "wrangler tail"

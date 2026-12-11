@@ -160,7 +160,7 @@ services:
       - key: STAFF_MFA_REQUIRED
         value: 'false'
       - key: EMAIL_FROM
-        value: FitPack <no-reply@fitpack.rs>
+        value: FitPack <noreply@fitpack.rs>
       # The container disk is wiped on every deploy; the e-mails themselves stay in the database.
       - key: DEV_MAILBOX_DIR
         value: /tmp/fitpack-mail
