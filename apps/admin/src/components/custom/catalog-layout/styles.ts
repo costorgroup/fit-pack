@@ -15,6 +15,12 @@ export const SRow = styled.div`
   flex-wrap: wrap;
   align-items: center;
   gap: ${({ theme }) => theme.spacing[2]};
+
+  /* A labelled field (Input, Select, Textarea, PinInput) next to a button: line the button up with
+     the field's box, not with label + box. */
+  &:has(> [data-field]) {
+    align-items: flex-end;
+  }
 `;
 
 export const SGrid = styled.div<{ $min?: number }>`

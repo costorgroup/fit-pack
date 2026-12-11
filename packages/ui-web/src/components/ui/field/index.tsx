@@ -22,7 +22,8 @@ export const Field = ({
 }: TFieldProps) => {
   const { hintId, errorId } = fieldIds(controlId, hint, error);
   return (
-    <SField>
+    // `data-field` lets a row align its buttons with the control instead of the label.
+    <SField data-field="">
       <SLabelRow>
         <SLabel htmlFor={controlId} $hidden={hideLabel}>
           {label}
