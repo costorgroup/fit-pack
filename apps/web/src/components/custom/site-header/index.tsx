@@ -78,9 +78,11 @@ export const SiteHeader = ({
             {hasStores ? (
               <StoreButtons appStoreUrl={appStoreUrl} playStoreUrl={playStoreUrl} size="compact" />
             ) : (
-              <ButtonLink href={registerUrl} size="sm">
-                Započni
-              </ButtonLink>
+              registerUrl && (
+                <ButtonLink href={registerUrl} size="sm">
+                  Započni
+                </ButtonLink>
+              )
             )}
           </SDesktopOnly>
           <SMenuButton
@@ -105,9 +107,11 @@ export const SiteHeader = ({
             <ButtonLink href={loginUrl} variant="outline" fullWidth>
               Prijava
             </ButtonLink>
-            <ButtonLink href={registerUrl} fullWidth>
-              Započni
-            </ButtonLink>
+            {registerUrl && (
+              <ButtonLink href={registerUrl} fullWidth>
+                Započni
+              </ButtonLink>
+            )}
           </SMobileActions>
           {hasStores && <StoreButtons appStoreUrl={appStoreUrl} playStoreUrl={playStoreUrl} />}
         </SMobilePanel>

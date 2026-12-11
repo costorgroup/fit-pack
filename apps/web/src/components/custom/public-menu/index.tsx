@@ -8,7 +8,7 @@ import type { TPublicMenuProps } from './types';
 const DAYS_SHOWN = 7;
 
 /** Published weekly menu with ingredients-level allergen disclosure and nutrition estimates. */
-export const PublicMenu = ({ menu, appUrl }: TPublicMenuProps) => {
+export const PublicMenu = ({ menu, registerUrl }: TPublicMenuProps) => {
   const days = menu?.days.slice(0, DAYS_SHOWN) ?? [];
   return (
     <SWrap>
@@ -68,9 +68,11 @@ export const PublicMenu = ({ menu, appUrl }: TPublicMenuProps) => {
           </SMeals>
         </SDay>
       ))}
-      <div>
-        <ButtonLink href={`${appUrl}/register`}>Napravi plan</ButtonLink>
-      </div>
+      {registerUrl && (
+        <div>
+          <ButtonLink href={registerUrl}>Napravi plan</ButtonLink>
+        </div>
+      )}
     </SWrap>
   );
 };

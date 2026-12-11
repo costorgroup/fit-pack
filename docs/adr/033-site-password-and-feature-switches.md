@@ -59,6 +59,10 @@ with App Platform's own certificates.
     "Nazad na prijavu", "Početna strana") instead of the form, and the login page hides
     "Napravi nalog". Both are rendered on the server on every request.
   - Phone app: the same screen and the same hidden link.
+  - Website: "Započni" (header), "Napravi nalog" (home), "Izaberi …" (plans) and "Napravi
+    plan" (weekly menu) are hidden; on the home page "Kako funkcioniše" becomes the main button.
+    Cached pages refresh the switch at most every 30 seconds, so a change shows within about
+    half a minute.
   - If the API cannot be asked, both apps behave as if sign-up were open; the API still refuses.
 - **Still allowed:**
   - existing customers and staff sign in;

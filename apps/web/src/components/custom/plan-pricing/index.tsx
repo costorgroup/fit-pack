@@ -14,7 +14,7 @@ const lowest = (amounts: string[]) =>
  * Published gross prices (VAT included) for the standard portion and five days a week.
  * The binding amount for an address comes from the quote in the app.
  */
-export const PlanPricing = ({ plans, appUrl }: TPlanPricingProps) => {
+export const PlanPricing = ({ plans, registerUrl }: TPlanPricingProps) => {
   if (!plans || plans.plans.length === 0) {
     return (
       <SWrap>
@@ -87,7 +87,7 @@ export const PlanPricing = ({ plans, appUrl }: TPlanPricingProps) => {
                   ))}
                 </tbody>
               </STable>
-              <ButtonLink href={`${appUrl}/register`}>Izaberi {plan.name}</ButtonLink>
+              {registerUrl && <ButtonLink href={registerUrl}>Izaberi {plan.name}</ButtonLink>}
             </SPlan>
           );
         })}

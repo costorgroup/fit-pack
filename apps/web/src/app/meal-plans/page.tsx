@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import { PageContainer } from '@/components/custom/page-container';
 import { PlanPricing } from '@/components/custom/plan-pricing';
+import { getRegisterUrl } from '@/lib/features';
 import { getPublicPlans } from '@/lib/catalog';
-import { siteEnv } from '@/lib/env';
 
 export const metadata: Metadata = {
   title: 'Planovi obroka',
@@ -15,7 +15,7 @@ export const revalidate = 300;
 
 const Page = async () => (
   <PageContainer>
-    <PlanPricing plans={await getPublicPlans()} appUrl={siteEnv.webAppUrl} />
+    <PlanPricing plans={await getPublicPlans()} registerUrl={await getRegisterUrl()} />
   </PageContainer>
 );
 

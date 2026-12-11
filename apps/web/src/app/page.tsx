@@ -2,14 +2,14 @@ import { FeatureGrid } from '@/components/custom/feature-grid';
 import { HomeHero } from '@/components/custom/home-hero';
 import { DELIVERY_MODE_FEATURES, TRUST_FEATURES } from '@/content/home';
 import { getBrand } from '@/lib/brand';
-import { externalRoutes } from '@/lib/routes';
+import { getRegisterUrl } from '@/lib/features';
 
 const HomePage = async () => {
   const brand = await getBrand();
   return (
     <>
       <HomeHero
-        registerUrl={externalRoutes.register}
+        registerUrl={await getRegisterUrl()}
         appStoreUrl={brand.appStoreUrl}
         playStoreUrl={brand.playStoreUrl}
       />

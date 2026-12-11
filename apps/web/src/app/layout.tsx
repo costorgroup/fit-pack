@@ -9,6 +9,7 @@ import { SiteFooter } from '@/components/custom/site-footer';
 import { SiteHeader } from '@/components/custom/site-header';
 import { SiteMain, SiteShell } from '@/components/custom/site-shell';
 import { getBrand } from '@/lib/brand';
+import { getRegisterUrl } from '@/lib/features';
 import { siteEnv } from '@/lib/env';
 import { externalRoutes } from '@/lib/routes';
 
@@ -36,6 +37,7 @@ export const viewport: Viewport = {
 
 const RootLayout = async ({ children }: { children: ReactNode }) => {
   const brand = await getBrand();
+  const registerUrl = await getRegisterUrl();
   return (
     <html lang="sr-Latn" suppressHydrationWarning>
       <head>
@@ -46,7 +48,7 @@ const RootLayout = async ({ children }: { children: ReactNode }) => {
           <SiteShell>
             <SiteHeader
               companyName={brand.companyName}
-              registerUrl={externalRoutes.register}
+              registerUrl={registerUrl}
               loginUrl={externalRoutes.login}
               appStoreUrl={brand.appStoreUrl}
               playStoreUrl={brand.playStoreUrl}

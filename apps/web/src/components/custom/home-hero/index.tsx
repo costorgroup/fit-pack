@@ -36,18 +36,24 @@ export const HomeHero = ({ registerUrl, appStoreUrl, playStoreUrl }: THomeHeroPr
           do jasno označenog roka, a alergene vodimo odvojeno od namirnica koje ne volite.
         </SLead>
         <SActions>
+          {registerUrl && (
+            <ButtonLink
+              href={registerUrl}
+              size="lg"
+              endIcon={
+                <SArrow viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 12h14m-6-6 6 6-6 6" />
+                </SArrow>
+              }
+            >
+              Napravi nalog
+            </ButtonLink>
+          )}
           <ButtonLink
-            href={registerUrl}
+            href={routes.howItWorks}
             size="lg"
-            endIcon={
-              <SArrow viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M5 12h14m-6-6 6 6-6 6" />
-              </SArrow>
-            }
+            variant={registerUrl ? 'outline' : 'primary'}
           >
-            Napravi nalog
-          </ButtonLink>
-          <ButtonLink href={routes.howItWorks} size="lg" variant="outline">
             Kako funkcioniše
           </ButtonLink>
         </SActions>

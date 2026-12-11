@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import { CitySwitcher } from '@/components/custom/city-switcher';
 import { PageContainer } from '@/components/custom/page-container';
 import { PublicMenu } from '@/components/custom/public-menu';
+import { getRegisterUrl } from '@/lib/features';
 import { getPublicMenu, resolveCity } from '@/lib/catalog';
-import { siteEnv } from '@/lib/env';
 
 export const metadata: Metadata = {
   title: 'Nedeljni meni',
@@ -20,7 +20,7 @@ const Page = async ({ searchParams }: TPageProps) => {
   return (
     <PageContainer>
       <CitySwitcher cities={cities} current={current} path="/weekly-menu" />
-      <PublicMenu menu={await getPublicMenu(current)} appUrl={siteEnv.webAppUrl} />
+      <PublicMenu menu={await getPublicMenu(current)} registerUrl={await getRegisterUrl()} />
     </PageContainer>
   );
 };

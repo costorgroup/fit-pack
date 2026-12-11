@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import { CitySwitcher } from '@/components/custom/city-switcher';
 import { PageContainer } from '@/components/custom/page-container';
 import { PlanPricing } from '@/components/custom/plan-pricing';
+import { getRegisterUrl } from '@/lib/features';
 import { getPublicPlans, resolveCity } from '@/lib/catalog';
-import { siteEnv } from '@/lib/env';
 
 export const metadata: Metadata = {
   title: 'Cene',
@@ -20,7 +20,7 @@ const Page = async ({ searchParams }: TPageProps) => {
   return (
     <PageContainer>
       <CitySwitcher cities={cities} current={current} path="/pricing" />
-      <PlanPricing plans={await getPublicPlans(current)} appUrl={siteEnv.webAppUrl} />
+      <PlanPricing plans={await getPublicPlans(current)} registerUrl={await getRegisterUrl()} />
     </PageContainer>
   );
 };
