@@ -94,6 +94,7 @@ export const circle = (theme: Theme) => css`
   flex-shrink: 0;
   width: 48px;
   height: 48px;
+  padding: 0;
   border: 0;
   border-radius: 50%;
   background: transparent;

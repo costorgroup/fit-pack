@@ -954,3 +954,28 @@ Decisions are in ADR 034 (no migration, no code change in the SMTP adapter).
 - **Verified:** unit tests (`pin-input`, 7 tests); a browser run of the sign-in steps (typing,
   Backspace, paste, wrong code, recovery code) with the API answers stood in; the website with
   sign-up closed on a local database (desktop and phone).
+
+## Loading screen instead of a flash of the dashboard ✅ (2026-12-11)
+
+- **Admin and customer app:** the auth gates now wrap the whole shell. While the session is
+  checked (or the browser is on its way to the sign-in page) only `SessionSplash` shows: the logo
+  and a spinner on the theme background, faded in after 150 ms so a fast check shows nothing.
+  Signed-out visitors never see the navigation or the frame.
+- **Why not in the Next proxy:** the session cookie lives only on the API host (ADR 003), so the
+  apps' own servers cannot tell whether someone is signed in; the API authorizes every request.
+- **Verified:** unit tests (`session-splash`); a browser check that the frame never appears for a
+  signed-out visit to `/dashboard` (admin and customer app), the splash with a slowed session
+  check, and a signed-in reload.
+
+## Search as you type, instant filters, aligned buttons, centred avatar ✅ (2026-12-11)
+
+- **Searches** (ingredients, recipes, orders, customers, subscriptions, support inbox): run 300 ms
+  after typing stops (`useDebouncedValue`), without "Traži" buttons; a new search starts on page 1.
+  Dropdown filters already applied at once; the Zaposleni filters now apply on each click
+  ("Poništi" / "Gotovo"). No browser-drawn clear "×" in search fields.
+- **Buttons next to labelled fields** line up with the field's box: `Field` carries `data-field`,
+  and the admin's `SRow` aligns to the bottom when it holds one (fixes every input + button row).
+- **Avatar (and the other round shell buttons):** no browser button padding, so the avatar is
+  centred in its hover ring.
+- **Verified:** measured in a browser (avatar 0 px off centre; one request for a typed word; input
+  and button bottoms equal); the whole desktop e2e suite passes (36 tests, one worker).
