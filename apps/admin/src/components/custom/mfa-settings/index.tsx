@@ -9,6 +9,7 @@ import { api } from '@/lib/api';
 import { errorLines, errorMessage } from '@/lib/catalog';
 import { ME_QUERY_KEY } from '@/lib/session';
 import { SMuted, SNum, SRow, SSectionHeader, SSectionTitle, SStack } from '../catalog-layout';
+import { QrCode } from './qr-code';
 import { SCodes, SSecret } from './styles';
 
 const KEY = ['me', 'mfa'] as const;
@@ -110,11 +111,20 @@ export const MfaSettings = () => {
             </>
           ) : setup ? (
             <SStack $gap={3}>
-              <p>1. U aplikaciji izaberite „dodaj nalog” → „unesi ključ” i upišite:</p>
+              <p>
+                1. U aplikaciji (npr. Google Authenticator: „+” → „Skeniraj QR kôd”) skenirajte kôd:
+              </p>
+              <QrCode
+                value={setup.otpauthUrl}
+                label="QR kôd za aplikaciju za potvrdu u dva koraka"
+              />
+              <SMuted>
+                Ne možete da skenirate? Izaberite „Unesi ključ za podešavanje” i upišite:
+              </SMuted>
               <SSecret aria-label="Tajni ključ">{groups(setup.secret)}</SSecret>
               <SMuted>
-                Ili otvorite <a href={setup.otpauthUrl}>vezu za aplikaciju</a> na telefonu na kome
-                je aplikacija instalirana.
+                Na telefonu na kome je aplikacija instalirana možete otvoriti i{' '}
+                <a href={setup.otpauthUrl}>vezu za aplikaciju</a>.
               </SMuted>
               <p>2. Upišite kod koji aplikacija prikazuje:</p>
               <SRow>

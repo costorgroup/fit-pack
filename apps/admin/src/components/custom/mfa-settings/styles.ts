@@ -19,3 +19,12 @@ export const SCodes = styled.ul`
   list-style: none;
   padding: 0;
 `;
+
+export const SQr = styled.svg`
+  display: block;
+  width: 220px;
+  max-width: 100%;
+  height: auto;
+  border-radius: ${({ theme }) => theme.radii.md};
+  border: 1px solid ${({ theme }) => theme.colors.border.subtle};
+`;

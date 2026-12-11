@@ -927,3 +927,16 @@ Decisions are in ADR 034 (no migration, no code change in the SMTP adapter).
   the customer support page, the Worker docs). `filip@` and `zoran@` forward to Gmail and send
   through Resend with "Send mail as".
 - **Verified:** typecheck, lint and tests; real delivery waits for the owners' Resend account.
+
+## Sign-up closed page, Zaposleni in dialogs, QR code for two-step sign-in ✅ (2026-12-11)
+
+- **Sign-up off (ADR 033):** `GET /v1/public/features`. The customer app and the phone app show a
+  "registration closed" page instead of the sign-up form and hide "Napravi nalog" on the login
+  page.
+- **Admin › Zaposleni:** "Dodaj zaposlenog" in the page header opens the invitation in a dialog.
+  Roles and access are changed in dialogs too. Quick search (name or e-mail, without diacritics)
+  and status/role filters in a dialog; a "Poslednja prijava" column.
+- **Two-step sign-in:** the setup shows a QR code drawn in the browser from the `otpauth://` link
+  (`uqr`, no outside service). The typed key and the phone link remain as alternatives.
+- **Verified:** typecheck, lint, unit and integration tests; e2e for the staff invitation dialog
+  and quick search; screenshots of every new screen (desktop and phone).
