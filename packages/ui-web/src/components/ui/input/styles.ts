@@ -15,6 +15,16 @@ export const SGroup = styled.div<{ $invalid: boolean; $disabled: boolean }>`
   &:focus-within {
     ${({ theme, $invalid }) => focusRing(theme, $invalid)}
   }
+
+  /* Autofill: browsers tint only the inner <input>, which leaves the padding blank and spills
+     past the rounded corner. The whole box carries the tint instead (two rules: a browser that
+     does not know one pseudo-class must not drop the other). */
+  &:has(input:-webkit-autofill) {
+    background: ${({ theme }) => theme.colors.info.soft};
+  }
+  &:has(input:autofill) {
+    background: ${({ theme }) => theme.colors.info.soft};
+  }
 `;
 
 export const SInput = styled.input`
@@ -35,6 +45,17 @@ export const SInput = styled.input`
   }
   &:disabled {
     cursor: not-allowed;
+  }
+
+  /* Keep the browser's own autofill background off this element (the box above is tinted) and
+     the theme's text color, also in dark mode. The background change is delayed "forever"
+     because browsers do not let pages restyle it directly. */
+  &:-webkit-autofill,
+  &:-webkit-autofill:hover,
+  &:-webkit-autofill:focus {
+    -webkit-text-fill-color: ${({ theme }) => theme.colors.text.primary};
+    caret-color: ${({ theme }) => theme.colors.text.primary};
+    transition: background-color 600000s 0s;
   }
 `;
 
