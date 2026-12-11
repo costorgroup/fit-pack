@@ -85,5 +85,7 @@ export { AuthLayout } from './components/custom/auth-layout';
 export type { TAuthHighlight, TAuthLayoutProps } from './components/custom/auth-layout/types';
 export { BrandLogo } from './components/custom/brand-logo';
 export type { TBrandLogoProps } from './components/custom/brand-logo/types';
+export { SessionSplash } from './components/custom/session-splash';
+export type { TSessionSplashProps } from './components/custom/session-splash/types';
 export { ModulePlaceholder } from './components/custom/module-placeholder';
 export type { TModulePlaceholderProps } from './components/custom/module-placeholder/types';
