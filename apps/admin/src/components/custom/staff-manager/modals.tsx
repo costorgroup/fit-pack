@@ -241,67 +241,57 @@ export const StaffStatusModal = ({
   );
 };
 
-/** Status and role filters; applied only on "Primeni", so the table does not jump while choosing. */
+/** Status and role filters; each change applies to the table at once. */
 export const StaffFiltersModal = ({
   open,
   roles,
   value,
-  onApply,
+  onChange,
   onClose,
 }: {
   open: boolean;
   roles: TRole[];
   value: TStaffFilters;
-  onApply: (filters: TStaffFilters) => void;
+  onChange: (filters: TStaffFilters) => void;
   onClose: () => void;
-}) => {
-  const [draft, setDraft] = useState<TStaffFilters>(value);
-  return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title="Filteri"
-      actions={
-        <>
-          <Button variant="ghost" onClick={() => setDraft(NO_FILTERS)}>
-            Poništi
-          </Button>
-          <Button
-            onClick={() => {
-              onApply(draft);
-              onClose();
-            }}
-          >
-            Primeni
-          </Button>
-        </>
-      }
-    >
-      <RadioGroup
-        legend="Status"
-        name="staff-status"
-        options={STATUS_OPTIONS}
-        value={draft.status}
-        onChange={(status) => setDraft((d) => ({ ...d, status: status as TStaffStatusFilter }))}
-      />
-      <SRoleGrid>
-        <legend>Uloge (bilo koja od izabranih)</legend>
-        {roles.map((role) => (
-          <Checkbox
-            key={role.code}
-            label={role.name}
-            checked={draft.roles.includes(role.code)}
-            onChange={(e) =>
-              setDraft((d) => ({
-                ...d,
-                roles: e.target.checked
-                  ? [...d.roles, role.code]
-                  : d.roles.filter((c) => c !== role.code),
-              }))
-            }
-          />
-        ))}
-      </SRoleGrid>
-    </Modal>
-  );
-};
+}) => (
+  <Modal
+    open={open}
+    onClose={onClose}
+    title="Filteri"
+    actions={
+      <>
+        <Button variant="ghost" onClick={() => onChange(NO_FILTERS)}>
+          Poništi
+        </Button>
+        <Button onClick={onClose}>Gotovo</Button>
+      </>
+    }
+  >
+    <RadioGroup
+      legend="Status"
+      name="staff-status"
+      options={STATUS_OPTIONS}
+      value={value.status}
+      onChange={(status) => onChange({ ...value, status: status as TStaffStatusFilter })}
+    />
+    <SRoleGrid>
+      <legend>Uloge (bilo koja od izabranih)</legend>
+      {roles.map((role) => (
+        <Checkbox
+          key={role.code}
+          label={role.name}
+          checked={value.roles.includes(role.code)}
+          onChange={(e) =>
+            onChange({
+              ...value,
+              roles: e.target.checked
+                ? [...value.roles, role.code]
+                : value.roles.filter((c) => c !== role.code),
+            })
+          }
+        />
+      ))}
+    </SRoleGrid>
+  </Modal>
+);

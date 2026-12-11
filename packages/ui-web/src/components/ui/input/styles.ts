@@ -46,6 +46,12 @@ export const SInput = styled.input`
   &:disabled {
     cursor: not-allowed;
   }
+  /* type="search": no browser-drawn clear "×" or icon (they ignore the theme colors). */
+  &::-webkit-search-cancel-button,
+  &::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+  }
 
   /* Keep the browser's own autofill background off this element (the box above is tinted) and
      the theme's text color, also in dark mode. The background change is delayed "forever"

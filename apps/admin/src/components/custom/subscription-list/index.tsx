@@ -2,18 +2,19 @@
 
 import { unwrap } from '@fitpack/api-client';
 import { DELIVERY_MODE_LABELS, formatLocalDate, type TDeliveryMode } from '@fitpack/contracts';
-import { Alert, Badge, Button, Input, Table } from '@fitpack/ui-web';
+import { Alert, Badge, Icon, Input, Table } from '@fitpack/ui-web';
 import { useQuery } from '@tanstack/react-query';
 import type { Route } from 'next';
 import { useState } from 'react';
 import { api } from '@/lib/api';
+import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { errorMessage } from '@/lib/catalog';
 import { SMuted, SRowLink, SStack, SToolbar } from '../catalog-layout';
 
 /** Active and past subscriptions with entitlement position and open action items. */
 export const SubscriptionList = () => {
   const [search, setSearch] = useState('');
-  const [term, setTerm] = useState('');
+  const term = useDebouncedValue(search.trim());
   const subs = useQuery({
     queryKey: ['admin', 'subscriptions', term],
     queryFn: () =>
@@ -23,21 +24,14 @@ export const SubscriptionList = () => {
   });
   return (
     <SStack>
-      <SToolbar
-        onSubmit={(e) => {
-          e.preventDefault();
-          setTerm(search.trim());
-        }}
-      >
+      <SToolbar role="search" onSubmit={(e) => e.preventDefault()}>
         <Input
           label="E-pošta ili broj porudžbine"
           type="search"
+          startAdornment={<Icon name="search" />}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <Button type="submit" variant="secondary">
-          Traži
-        </Button>
       </SToolbar>
       {subs.isError && <Alert tone="danger">{errorMessage(subs.error)}</Alert>}
       <Table caption="Pretplate" aria-busy={subs.isFetching}>

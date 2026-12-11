@@ -2,10 +2,11 @@
 
 import { ApiError, unwrap } from '@fitpack/api-client';
 import { t } from '@fitpack/i18n';
-import { Alert, Badge, Button, Input, Table } from '@fitpack/ui-web';
+import { Alert, Badge, Button, Icon, Input, Table } from '@fitpack/ui-web';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '@/lib/api';
+import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { SPager, SToolbar } from './styles';
 
 const PAGE_SIZE = 25;
@@ -19,7 +20,13 @@ const STATE_LABELS: Record<string, string> = {
 export const CustomerTable = () => {
   const [page, setPage] = useState(1);
   const [draft, setDraft] = useState('');
-  const [search, setSearch] = useState('');
+  const search = useDebouncedValue(draft.trim());
+  // A new search starts on the first page (adjusted while rendering, as React recommends).
+  const [searched, setSearched] = useState(search);
+  if (search !== searched) {
+    setSearched(search);
+    setPage(1);
+  }
   const query = useQuery({
     queryKey: ['admin', 'customers', page, search],
     queryFn: () =>
@@ -40,22 +47,14 @@ export const CustomerTable = () => {
     );
   return (
     <>
-      <SToolbar
-        role="search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setPage(1);
-          setSearch(draft.trim());
-        }}
-      >
+      <SToolbar role="search" onSubmit={(e) => e.preventDefault()}>
         <Input
           label="Pretraga (e-pošta ili ime)"
+          type="search"
+          startAdornment={<Icon name="search" />}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
         />
-        <Button type="submit" variant="secondary">
-          Traži
-        </Button>
       </SToolbar>
       <Table caption="Kupci" aria-busy={query.isFetching}>
         <thead>

@@ -195,11 +195,10 @@ export const StaffManager = () => {
         onInvited={setNotice}
       />
       <StaffFiltersModal
-        key={filtering ? 'open' : 'closed'}
         open={filtering}
         roles={staffRoles}
         value={filters}
-        onApply={setFilters}
+        onChange={setFilters}
         onClose={() => setFiltering(false)}
       />
       <StaffRolesModal

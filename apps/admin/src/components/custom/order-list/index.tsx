@@ -6,11 +6,12 @@ import {
   PAYMENT_METHOD_LABELS,
   PAYMENT_STATUS_LABELS,
 } from '@fitpack/contracts';
-import { Alert, Badge, Button, Input, Select, Table } from '@fitpack/ui-web';
+import { Alert, Badge, Button, Icon, Input, Select, Table } from '@fitpack/ui-web';
 import { useQuery } from '@tanstack/react-query';
 import type { Route } from 'next';
 import { useState } from 'react';
 import { api } from '@/lib/api';
+import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { errorMessage, formatRsd } from '@/lib/catalog';
 import { formatDateTime } from '@/lib/plans';
 import { SMuted, SPager, SRowLink, SStack, SToolbar } from '../catalog-layout';
@@ -26,8 +27,14 @@ export const ORDER_TONES = {
 export const OrderList = () => {
   const [status, setStatus] = useState('');
   const [search, setSearch] = useState('');
-  const [term, setTerm] = useState('');
+  const term = useDebouncedValue(search.trim());
   const [page, setPage] = useState(1);
+  // A new search starts on the first page (adjusted while rendering, as React recommends).
+  const [searched, setSearched] = useState(term);
+  if (term !== searched) {
+    setSearched(term);
+    setPage(1);
+  }
   const orders = useQuery({
     queryKey: ['admin', 'orders', status, term, page],
     queryFn: () =>
@@ -42,16 +49,11 @@ export const OrderList = () => {
   const pages = Math.max(1, Math.ceil((orders.data?.total ?? 0) / 25));
   return (
     <SStack>
-      <SToolbar
-        onSubmit={(e) => {
-          e.preventDefault();
-          setPage(1);
-          setTerm(search.trim());
-        }}
-      >
+      <SToolbar role="search" onSubmit={(e) => e.preventDefault()}>
         <Input
           label="Broj ili e-pošta"
           type="search"
+          startAdornment={<Icon name="search" />}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -67,9 +69,6 @@ export const OrderList = () => {
             ...Object.entries(ORDER_STATUS_LABELS).map(([value, label]) => ({ value, label })),
           ]}
         />
-        <Button type="submit" variant="secondary">
-          Traži
-        </Button>
       </SToolbar>
       {orders.isError && <Alert tone="danger">{errorMessage(orders.error)}</Alert>}
       <Table caption="Porudžbine" aria-busy={orders.isFetching}>

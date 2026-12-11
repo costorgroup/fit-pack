@@ -2,10 +2,20 @@
 
 import type { Route } from 'next';
 import { type TRecipeSummary, unwrap } from '@fitpack/api-client';
-import { Alert, Badge, Button, FoodGroupPicture, Input, Select, Table } from '@fitpack/ui-web';
+import {
+  Alert,
+  Badge,
+  Button,
+  FoodGroupPicture,
+  Icon,
+  Input,
+  Select,
+  Table,
+} from '@fitpack/ui-web';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '@/lib/api';
+import { useDebouncedValue } from '@/lib/use-debounced-value';
 import {
   CATALOG_KEYS,
   errorMessage,
@@ -35,7 +45,7 @@ export const RecipeList = () => {
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<TRecipeSummary | null>(null);
   const [draft, setDraft] = useState('');
-  const [search, setSearch] = useState('');
+  const search = useDebouncedValue(draft.trim());
   const [meal, setMeal] = useState('');
   const query = useQuery({
     queryKey: [...CATALOG_KEYS.recipes, search, meal],
@@ -70,23 +80,20 @@ export const RecipeList = () => {
           <Button onClick={() => setCreating(true)}>Novi recept</Button>
         </SRow>
       )}
-      <SToolbar
-        role="search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setSearch(draft.trim());
-        }}
-      >
-        <Input label="Pretraga recepata" value={draft} onChange={(e) => setDraft(e.target.value)} />
+      <SToolbar role="search" onSubmit={(e) => e.preventDefault()}>
+        <Input
+          label="Pretraga recepata"
+          type="search"
+          startAdornment={<Icon name="search" />}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+        />
         <Select
           label="Vrsta"
           options={[{ value: '', label: 'Sve vrste' }, ...MEAL_OPTIONS]}
           value={meal}
           onChange={(e) => setMeal(e.target.value)}
         />
-        <Button type="submit" variant="secondary">
-          Traži
-        </Button>
       </SToolbar>
       {query.isError ? (
         <Alert tone="danger">{errorMessage(query.error)}</Alert>

@@ -2,11 +2,21 @@
 
 import { unwrap } from '@fitpack/api-client';
 import { formatInstant } from '@fitpack/contracts';
-import { Alert, Badge, Card, Input, SegmentedControl, Skeleton, Table } from '@fitpack/ui-web';
+import {
+  Alert,
+  Badge,
+  Card,
+  Icon,
+  Input,
+  SegmentedControl,
+  Skeleton,
+  Table,
+} from '@fitpack/ui-web';
 import { useQuery } from '@tanstack/react-query';
 import type { Route } from 'next';
 import { useState } from 'react';
 import { api } from '@/lib/api';
+import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { errorMessage } from '@/lib/catalog';
 import { SMuted, SRowLink, SStack } from '../catalog-layout';
 import { SDot, SFilters, SSubject } from './styles';
@@ -35,7 +45,9 @@ export const SupportInbox = () => {
   const [status, setStatus] = useState<TStatus>('ACTIVE');
   const [who, setWho] = useState<TWho>('all');
   const [q, setQ] = useState('');
-  const filters = { status, who, q: q.trim() };
+  // Debounced: one request after typing stops, not one per key.
+  const search = useDebouncedValue(q.trim());
+  const filters = { status, who, q: search };
   const threads = useQuery({
     queryKey: SUPPORT_KEYS.list(filters),
     queryFn: () =>
@@ -80,6 +92,8 @@ export const SupportInbox = () => {
         />
         <Input
           label="Pretraga"
+          type="search"
+          startAdornment={<Icon name="search" />}
           placeholder="Naslov, e-pošta ili S-1042"
           value={q}
           onChange={(e) => setQ(e.target.value)}

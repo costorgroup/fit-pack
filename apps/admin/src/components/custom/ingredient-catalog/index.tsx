@@ -2,10 +2,11 @@
 
 import type { Route } from 'next';
 import { type TIngredientSummary, unwrap } from '@fitpack/api-client';
-import { Alert, Badge, Button, Input, Select, Table } from '@fitpack/ui-web';
+import { Alert, Badge, Button, Icon, Input, Select, Table } from '@fitpack/ui-web';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '@/lib/api';
+import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { CATALOG_KEYS, errorMessage, formatUnitCost } from '@/lib/catalog';
 import { useIngredientCategories } from '@/lib/ingredient-categories';
 import { useCan } from '@/lib/session';
@@ -22,7 +23,13 @@ export const IngredientCatalog = () => {
   const canWrite = can('ingredients.write');
   const [page, setPage] = useState(1);
   const [draft, setDraft] = useState('');
-  const [search, setSearch] = useState('');
+  const search = useDebouncedValue(draft.trim());
+  // A new search starts on the first page (adjusted while rendering, as React recommends).
+  const [searched, setSearched] = useState(search);
+  if (search !== searched) {
+    setSearched(search);
+    setPage(1);
+  }
   const [category, setCategory] = useState('');
   const [unreviewed, setUnreviewed] = useState(false);
   const allergenList = useQuery({
@@ -72,16 +79,11 @@ export const IngredientCatalog = () => {
           <Button onClick={() => setCreating(true)}>Nova namirnica</Button>
         </SRow>
       )}
-      <SToolbar
-        role="search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setPage(1);
-          setSearch(draft.trim());
-        }}
-      >
+      <SToolbar role="search" onSubmit={(e) => e.preventDefault()}>
         <Input
           label="Pretraga (naziv, šifra, sinonim)"
+          type="search"
+          startAdornment={<Icon name="search" />}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
         />
@@ -109,9 +111,6 @@ export const IngredientCatalog = () => {
             setUnreviewed(e.target.value === 'unreviewed');
           }}
         />
-        <Button type="submit" variant="secondary">
-          Traži
-        </Button>
       </SToolbar>
       {query.isError ? (
         <Alert tone="danger">{errorMessage(query.error)}</Alert>
