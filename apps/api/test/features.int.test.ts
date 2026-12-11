@@ -60,6 +60,10 @@ describe('feature switches', () => {
       isEnabled: false,
     });
 
+    const publicOff = await request(server()).get('/v1/public/features').expect(200);
+    expect(publicOff.body).toEqual({ registrationEnabled: false });
+    expect(publicOff.headers['cache-control']).toBe('no-store');
+
     const refused = await register().expect(403);
     expect(refused.body.code).toBe('REGISTRATION_CLOSED');
     expect(refused.body.message).toContain('zatvoreno');
@@ -81,6 +85,9 @@ describe('feature switches', () => {
 
     await superAdmin.put(SIGN_UP).send({ isEnabled: true, reason: 'Test: otvoreno' }).expect(200);
     await register().expect(202);
+    expect((await request(server()).get('/v1/public/features').expect(200)).body).toEqual({
+      registrationEnabled: true,
+    });
   });
 
   it('is limited to staff with settings.features and validates the request', async () => {

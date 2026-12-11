@@ -5,13 +5,16 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
+import { RegistrationClosed } from '@/components/custom/registration-closed';
 import { Screen } from '@/components/custom/screen';
 import { SLead, STitle } from '@/components/custom/form-layout';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
+import { usePublicFeatures } from '@/lib/use-public-features';
 
 const RegisterScreen = () => {
   const router = useRouter();
+  const { registrationEnabled } = usePublicFeatures();
   const [formError, setFormError] = useState<string | null>(null);
   const { control, handleSubmit, formState } = useForm<TRegisterForm>({
     resolver: zodResolver(registerSchema),
@@ -32,6 +35,14 @@ const RegisterScreen = () => {
       setFormError(errorMessage(error));
     }
   });
+
+  if (!registrationEnabled) {
+    return (
+      <Screen>
+        <RegistrationClosed />
+      </Screen>
+    );
+  }
 
   return (
     <Screen>

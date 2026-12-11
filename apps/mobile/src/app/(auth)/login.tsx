@@ -10,9 +10,11 @@ import { SLead, SLinkText, SRow, STitle } from '@/components/custom/form-layout'
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { errorMessage } from '@/lib/errors';
+import { usePublicFeatures } from '@/lib/use-public-features';
 
 const LoginScreen = () => {
   const auth = useAuth();
+  const { registrationEnabled } = usePublicFeatures();
   const [formError, setFormError] = useState<string | null>(null);
   const { control, handleSubmit, formState } = useForm<TLoginForm>({
     resolver: zodResolver(loginSchema),
@@ -76,9 +78,11 @@ const LoginScreen = () => {
         <Link href="/forgot-password">
           <SLinkText>Zaboravljena lozinka?</SLinkText>
         </Link>
-        <Link href="/register">
-          <SLinkText>Napravi nalog</SLinkText>
-        </Link>
+        {registrationEnabled ? (
+          <Link href="/register">
+            <SLinkText>Napravi nalog</SLinkText>
+          </Link>
+        ) : null}
       </SRow>
     </Screen>
   );

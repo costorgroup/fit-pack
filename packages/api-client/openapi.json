@@ -11571,6 +11571,28 @@
         ]
       }
     },
+    "/v1/public/features": {
+      "get": {
+        "operationId": "getPublicFeatures",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicFeaturesDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Public feature switches",
+        "tags": [
+          "public"
+        ]
+      }
+    },
     "/v1/public/brand": {
       "get": {
         "operationId": "getPublicBrand",
@@ -26839,6 +26861,18 @@
         "required": [
           "isEnabled",
           "reason"
+        ]
+      },
+      "PublicFeaturesDto": {
+        "type": "object",
+        "properties": {
+          "registrationEnabled": {
+            "type": "boolean",
+            "description": "New customers can create an account"
+          }
+        },
+        "required": [
+          "registrationEnabled"
         ]
       },
       "PublicBrandDto": {

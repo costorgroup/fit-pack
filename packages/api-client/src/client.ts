@@ -101,6 +101,7 @@ export type TPaymentMethodConfig = TSchemas['PaymentMethodConfigDto'];
 export type TUpdatePaymentMethod = TSchemas['UpdatePaymentMethodDto'];
 export type TFeatureSwitch = TSchemas['FeatureSwitchDto'];
 export type TUpdateFeatureSwitch = TSchemas['UpdateFeatureSwitchDto'];
+export type TPublicFeatures = TSchemas['PublicFeaturesDto'];
 export type TAdminOrderSummary = TSchemas['AdminOrderSummaryDto'];
 export type TAdminOrderDetail = TSchemas['AdminOrderDetailDto'];
 export type TAdminOrderPage = TSchemas['AdminOrderPageDto'];

@@ -53,6 +53,13 @@ with App Platform's own certificates.
 - `POST /v1/auth/register` answers `403` with the code `REGISTRATION_CLOSED`: "Otvaranje novih
   naloga je trenutno zatvoreno." The web and phone forms show that message.
 - The answer is the same whether or not the e-mail already has an account (no enumeration).
+- **The apps know before showing the form:** `GET /v1/public/features` (public, `no-store`)
+  returns `{ registrationEnabled }`.
+  - Customer app: `/register` shows a "Otvaranje naloga je trenutno zatvoreno" page (illustration,
+    "Nazad na prijavu", "Početna strana") instead of the form, and the login page hides
+    "Napravi nalog". Both are rendered on the server on every request.
+  - Phone app: the same screen and the same hidden link.
+  - If the API cannot be asked, both apps behave as if sign-up were open; the API still refuses.
 - **Still allowed:**
   - existing customers and staff sign in;
   - administrators create staff accounts;

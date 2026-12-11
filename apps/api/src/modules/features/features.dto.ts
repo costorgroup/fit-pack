@@ -20,3 +20,9 @@ export class UpdateFeatureSwitchDto {
   @ApiProperty({ description: 'Audit reason' })
   reason: string;
 }
+
+/** What sign-in pages need to know before rendering (ADR 033); safe to show to anyone. */
+export class PublicFeaturesDto {
+  @ApiProperty({ description: 'New customers can create an account' })
+  registrationEnabled: boolean;
+}

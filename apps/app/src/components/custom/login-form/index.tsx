@@ -12,8 +12,9 @@ import { applyApiError } from '@/lib/form-errors';
 import { homeFor, safeNext } from '@/lib/routes';
 import { useRedirectIfSignedIn, useSetSession } from '@/lib/session';
 import { SForm, SLead, SLinks, STextLink, STitle } from '../form-layout';
+import type { TLoginFormProps } from './types';
 
-export const LoginForm = () => {
+export const LoginForm = ({ registrationEnabled }: TLoginFormProps) => {
   const router = useRouter();
   const params = useSearchParams();
   const setSession = useSetSession();
@@ -75,7 +76,7 @@ export const LoginForm = () => {
       </Button>
       <SLinks>
         <STextLink href="/forgot-password">Zaboravljena lozinka?</STextLink>
-        <STextLink href="/register">Napravi nalog</STextLink>
+        {registrationEnabled && <STextLink href="/register">Napravi nalog</STextLink>}
       </SLinks>
     </SForm>
   );

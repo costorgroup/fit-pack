@@ -106,6 +106,7 @@ export {
   type TUpdatePaymentMethod,
   type TFeatureSwitch,
   type TUpdateFeatureSwitch,
+  type TPublicFeatures,
   type TAdminOrderSummary,
   type TAdminOrderDetail,
   type TAdminOrderPage,
@@ -191,3 +192,4 @@ export {
   type TReoptimizeResult,
 } from './client';
 export { fetchPublicBrand } from './brand';
+export { fetchPublicFeatures } from './features';
