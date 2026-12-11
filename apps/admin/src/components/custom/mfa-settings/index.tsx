@@ -2,7 +2,7 @@
 
 import { type TMfaSetup, unwrap } from '@fitpack/api-client';
 import { formatInstant } from '@fitpack/contracts';
-import { Alert, Badge, Button, Card, Input, Skeleton } from '@fitpack/ui-web';
+import { Alert, Badge, Button, Card, PinInput, Skeleton } from '@fitpack/ui-web';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '@/lib/api';
@@ -92,12 +92,7 @@ export const MfaSettings = () => {
               </SMuted>
               {!s.required && (
                 <SRow>
-                  <Input
-                    label="Kod za isključivanje"
-                    inputMode="numeric"
-                    value={code}
-                    onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  />
+                  <PinInput label="Kod za isključivanje" value={code} onChange={setCode} />
                   <Button
                     variant="danger-soft"
                     onClick={() => disable.mutate()}
@@ -128,12 +123,12 @@ export const MfaSettings = () => {
               </SMuted>
               <p>2. Upišite kod koji aplikacija prikazuje:</p>
               <SRow>
-                <Input
+                <PinInput
                   label="Kod iz aplikacije"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
                   value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  onChange={setCode}
+                  onComplete={() => confirm.mutate()}
+                  disabled={confirm.isPending}
                 />
                 <Button
                   onClick={() => confirm.mutate()}

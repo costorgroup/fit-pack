@@ -9,6 +9,8 @@ export { ButtonLink } from './components/ui/button-link';
 export type { TButtonLinkProps } from './components/ui/button-link/types';
 export { Input } from './components/ui/input';
 export type { TInputProps } from './components/ui/input/types';
+export { PinInput } from './components/ui/pin-input';
+export type { TPinInputProps } from './components/ui/pin-input/types';
 export { Card } from './components/ui/card';
 export { Checkbox } from './components/ui/checkbox';
 export type { TCheckboxProps } from './components/ui/checkbox/types';

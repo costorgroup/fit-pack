@@ -940,3 +940,17 @@ Decisions are in ADR 034 (no migration, no code change in the SMTP adapter).
   (`uqr`, no outside service). The typed key and the phone link remain as alternatives.
 - **Verified:** typecheck, lint, unit and integration tests; e2e for the staff invitation dialog
   and quick search; screenshots of every new screen (desktop and phone).
+
+## Website without sign-up buttons; two-step staff sign-in with a code field ✅ (2026-12-11)
+
+- **Website (ADR 033):** while sign-up is off, the header, home, plans and weekly menu show no
+  sign-up buttons. Cached pages pick up a change within about 30 seconds.
+- **Admin sign-in:** step 1 asks for e-mail and password; accounts with two-step sign-in then see
+  only the code (or "Koristi rezervni kod", typed with or without the dash). A wrong code empties
+  the boxes and puts the cursor back in the first one.
+- **`PinInput` (`@fitpack/ui-web`):** six boxes in two groups of three. Typing moves on, Backspace
+  steps back, arrows move, and a pasted or autofilled code fills every box. Used for the sign-in
+  code and in "Potvrda u dva koraka" (setup and switching off).
+- **Verified:** unit tests (`pin-input`, 7 tests); a browser run of the sign-in steps (typing,
+  Backspace, paste, wrong code, recovery code) with the API answers stood in; the website with
+  sign-up closed on a local database (desktop and phone).
