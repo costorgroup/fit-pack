@@ -7,6 +7,7 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { SiteFooter } from '@/components/custom/site-footer';
 import { SiteHeader } from '@/components/custom/site-header';
+import { SiteMain, SiteShell } from '@/components/custom/site-shell';
 import { getBrand } from '@/lib/brand';
 import { siteEnv } from '@/lib/env';
 import { externalRoutes } from '@/lib/routes';
@@ -42,19 +43,21 @@ const RootLayout = async ({ children }: { children: ReactNode }) => {
       </head>
       <body>
         <WebProviders>
-          <SiteHeader
-            companyName={brand.companyName}
-            registerUrl={externalRoutes.register}
-            loginUrl={externalRoutes.login}
-            appStoreUrl={brand.appStoreUrl}
-            playStoreUrl={brand.playStoreUrl}
-          />
-          <main id="main">{children}</main>
-          <SiteFooter
-            companyName={brand.companyName}
-            appStoreUrl={brand.appStoreUrl}
-            playStoreUrl={brand.playStoreUrl}
-          />
+          <SiteShell>
+            <SiteHeader
+              companyName={brand.companyName}
+              registerUrl={externalRoutes.register}
+              loginUrl={externalRoutes.login}
+              appStoreUrl={brand.appStoreUrl}
+              playStoreUrl={brand.playStoreUrl}
+            />
+            <SiteMain>{children}</SiteMain>
+            <SiteFooter
+              companyName={brand.companyName}
+              appStoreUrl={brand.appStoreUrl}
+              playStoreUrl={brand.playStoreUrl}
+            />
+          </SiteShell>
         </WebProviders>
       </body>
     </html>
