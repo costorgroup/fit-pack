@@ -330,12 +330,16 @@ test.describe('staff console', () => {
 
     await page.goto(`${URLS.admin}/staff`);
     const email = uniqueEmail('kuvar');
-    const invite = page.locator('section').filter({ hasText: 'Pozovi zaposlenog' });
+    await page.getByRole('button', { name: 'Dodaj zaposlenog' }).click();
+    const invite = page.getByRole('dialog', { name: 'Novi zaposleni' });
     await invite.getByLabel('E-pošta').fill(email);
     await invite.getByLabel('Kuvar').check();
     await invite.getByRole('button', { name: 'Pošalji poziv' }).click();
     await expect(page.getByText(`Poziv je poslat na ${email}.`)).toBeVisible();
     await expect(page.getByRole('cell', { name: new RegExp(email) })).toBeVisible();
+    // Quick search narrows the table to the new member.
+    await page.getByRole('searchbox', { name: 'Pretraga zaposlenih' }).fill(email);
+    await expect(page.getByText(/^Prikazano 1 od \d+$/)).toBeVisible();
 
     const mail = await latestMail(request, email);
     expect(mail.text).toContain('/accept-invite?token=');

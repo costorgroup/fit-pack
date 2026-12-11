@@ -1,9 +1,9 @@
-import type { TRole, TStaffMember } from '@fitpack/api-client';
-
-export type TStaffManagerProps = Record<string, never>;
+import type { TStaffMember } from '@fitpack/api-client';
 
 export type TStaffRowProps = {
   member: TStaffMember;
-  roles: TRole[];
+  roleName: (code: string) => string;
   isSelf: boolean;
+  onRoles: (member: TStaffMember) => void;
+  onStatus: (member: TStaffMember) => void;
 };

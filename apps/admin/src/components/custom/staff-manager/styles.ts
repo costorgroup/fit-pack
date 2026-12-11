@@ -6,11 +6,6 @@ export const SStack = styled.div`
   gap: ${({ theme }) => theme.spacing[6]};
 `;
 
-export const SSectionTitle = styled.h2`
-  font-size: ${({ theme }) => theme.typography.sizes.xl};
-  margin-bottom: ${({ theme }) => theme.spacing[4]};
-`;
-
 export const SRoleGrid = styled.fieldset`
   display: grid;
   gap: 0 ${({ theme }) => theme.spacing[4]};
@@ -46,13 +41,22 @@ export const SPerson = styled.div`
 
 export const SRowActions = styled.div`
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: ${({ theme }) => theme.spacing[2]};
+  white-space: nowrap;
 `;
 
-export const SEditor = styled.form`
+/** Search grows; the buttons keep their natural width. */
+export const SToolbar = styled.form`
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
   gap: ${({ theme }) => theme.spacing[3]};
-  padding: ${({ theme }) => theme.spacing[3]} 0;
+
+  > :first-child {
+    flex: 1 1 280px;
+  }
+  > :not(:first-child) {
+    flex: 0 0 auto;
+  }
 `;
