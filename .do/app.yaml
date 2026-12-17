@@ -208,10 +208,10 @@ services:
         scope: RUN_TIME
       - key: WEBSITE_PUBLIC_URL
         value: https://fitpack.rs
-        scope: RUN_TIME
+        scope: RUN_AND_BUILD_TIME
       - key: WEB_APP_PUBLIC_URL
         value: https://app.fitpack.rs
-        scope: RUN_TIME
+        scope: RUN_AND_BUILD_TIME
       - key: WEBSITE_DEFAULT_CITY
         value: kragujevac
         scope: RUN_TIME

@@ -22,8 +22,14 @@ ARG NEXT_PUBLIC_MAP_TILE_URL=https://tile.openstreetmap.org/{z}/{x}/{y}.png
 ARG NEXT_PUBLIC_MAP_ATTRIBUTION="© OpenStreetMap contributors"
 # The website's next.config reads it while building its response headers (noindex or not).
 ARG SITE_INDEXABLE=false
+# The website prerenders its pages at build time, so links to the customer app and its own
+# canonical URL are baked into the HTML: they must be known while building, not only at run time.
+ARG WEBSITE_PUBLIC_URL
+ARG WEB_APP_PUBLIC_URL
 ENV APP=${APP} \
     SITE_INDEXABLE=${SITE_INDEXABLE} \
+    WEBSITE_PUBLIC_URL=${WEBSITE_PUBLIC_URL} \
+    WEB_APP_PUBLIC_URL=${WEB_APP_PUBLIC_URL} \
     NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} \
     NEXT_PUBLIC_WEBSITE_URL=${NEXT_PUBLIC_WEBSITE_URL} \
     NEXT_PUBLIC_MAP_TILE_URL=${NEXT_PUBLIC_MAP_TILE_URL} \
