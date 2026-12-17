@@ -6,7 +6,7 @@ import {
   mix,
   pickReadable,
 } from './color';
-import { DEFAULT_ACCENT_TEXT_PREFERENCE, neutrals, statusBase } from './tokens';
+import { BRAND_COLORS, DEFAULT_ACCENT_TEXT_PREFERENCE, neutrals, statusBase } from './tokens';
 import type {
   TAccentTextPreference,
   TPalette,
@@ -21,7 +21,7 @@ export const MIN_UI_CONTRAST = 3;
 
 const BLACK: THexColor = '#000000';
 const WHITE: THexColor = '#FFFFFF';
-/** Warm olive ink: dark text on bright fills (e.g. the lime brand green). */
+/** Warm olive ink: dark text on bright fills (e.g. a bright yellow-green brand). */
 const INK: THexColor = '#1C2113';
 
 type TNeutralSet = (typeof neutrals)[TResolvedThemeMode];
@@ -45,7 +45,7 @@ const createStatus = (
 
 /**
  * Button fill + text for the brand accent. With the `white` preference the fill is deepened
- * toward black just until white text reaches 4.5:1 (e.g. #8CDF25 → #4D7B14); `auto` keeps
+ * toward black just until white text reaches 4.5:1 (e.g. #01A07E → #008468); `auto` keeps
  * the exact brand color whenever white or ink text reads on it. Text labels identify buttons,
  * so the fill itself need not reach 3:1 against the page; text-less indicators use `strong`.
  */
@@ -134,6 +134,10 @@ export const createPalette = (
     info: createStatus(statusBase.info, mode, surfaces, n),
     highlight: createStatus(statusBase.highlight, mode, surfaces, n),
     overlay: n.overlay,
+    logo: {
+      ink: mode === 'light' ? BRAND_COLORS.deep : BRAND_COLORS.mint,
+      outline: BRAND_COLORS.emerald,
+    },
   };
 };
 

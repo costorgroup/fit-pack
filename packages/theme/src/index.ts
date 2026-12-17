@@ -8,3 +8,4 @@ export * from './web';
 export * from './native';
 export * from './icons';
 export * from './illustrations';
+export * from './logo';

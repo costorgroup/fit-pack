@@ -16,20 +16,8 @@ export const STop = styled.View(({ theme }) => ({
 
 export const SRow = styled.View({ flexDirection: 'row', alignItems: 'center', gap: 12 });
 
-export const SLogo = styled.View(({ theme }) => ({
-  width: 36,
-  height: 36,
-  borderRadius: 12,
-  alignItems: 'center',
-  justifyContent: 'center',
-  backgroundColor: theme.colors.accent.solid,
-}));
-
-export const SLogoText = styled.Text(({ theme }) => ({
-  ...theme.typography.display.bold,
-  fontSize: 16,
-  color: theme.colors.accent.onSolid,
-}));
+/** Decorative cube mark beside the step heading. */
+export const SLogo = styled.View({ alignItems: 'center', justifyContent: 'center' });
 
 export const SHeading = styled.View({ flex: 1, gap: 2 });
 

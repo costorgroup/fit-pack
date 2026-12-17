@@ -46,6 +46,8 @@ export type TPalette = {
   /** Warm food accent for promotions, ratings and "new" labels. Never conveys status alone. */
   highlight: TStatusColors;
   overlay: string;
+  /** Logo colors: `ink` lines (mint in dark mode, deep green on light surfaces), emerald `outline`. */
+  logo: { ink: string; outline: string };
 };
 
 export type TSpacingKey = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 8 | 10 | 12 | 16;

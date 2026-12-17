@@ -9,8 +9,19 @@ import type {
   TTheme,
 } from './types';
 
+/**
+ * Brand palette (2026-12-17 rebrand): deep green (dark variant / logo background), emerald
+ * accent and mint (text and logo lines on deep green). The logo is mint lines with an emerald
+ * outline; on light surfaces the mint lines turn deep green.
+ */
+export const BRAND_COLORS = {
+  deep: '#004B3B',
+  emerald: '#01A07E',
+  mint: '#D1F2EB',
+} as const satisfies Record<string, THexColor>;
+
 /** Initial brand accent. The live value comes from server-side `PublicBrandSetting`. */
-export const DEFAULT_ACCENT_HEX: THexColor = '#8CDF25';
+export const DEFAULT_ACCENT_HEX: THexColor = BRAND_COLORS.emerald;
 /** Product decision (2026-11-25): buttons carry white text; the fill deepens as needed. */
 export const DEFAULT_ACCENT_TEXT_PREFERENCE: TAccentTextPreference = 'white';
 export const DEFAULT_COMPANY_NAME = 'FitPack';

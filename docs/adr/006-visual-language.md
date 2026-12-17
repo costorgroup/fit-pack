@@ -24,7 +24,7 @@ styling on web and native, one component vocabulary on both platforms.
      synthesize weights for custom fonts, so native faces carry only a per-weight
      `fontFamily`; native text spreads a face instead of setting `fontWeight`.
    - Neither Poppins nor DM Sans has Cyrillic; adding Cyrillic later needs a font change.
-2. **Color**: default accent `#8CDF25` (bright lime) on warm cream/olive neutrals
+2. **Color** (accent and logo replaced by ADR 036): default accent `#8CDF25` (bright lime) on warm cream/olive neutrals
    (`#F7F6F1` background, `#25271E` text). Product decision (2026-11-25): buttons carry
    **white** text. White on `#8CDF25` is 1.65:1, so the theme's `white` preference deepens the
    fill toward black just until white reaches 4.5:1 (`accent.solid` ≈ `#4D7B14`); the exact

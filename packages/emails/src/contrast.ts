@@ -34,7 +34,7 @@ const darken = (hex: string, weight: number) => {
 
 /**
  * Button colors matching the theme's `white` text preference: the accent is deepened just
- * until white text reaches 4.5:1 (e.g. #8CDF25 → #4D7B14).
+ * until white text reaches 4.5:1 (e.g. #01A07E → #008468).
  */
 export const whiteTextButton = (accent: string): { background: string; color: string } => {
   for (let step = 0; step <= 40; step += 1) {

@@ -62,7 +62,7 @@ export class EmailOutboxService {
     const row = await this.prisma.publicBrandSetting.findUnique({ where: { key: 'default' } });
     const value = {
       companyName: row?.companyName ?? 'FitPack',
-      accentHex: row?.accentHex ?? '#8CDF25',
+      accentHex: row?.accentHex ?? '#01A07E',
     };
     this.brandCache = { value, at: Date.now() };
     return value;

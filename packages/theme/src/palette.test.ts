@@ -87,16 +87,16 @@ describe('assessAccent', () => {
     expect(assessAccent('#1F6F47').modes.light.wasAdjusted).toBe(false);
   });
 
-  it('deepens the default lime just enough for white button text, keeping the exact brand', () => {
+  it('deepens the default emerald just enough for white button text, keeping the exact brand', () => {
     const { light } = assessAccent(DEFAULT_ACCENT_HEX).modes;
     expect(light.wasAdjusted).toBe(true);
     expect(light.onSolid).toBe('#FFFFFF');
     expect(light.onSolidContrast).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
     expect(light.onSolidContrast).toBeLessThan(5.6);
-    expect(createPalette('light', DEFAULT_ACCENT_HEX).accent.brand).toBe('#8CDF25');
+    expect(createPalette('light', DEFAULT_ACCENT_HEX).accent.brand).toBe('#01A07E');
   });
 
-  it('auto preference keeps the lime exact with dark ink text', () => {
+  it('auto preference keeps the emerald exact with dark ink text', () => {
     const { light } = assessAccent(DEFAULT_ACCENT_HEX, 'auto').modes;
     expect(light.wasAdjusted).toBe(false);
     expect(light.onSolid).toBe('#1C2113');

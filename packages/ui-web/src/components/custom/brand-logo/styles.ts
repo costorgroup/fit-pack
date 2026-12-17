@@ -2,36 +2,23 @@ import styled from '@emotion/styled';
 import { LOGO_SIZES } from './data';
 import type { TBrandLogoSize } from './types';
 
+/** `color` drives the logo's ink lines (deep green on light surfaces, mint in dark mode). */
 export const SLogo = styled.span<{ $size: TBrandLogoSize }>`
   display: inline-flex;
   align-items: center;
-  gap: ${({ $size }) => (LOGO_SIZES[$size].mark >= 40 ? 12 : 10)}px;
-  color: ${({ theme }) => theme.colors.text.primary};
-  font-size: ${({ $size }) => LOGO_SIZES[$size].text}px;
-  font-weight: ${({ theme }) => theme.typography.weights.extrabold};
-  letter-spacing: -0.03em;
+  gap: ${({ $size }) => LOGO_SIZES[$size].gap}px;
+  color: ${({ theme }) => theme.colors.logo.ink};
   line-height: 1;
   white-space: nowrap;
-`;
-
-export const SMark = styled.span<{ $size: TBrandLogoSize }>`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: ${({ $size }) => LOGO_SIZES[$size].mark}px;
-  height: ${({ $size }) => LOGO_SIZES[$size].mark}px;
-  border-radius: ${({ $size }) => LOGO_SIZES[$size].radius}px;
-  /* Logo tile in the exact brand color (logotypes are exempt from text contrast). */
-  background: ${({ theme }) => theme.colors.accent.brand};
-  color: #ffffff;
-  box-shadow: 0 6px 14px -6px
-    color-mix(in srgb, ${({ theme }) => theme.colors.accent.brand} 80%, transparent);
 
   svg {
-    width: 58%;
-    height: 58%;
+    display: block;
+    flex-shrink: 0;
   }
+`;
+
+export const SOutline = styled.path`
+  fill: ${({ theme }) => theme.colors.logo.outline};
 `;
 
 export const SSuffix = styled.span`
@@ -44,15 +31,11 @@ export const SSuffix = styled.span`
   letter-spacing: 0.02em;
 `;
 
-/** Leaf vein drawn in the tile color so it reads as a cut-out on any accent. */
-export const SVein = styled.path`
-  fill: none;
-  stroke: ${({ theme }) => theme.colors.accent.brand};
-`;
-
-export const SName = styled.span<{ $hidden: boolean }>`
-  ${({ $hidden }) =>
-    $hidden
-      ? 'position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;'
-      : ''}
+export const SName = styled.span`
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 `;

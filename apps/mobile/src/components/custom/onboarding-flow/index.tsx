@@ -2,7 +2,7 @@ import { useTheme } from '@emotion/react';
 import { type TOnboarding } from '@fitpack/api-client';
 import { ONBOARDING_SECTIONS } from '@fitpack/contracts';
 import { t } from '@fitpack/i18n';
-import { Alert, Glyph } from '@fitpack/ui-native';
+import { Alert, BrandLogo, Glyph } from '@fitpack/ui-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { type ReactNode, useCallback, useState } from 'react';
@@ -25,7 +25,6 @@ import {
   SFor,
   SHeading,
   SLogo,
-  SLogoText,
   SPage,
   SProgress,
   SRow,
@@ -131,7 +130,7 @@ export const OnboardingFlow = () => {
       <STop style={{ paddingTop: insets.top + theme.spacingNumber[2] }}>
         <SRow>
           <SLogo accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <SLogoText>{(brand.data?.companyName ?? 'F').slice(0, 1)}</SLogoText>
+            <BrandLogo companyName={brand.data?.companyName ?? 'FitPack'} height={36} markOnly />
           </SLogo>
           <SHeading accessibilityRole="header">
             <SStepText>

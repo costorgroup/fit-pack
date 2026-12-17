@@ -1,8 +1,8 @@
 import styled from '@emotion/styled';
 import { OVERLAY_EASING } from '../../../hooks/use-presence';
 
-/** The brand panel keeps its own dark palette in both themes. */
-const PANEL = { bg: '#141710', bg2: '#1C2116', ink: '#F2F1EA', muted: '#B9BCAD', line: '#2E3327' };
+/** The brand panel keeps its own deep-green palette (BRAND_COLORS.deep) in both themes. */
+const PANEL = { bg: '#00382C', bg2: '#004B3B', ink: '#D1F2EB', muted: '#A9D3C8', line: '#0C5E4C' };
 
 export const SPage = styled.div`
   min-height: 100vh;
@@ -63,11 +63,13 @@ export const SPanel = styled.aside`
 `;
 
 export const SPanelLogo = styled.div`
-  span {
+  /* Mint logo lines on the always-deep-green panel. */
+  > span {
     color: ${PANEL.ink};
   }
   [data-suffix] {
     background: rgba(255, 255, 255, 0.12);
+    color: ${PANEL.ink};
   }
 `;
 

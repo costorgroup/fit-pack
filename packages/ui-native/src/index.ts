@@ -35,6 +35,8 @@ export type { TButtonSize, TButtonVariant } from './components/ui/button/types';
 
 export { ModulePlaceholder } from './components/custom/module-placeholder';
 export { FoodGroupPicture, FoodIllustration } from './components/custom/food-illustration';
+export { BrandLogo } from './components/custom/brand-logo';
+export type { TBrandLogoProps } from './components/custom/brand-logo/types';
 export type {
   TFoodGroupPictureProps,
   TFoodIllustrationProps,

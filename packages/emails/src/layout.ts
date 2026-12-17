@@ -23,7 +23,7 @@ export const renderEmailLayout = (input: TEmailLayoutInput): TRenderedEmail => {
   if (input.action && !SAFE_URL.test(input.action.url)) {
     throw new Error('Email action URL must be absolute http(s).');
   }
-  const accent = SAFE_HEX.test(input.accentHex) ? input.accentHex : '#8CDF25';
+  const accent = SAFE_HEX.test(input.accentHex) ? input.accentHex : '#01A07E';
   const button = whiteTextButton(accent);
   const paragraphs = input.paragraphs
     .map((p) => `<p style="margin:0 0 16px;line-height:1.5">${escapeHtml(p)}</p>`)

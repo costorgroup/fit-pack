@@ -156,7 +156,7 @@ const main = async () => {
   await prisma.publicBrandSetting.upsert({
     where: { key: 'default' },
     update: {},
-    create: { key: 'default', companyName: 'FitPack', accentHex: '#8CDF25' },
+    create: { key: 'default', companyName: 'FitPack', accentHex: '#01A07E' },
   });
   await seedRbac();
   await seedGeography();

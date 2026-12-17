@@ -4,7 +4,7 @@ export class PublicBrandDto {
   @ApiProperty({ example: 'FitPack' })
   companyName: string;
 
-  @ApiProperty({ example: '#8CDF25', pattern: '^#[0-9A-Fa-f]{6}$' })
+  @ApiProperty({ example: '#01A07E', pattern: '^#[0-9A-Fa-f]{6}$' })
   accentHex: string;
 
   @ApiProperty({ type: String, nullable: true })
