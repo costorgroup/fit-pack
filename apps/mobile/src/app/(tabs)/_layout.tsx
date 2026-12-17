@@ -1,6 +1,8 @@
 import { useTheme } from '@emotion/react';
 import { t } from '@fitpack/i18n';
 import { Redirect, Tabs } from 'expo-router';
+import { View } from 'react-native';
+import { NotificationBell } from '@/components/custom/notification-bell';
 import { PersonSwitcher } from '@/components/custom/person-switcher';
 import {
   FloatingTabBar,
@@ -34,7 +36,12 @@ const TabsLayout = () => {
           headerTintColor,
           headerTitleStyle,
           sceneStyle: { backgroundColor: theme.colors.background },
-          headerRight: () => <PersonSwitcher />,
+          headerRight: () => (
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <PersonSwitcher />
+              <NotificationBell />
+            </View>
+          ),
         }}
       >
         <Tabs.Screen name="index" options={{ title: t('nav.home') }} />

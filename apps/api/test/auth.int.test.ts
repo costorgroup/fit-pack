@@ -305,7 +305,11 @@ describe('password reset and change', () => {
       .post('/v1/auth/login')
       .send({ email, password: 'brand-new-password' })
       .expect(200);
-    expect((await latestEmail(prisma, email)).row.template).toBe('password_changed');
+    // The reset is confirmed by e-mail. (Signing in from another kind of client afterwards also
+    // sends a new-device notice, ADR 033.)
+    expect((await latestEmail(prisma, email, 'password_changed')).row.template).toBe(
+      'password_changed',
+    );
   });
 
   it('changing the password keeps this session and ends the others', async () => {

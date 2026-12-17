@@ -849,12 +849,18 @@ importers:
       '@emotion/styled':
         specifier: 11.14.1
         version: 11.14.1(@emotion/react@11.14.0(@types/react@19.3.1)(react@19.3.0)(supports-color@10.2.2))(@types/react@19.3.1)(react@19.3.0)(supports-color@10.2.2)
+      '@fitpack/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@fitpack/i18n':
         specifier: workspace:*
         version: link:../i18n
       '@fitpack/theme':
         specifier: workspace:*
         version: link:../theme
+      '@fitpack/utils':
+        specifier: workspace:*
+        version: link:../utils
       '@fontsource-variable/dm-sans':
         specifier: 5.3.0
         version: 5.3.0

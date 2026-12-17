@@ -247,6 +247,58 @@ export const supportReplyEmail = (
     ...(input.link ? { action: { label: 'Otvori u aplikaciji', url: input.link } } : {}),
   });
 
+/**
+ * A sign-in from a device this account has not used before (ADR 033). "Nisam bio ja" signs out
+ * every device and sends a link to choose a new password.
+ */
+export const newDeviceSignInEmail = (
+  brand: TBrand,
+  input: { device: string; when: string; notMeLink: string },
+): TRenderedEmail =>
+  renderEmailLayout({
+    ...brand,
+    title: 'Nova prijava na vaš nalog',
+    paragraphs: [
+      `Prijava sa uređaja: ${input.device}, ${input.when}.`,
+      'Ako ste to bili vi, ne treba ništa da radite.',
+      'Ako niste: kliknite dugme ispod. Odjavićemo sve uređaje i poslati vam link za novu lozinku.',
+    ],
+    action: { label: 'Nisam bio ja', url: input.notMeLink },
+  });
+
+/** Too many wrong passwords: the account is locked for a while (ADR 033). */
+export const accountLockedEmail = (
+  brand: TBrand,
+  input: { minutes: number; resetLink: string },
+): TRenderedEmail =>
+  renderEmailLayout({
+    ...brand,
+    title: 'Nalog je privremeno zaključan',
+    paragraphs: [
+      `Posle više pogrešnih lozinki zaključali smo prijavu na ${input.minutes} minuta.`,
+      'Ako niste vi pokušavali da se prijavite, neko možda zna vašu e-poštu. Promenite lozinku u nešto što ne koristite nigde drugde.',
+    ],
+    action: { label: 'Promeni lozinku', url: input.resetLink },
+  });
+
+/**
+ * A service announcement to many people (ADR 035): maintenance, price changes, news. Never a
+ * promotion — those need marketing consent.
+ */
+export const announcementEmail = (
+  brand: TBrand,
+  input: { title: string; body: string; link: string },
+): TRenderedEmail =>
+  renderEmailLayout({
+    ...brand,
+    title: input.title,
+    paragraphs: input.body
+      .split(/\n{2,}/)
+      .map((p) => p.trim())
+      .filter(Boolean),
+    action: { label: 'Otvori aplikaciju', url: input.link },
+  });
+
 export const deliveryFailedEmail = (
   brand: TBrand,
   input: { date: string; window: string; reason: string; link: string },

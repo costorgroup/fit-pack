@@ -2,7 +2,14 @@
 
 import { unwrap } from '@fitpack/api-client';
 import { ICON_PATHS } from '@fitpack/theme';
-import { Alert, DashboardShell, type TDashboardCategory } from '@fitpack/ui-web';
+import {
+  Alert,
+  AnnouncementBanners,
+  DashboardShell,
+  type TDashboardCategory,
+  useCookieConsent,
+} from '@fitpack/ui-web';
+import { t } from '@fitpack/i18n';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type { Route } from 'next';
 import { usePathname, useRouter } from 'next/navigation';
@@ -20,6 +27,14 @@ export const AdminShell = ({ companyName, children }: TAdminShellProps) => {
   const can = useCan();
   const { data: me } = useSession();
   const setSession = useSetSession();
+  const consent = useCookieConsent();
+  // Announcements for staff (ADR 035).
+  const banners = useQuery({
+    queryKey: ['me', 'announcements'],
+    queryFn: () => unwrap(api.GET('/v1/me/announcements')),
+    enabled: !!me && !me.mfaEnrollmentRequired,
+    refetchInterval: 5 * 60_000,
+  });
   // Present only outside production with the development email adapter (ADR 004).
   const devMailbox = useQuery({
     queryKey: ['dev-mailbox', 'available'],
@@ -86,14 +101,27 @@ export const AdminShell = ({ companyName, children }: TAdminShellProps) => {
       navLabel="Moduli"
       user={me ? { name: me.displayName ?? me.email, email: me.email } : null}
       userLinks={USER_LINKS}
+      userActions={[
+        {
+          key: 'cookies',
+          label: t('cookies.settings'),
+          icon: 'cookie',
+          onClick: consent.openPreferences,
+        },
+      ]}
       onLogout={() => logout.mutate()}
       banner={
-        me?.mfaEnrollmentRequired && (
-          <Alert tone="warning" title="Potrebna je potvrda u dva koraka">
-            Pre rada u administraciji uključite aplikaciju za potvrdu na stranici{' '}
-            <a href="/account/two-step">Moj nalog → Potvrda u dva koraka</a>.
-          </Alert>
-        )
+        me?.mfaEnrollmentRequired || banners.data?.length ? (
+          <>
+            {me?.mfaEnrollmentRequired && (
+              <Alert tone="warning" title="Potrebna je potvrda u dva koraka">
+                Pre rada u administraciji uključite aplikaciju za potvrdu na stranici{' '}
+                <a href="/account/two-step">Moj nalog → Potvrda u dva koraka</a>.
+              </Alert>
+            )}
+            <AnnouncementBanners items={banners.data ?? []} />
+          </>
+        ) : undefined
       }
     >
       {children}

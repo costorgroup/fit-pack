@@ -90,6 +90,34 @@ describe('phase 7 notifications', () => {
     expect(e.html).not.toContain('<b>Hvala</b>');
   });
 
+  it('renders the security notices with their actions', async () => {
+    const { newDeviceSignInEmail, accountLockedEmail } = await import('./templates.js');
+    const device = newDeviceSignInEmail(brand, {
+      device: 'Chrome na Windows-u',
+      when: 'uto 16.12. 10:05',
+      notMeLink: 'https://app.example/not-me?token=x',
+    });
+    expect(device.subject).toContain('Nova prijava');
+    expect(device.text).toContain('Chrome na Windows-u');
+    expect(device.text).toContain('https://app.example/not-me?token=x');
+    const locked = accountLockedEmail(brand, {
+      minutes: 15,
+      resetLink: 'https://app.example/forgot-password',
+    });
+    expect(locked.text).toContain('15 minuta');
+  });
+
+  it('renders an announcement paragraph by paragraph', async () => {
+    const { announcementEmail } = await import('./templates.js');
+    const e = announcementEmail(brand, {
+      title: 'Održavanje u nedelju',
+      body: 'Od 02 do 04 h aplikacija neće raditi.\n\nPorudžbine i dostave idu po planu.',
+      link: 'https://app.example/notifications',
+    });
+    expect(e.subject).toContain('Održavanje u nedelju');
+    expect(e.text).toContain('Porudžbine i dostave idu po planu.');
+  });
+
   it('renders the on-the-way notice with the estimated range', async () => {
     const { deliveryOnTheWayEmail } = await import('./templates.js');
     const e = deliveryOnTheWayEmail(brand, {

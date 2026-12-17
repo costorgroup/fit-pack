@@ -1,6 +1,14 @@
 export { EmotionRegistry } from './providers/emotion-registry';
 export { GlobalStyles } from './providers/global-styles';
 export { ThemeModeProvider, useThemeMode } from './providers/theme-mode';
+export {
+  CookieConsentProvider,
+  useCookieConsent,
+  useOptionalCookieConsent,
+  type TConsentIntegration,
+  type TCookieConsentProviderProps,
+} from './providers/cookie-consent';
+export { cleanupStorage, readConsentCookie } from './providers/cookie-consent/storage';
 export { WebProviders } from './providers/web-providers';
 
 export { Button } from './components/ui/button';
@@ -61,6 +69,21 @@ export { usePresence } from './hooks/use-presence';
 
 export { ThemeModeSwitch } from './components/custom/theme-mode-switch';
 export { ThemeModal } from './components/custom/theme-modal';
+export { ThemeButton } from './components/custom/theme-button';
+export type { TThemeButtonProps } from './components/custom/theme-button/types';
+export { ThemeModeIcon } from './components/custom/theme-mode-icon';
+export { CookieSettingsButton } from './components/custom/cookie-settings-button';
+export { CookieConsentBanner } from './components/custom/cookie-consent-banner';
+export { CookiePreferencesModal } from './components/custom/cookie-preferences-modal';
+export { CookieCategoryList } from './components/custom/cookie-preferences-modal/list';
+export { CookieConsentPreview } from './components/custom/cookie-consent-preview';
+export { LegalMarkdown } from './components/custom/legal-markdown';
+export { LegalReviewDialog } from './components/custom/legal-review-dialog';
+export type {
+  TLegalReviewDialogProps,
+  TLegalReviewItem,
+} from './components/custom/legal-review-dialog/types';
+export { LegalDocumentDialog } from './components/custom/legal-document-dialog';
 export { FoodGroupPicture, FoodIllustration } from './components/custom/food-illustration';
 export {
   ALLERGEN_ILLUSTRATIONS,
@@ -80,12 +103,19 @@ export type {
   TDashboardLinkProps,
   TDashboardNavItem,
   TDashboardShellProps,
+  TDashboardUserAction,
 } from './components/custom/dashboard-shell/types';
 export { AuthLayout } from './components/custom/auth-layout';
 export type { TAuthHighlight, TAuthLayoutProps } from './components/custom/auth-layout/types';
 export { BrandLogo } from './components/custom/brand-logo';
+export { BrandTile } from './components/custom/brand-tile';
 export type { TBrandLogoProps } from './components/custom/brand-logo/types';
 export { SessionSplash } from './components/custom/session-splash';
+export { AnnouncementBanners } from './components/custom/announcement-banners';
+export type {
+  TAnnouncementBanner,
+  TAnnouncementBannersProps,
+} from './components/custom/announcement-banners/types';
 export type { TSessionSplashProps } from './components/custom/session-splash/types';
 export { ModulePlaceholder } from './components/custom/module-placeholder';
 export type { TModulePlaceholderProps } from './components/custom/module-placeholder/types';

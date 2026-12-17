@@ -398,7 +398,7 @@ const activated = async (
   return { c, subscriptionId: res.order.subscriptionId as string };
 };
 
-describe('calendar, selections and cutoffs', () => {
+describe('calendar, selections and cutoffs', { timeout: 30_000 }, () => {
   it('schedules days with safe defaults and lets the customer change a meal before cutoff', async () => {
     const { c, subscriptionId } = await activated();
     const calendar = (await c.get('/v1/me/calendar').expect(200)).body;

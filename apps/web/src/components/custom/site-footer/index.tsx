@@ -1,8 +1,17 @@
 'use client';
 
-import { ThemeModeSwitch } from '@fitpack/ui-web';
+import { CookieSettingsButton, ThemeButton } from '@fitpack/ui-web';
 import { FOOTER_GROUPS } from './data';
-import { SBottom, SFooter, SGroupTitle, SInner, SLink, SList, SStoreNote } from './styles';
+import {
+  SBottom,
+  SControls,
+  SFooter,
+  SGroupTitle,
+  SInner,
+  SLink,
+  SList,
+  SStoreNote,
+} from './styles';
 import type { TSiteFooterProps } from './types';
 
 export const SiteFooter = ({ companyName, appStoreUrl, playStoreUrl }: TSiteFooterProps) => (
@@ -44,7 +53,10 @@ export const SiteFooter = ({ companyName, appStoreUrl, playStoreUrl }: TSiteFoot
       <span>
         © {new Date().getFullYear()} {companyName}
       </span>
-      <ThemeModeSwitch />
+      <SControls>
+        <ThemeButton />
+        <CookieSettingsButton />
+      </SControls>
     </SBottom>
   </SFooter>
 );

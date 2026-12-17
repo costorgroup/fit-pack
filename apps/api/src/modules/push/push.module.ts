@@ -6,6 +6,8 @@ import { ExpoPushSender } from './expo-push.sender.js';
 import { DevPushInboxController, PushController } from './push.controller.js';
 import { PushDispatcherService } from './push-dispatcher.service.js';
 import { PUSH_SENDER } from './push-sender.js';
+import { NotificationCenterService } from './notification-center.service.js';
+import { NotificationsController } from './notifications.controller.js';
 import { PushService } from './push.service.js';
 
 /** Phone notifications (ADR 021). */
@@ -17,6 +19,7 @@ export class PushModule {
       module: PushModule,
       controllers: [
         PushController,
+        NotificationsController,
         ...(config.push.devInboxEnabled ? [DevPushInboxController] : []),
       ],
       providers: [
@@ -29,9 +32,10 @@ export class PushModule {
               : new DevelopmentPushSender(),
         },
         PushService,
+        NotificationCenterService,
         PushDispatcherService,
       ],
-      exports: [PushService, PushDispatcherService, PUSH_SENDER],
+      exports: [PushService, PushDispatcherService, PUSH_SENDER, NotificationCenterService],
     };
   }
 }

@@ -15,6 +15,7 @@ import {
   type TProviderEvent,
   WebhookVerificationError,
 } from './providers/payment-provider.js';
+import { NotificationCenterService } from '../push/notification-center.service.js';
 
 /**
  * Provider callbacks (spec §13.2): signature verified over the raw body, (provider, eventId)
@@ -29,6 +30,7 @@ export class WebhooksService {
     private readonly prisma: PrismaService,
     private readonly activation: ActivationService,
     private readonly outbox: EmailOutboxService,
+    private readonly center: NotificationCenterService,
     @Inject(PAYMENT_PROVIDER) private readonly provider: IPaymentProvider,
     @Inject(APP_CONFIG) private readonly config: TAppConfig,
     private readonly fiscal: FiscalService,
@@ -204,6 +206,14 @@ export class WebhooksService {
         orderNumber: order.number,
         link: `${this.config.webAppUrl}/checkout/return?order=${order.id}`,
       }),
+    });
+    await this.center.send(tx, {
+      userId: order.userId,
+      category: 'ORDERS',
+      template: 'payment_failed',
+      title: 'Plaćanje nije uspelo',
+      body: `Porudžbina ${order.number} nije plaćena. Pokušajte ponovo ili izaberite drugi način plaćanja.`,
+      href: '/dashboard',
     });
   }
 

@@ -418,9 +418,11 @@ describe('analytics, alerts and readiness', () => {
     expect(ready.items.find((i: { key: string }) => i.key === 'provider-payment').status).toBe(
       'BLOCKER',
     );
-    expect(ready.items.find((i: { key: string }) => i.key === 'legal-terms').status).toBe(
-      'BLOCKER',
-    );
+    // Terms are versioned legal documents (ADR 037); none is in force in the test database.
+    expect(
+      ready.items.find((i: { key: string }) => i.key === 'legal-TERMS_AND_CONDITIONS').status,
+    ).toBe('BLOCKER');
+    expect(ready.items.find((i: { key: string }) => i.key === 'cookie-consent')).toBeTruthy();
     await support.get('/v1/admin/system/readiness').expect(403);
   });
 });

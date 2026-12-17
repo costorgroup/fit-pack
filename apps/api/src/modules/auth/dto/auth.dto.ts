@@ -1,7 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
   Equals,
+  IsArray,
   IsBoolean,
   IsEmail,
   IsOptional,
@@ -10,7 +12,9 @@ import {
   Matches,
   MaxLength,
   MinLength,
+  ValidateNested,
 } from 'class-validator';
+import { LegalAcceptanceItemDto } from '../../legal/dto/legal.dto.js';
 import { MeDto } from '../../users/dto/me.dto.js';
 
 export const PASSWORD_MIN = 10;
@@ -46,6 +50,18 @@ export class RegisterDto extends EmailField {
   })
   @ApiProperty({ description: 'Acceptance of terms of use and privacy policy.' })
   acceptTerms: boolean;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(5)
+  @ValidateNested({ each: true })
+  @Type(() => LegalAcceptanceItemDto)
+  @ApiPropertyOptional({
+    type: [LegalAcceptanceItemDto],
+    description:
+      'Exact versions shown (GET /v1/legal/documents): terms ACCEPTED, privacy policy ACKNOWLEDGED. Required once documents are in force.',
+  })
+  legalAcceptances?: LegalAcceptanceItemDto[];
 }
 
 export class LoginDto extends EmailField {
@@ -129,4 +145,9 @@ export class AuthResultDto {
 
 export class AcceptedDto {
   @ApiProperty() message: string;
+}
+
+/** "Nisam bio ja" link from the new-device e-mail (ADR 033). */
+export class NotMeDto {
+  @IsString() @Length(60, 200) @ApiProperty() token: string;
 }

@@ -1,7 +1,11 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, Req } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
-import { CurrentPrincipal, RequirePermissions } from '../../common/auth/auth.decorators.js';
+import {
+  AllowWithoutLegalAcceptance,
+  CurrentPrincipal,
+  RequirePermissions,
+} from '../../common/auth/auth.decorators.js';
 import { type TAuthPrincipal } from '../../common/auth/principal.js';
 import {
   CreateRefundDto,
@@ -54,6 +58,7 @@ export class FinanceController {
   }
 
   @Get('me/credit')
+  @AllowWithoutLegalAcceptance()
   @ApiOperation({ operationId: 'myCredit' })
   @ApiOkResponse({ type: CustomerCreditDto })
   credit(@CurrentPrincipal() p: TAuthPrincipal) {

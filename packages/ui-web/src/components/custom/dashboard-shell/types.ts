@@ -1,3 +1,4 @@
+import type { TIconName } from '@fitpack/theme';
 import type { ComponentType, ReactNode } from 'react';
 
 export type TDashboardLinkProps = {
@@ -24,6 +25,14 @@ export type TDashboardCategory = {
 
 export type TDashboardUser = { name: string; email: string };
 
+/** A button in the user menu (e.g. cookie settings), next to the links. */
+export type TDashboardUserAction = {
+  key: string;
+  label: string;
+  icon: TIconName;
+  onClick: () => void;
+};
+
 export type TDashboardShellProps = {
   companyName: string;
   /** Pill after the name on phones, e.g. "Admin". */
@@ -35,6 +44,8 @@ export type TDashboardShellProps = {
   user?: TDashboardUser | null;
   /** Extra links in the user menu (account, security…). */
   userLinks?: readonly (TDashboardNavItem & { icon?: string })[];
+  /** Extra actions in the user menu, e.g. cookie settings (screens without a footer). */
+  userActions?: readonly TDashboardUserAction[];
   onLogout?: () => void;
   /**
    * Phones: `drawer` opens rail + sub-navigation from a menu button (operations UIs);
@@ -48,5 +59,7 @@ export type TDashboardShellProps = {
   subnavMinItems?: number;
   /** Shown above the page (e.g. a security notice). */
   banner?: ReactNode;
+  /** Bell with the unread count (notification center, ADR 033); omitted = no bell. */
+  notifications?: { href: string; unread: number };
   children: ReactNode;
 };

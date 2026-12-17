@@ -136,6 +136,8 @@ export class CustomerListItemDto {
     | 'DISABLED';
   @ApiProperty() onboardingState: string;
   @ApiProperty() addressCount: number;
+  @ApiProperty({ type: String, nullable: true, description: 'Delivery city (ADR 034)' })
+  cityName: string | null;
   @ApiProperty() createdAt: string;
 }
 

@@ -92,7 +92,8 @@ export const WEB_SETTINGS_GROUPS: TSettingsLinkGroup[] = [
         key: 'privacy',
         label: 'Privatnost i podaci',
         icon: 'shield',
-        keywords: 'brisanje naloga podaci preuzimanje privatnost izvoz',
+        keywords:
+          'brisanje naloga podaci preuzimanje privatnost izvoz kolačići uslovi korišćenja politika pravni dokumenti',
         href: '/profile/privacy',
       },
       {

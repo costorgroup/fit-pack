@@ -25,6 +25,12 @@ const config: NextConfig = {
     '@fitpack/ui-web',
     '@fitpack/utils',
   ],
+  // Common names for the legal pages lead to the pages in force.
+  redirects: async () => [
+    { source: '/terms-and-conditions', destination: '/terms', permanent: true },
+    { source: '/privacy-policy', destination: '/privacy', permanent: true },
+    { source: '/cookie-policy', destination: '/cookies', permanent: true },
+  ],
   headers: async () => [
     {
       source: '/:path*',

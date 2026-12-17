@@ -124,6 +124,11 @@ export class HouseholdService {
     const id = randomUUID();
     await this.prisma.$transaction(async (tx) => {
       const role = await tx.role.findUniqueOrThrow({ where: { code: 'CUSTOMER' } });
+      // A member lives in the owner's city unless staff move them (ADR 034).
+      const ownerCity = await tx.customerProfile.findUnique({
+        where: { userId: ownerId },
+        select: { cityId: true },
+      });
       await tx.user.create({
         data: {
           id,
@@ -134,7 +139,9 @@ export class HouseholdService {
           termsVersion: owner.termsVersion,
           managedById: ownerId,
           householdLabel: dto.label?.trim() || null,
-          customerProfile: { create: { displayName: dto.displayName.trim() } },
+          customerProfile: {
+            create: { displayName: dto.displayName.trim(), cityId: ownerCity?.cityId ?? null },
+          },
           roles: { create: { roleId: role.id } },
         },
       });

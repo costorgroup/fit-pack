@@ -17,6 +17,7 @@ export const DEFAULT_ERROR_MESSAGES: Record<TApiErrorCode, string> = {
   EMAIL_NOT_VERIFIED: 'Potrebno je da potvrdite adresu e-pošte.',
   TOKEN_INVALID: 'Link ili kod nije ispravan ili je istekao.',
   ADDRESS_NOT_SERVICEABLE: 'Adresa je van zone dostave.',
+  ADDRESS_OTHER_CITY: 'Adresa nije u vašem gradu dostave.',
   UNIT_CONVERSION_UNAVAILABLE:
     'Jedinica se ne može pretvoriti bez izmerene gustine ili težine komada za ovu namirnicu.',
   RECIPE_NOT_EDITABLE: 'Ova verzija recepta više nije nacrt i ne može se menjati.',
@@ -45,6 +46,14 @@ export const DEFAULT_ERROR_MESSAGES: Record<TApiErrorCode, string> = {
   MFA_REQUIRED: 'Unesite kod iz aplikacije za potvrdu identiteta.',
   MFA_ENROLLMENT_REQUIRED: 'Uključite potvrdu u dva koraka pre rada u administraciji.',
   REGISTRATION_CLOSED: 'Otvaranje novih naloga je trenutno zatvoreno.',
+  LEGAL_ACCEPTANCE_REQUIRED:
+    'Pre nastavka potrebno je da prihvatite ažurirane uslove korišćenja i potvrdite da ste upoznati sa politikom privatnosti.',
+  LEGAL_VERSION_STALE:
+    'U međuvremenu je objavljena nova verzija dokumenta. Pročitajte je i potvrdite ponovo.',
+  LEGAL_DOCUMENTS_UNAVAILABLE:
+    'Uslovi korišćenja trenutno nisu dostupni, pa otvaranje naloga nije moguće. Pokušajte kasnije.',
+  CONSENT_REVISION_STALE:
+    'Podešavanja kolačića su u međuvremenu izmenjena. Pregledajte ih i sačuvajte ponovo.',
   RATE_LIMITED: 'Previše zahteva. Pokušajte ponovo za nekoliko trenutaka.',
   SERVICE_UNAVAILABLE: 'Usluga je trenutno nedostupna. Pokušajte ponovo kasnije.',
   INTERNAL_ERROR: 'Došlo je do neočekivane greške.',

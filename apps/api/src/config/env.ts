@@ -94,6 +94,13 @@ const envSchema = z
       .enum(['true', 'false'])
       .default('true')
       .transform((value) => value === 'true'),
+    /** Legal scope whose documents customers must accept (ADR 037). */
+    LEGAL_JURISDICTION: z
+      .string()
+      .regex(/^[A-Z0-9]{1,8}$/, 'LEGAL_JURISDICTION must be 1-8 upper-case letters or digits')
+      .default('RS'),
+    /** Cookie consent receipts are deleted this many days after the decision expired. */
+    CONSENT_RECEIPT_RETENTION_DAYS: z.coerce.number().int().min(30).max(3650).default(1095),
     API_DOCS_ENABLED: z
       .enum(['true', 'false'])
       .optional()
@@ -200,6 +207,8 @@ export type TAppConfig = {
   cookieSecure: boolean;
   authRateLimitPerMinute: number;
   devMailboxEnabled: boolean;
+  /** Legal documents and cookie consent (ADR 037). */
+  legal: { jurisdiction: string; consentReceiptRetentionDays: number };
   email: {
     provider: 'development' | 'smtp';
     from: string;
@@ -319,5 +328,9 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): TAppConfig => 
     devClockOffsetMinutes: e.NODE_ENV === 'production' ? 0 : e.DEV_CLOCK_OFFSET_MINUTES,
     security: { staffMfaRequired: e.STAFF_MFA_REQUIRED, mfaEncryptionKey: e.MFA_ENCRYPTION_KEY },
     metricsToken: e.METRICS_TOKEN ?? null,
+    legal: {
+      jurisdiction: e.LEGAL_JURISDICTION,
+      consentReceiptRetentionDays: e.CONSENT_RECEIPT_RETENTION_DAYS,
+    },
   };
 };

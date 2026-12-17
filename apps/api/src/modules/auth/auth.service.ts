@@ -1,24 +1,32 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import {
   existingAccountEmail,
   passwordChangedEmail,
   passwordResetEmail,
   verificationEmail,
+  accountLockedEmail,
+  newDeviceSignInEmail,
 } from '@fitpack/emails';
 import type { Request } from 'express';
 import { type ClientType, Prisma, type SessionAudience } from '../../generated/prisma/client.js';
 import { type TAuthPrincipal } from '../../common/auth/principal.js';
 import { AppException } from '../../common/exceptions/app.exception.js';
 import { type TClient } from '../../common/http/client-context.js';
+import { deviceLabel } from '../../common/http/device-label.js';
 import { APP_CONFIG } from '../../config/config.module.js';
 import { type TAppConfig } from '../../config/env.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { EmailOutboxService } from '../email/email-outbox.service.js';
 import { FeaturesService } from '../features/features.service.js';
+import { NotificationCenterService } from '../push/notification-center.service.js';
+import { type TNotice } from '../push/notification-center.service.js';
 import { UsersService } from '../users/users.service.js';
 import { type MeDto } from '../users/dto/me.dto.js';
+import { type LegalAcceptanceItemDto } from '../legal/dto/legal.dto.js';
+import { LegalService } from '../legal/legal.service.js';
 import { MfaService } from './mfa/mfa.service.js';
+import { notMeToken, readNotMeToken } from './not-me.js';
 import { PasswordService } from './password.service.js';
 import { type TIssuedTokens, SessionService } from './session.service.js';
 import { VERIFICATION_TTL_MS, VerificationService } from './verification.service.js';
@@ -27,11 +35,21 @@ export const TERMS_VERSION = '2026-11-draft';
 export const MAX_FAILED_LOGINS = 10;
 export const LOCKOUT_MS = 15 * 60_000;
 const NOTICE_COOLDOWN_MS = 10 * 60_000;
+/** A device counts as known when the account signed in with it within this period (ADR 033). */
+const NEW_DEVICE_MEMORY_MS = 180 * 24 * 3_600_000;
+const PASSWORD_CHANGED_NOTICE = (userId: string): TNotice => ({
+  userId,
+  category: 'SECURITY',
+  template: 'password_changed',
+  title: 'Lozinka je promenjena',
+  body: 'Ostali uređaji su odjavljeni. Ako to niste bili vi, odmah se javite podršci.',
+  href: '/profile/security',
+});
 
 export const audienceForClient = (client: TClient | null): SessionAudience =>
   client === 'admin' ? 'STAFF' : 'CUSTOMER';
 
-const clientTypeFor = (client: TClient | null): ClientType =>
+export const clientTypeFor = (client: TClient | null): ClientType =>
   client === 'web'
     ? 'WEB'
     : client === 'admin'
@@ -55,20 +73,140 @@ export class AuthService {
     @Inject(APP_CONFIG) private readonly config: TAppConfig,
     private readonly mfa: MfaService,
     private readonly features: FeaturesService,
+    private readonly center: NotificationCenterService,
+    private readonly legal: LegalService,
   ) {}
+
+  private readonly logger = new Logger('Auth');
+
+  /**
+   * A sign-in from a device this account has not used in the last 180 days (ADR 033): e-mail and
+   * a security notice with "Nisam bio ja". The very first sign-in after registration is quiet.
+   */
+  private async alertNewDevice(
+    user: { id: string; email: string },
+    sessionId: string,
+    client: TClient | null,
+  ) {
+    const session = await this.prisma.userSession.findUniqueOrThrow({ where: { id: sessionId } });
+    const earlier = await this.prisma.userSession.findMany({
+      where: {
+        userId: user.id,
+        id: { not: sessionId },
+        createdAt: { gt: new Date(Date.now() - NEW_DEVICE_MEMORY_MS) },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+      select: { clientType: true, userAgent: true, deviceLabel: true },
+    });
+    const total = await this.prisma.userSession.count({
+      where: { userId: user.id, id: { not: sessionId } },
+    });
+    if (total === 0) return;
+    const label = session.deviceLabel ?? deviceLabel(session.clientType, session.userAgent);
+    const known = earlier.some(
+      (s) =>
+        s.clientType === session.clientType &&
+        (s.deviceLabel ?? deviceLabel(s.clientType, s.userAgent)) === label,
+    );
+    if (known) return;
+    const when = new Date().toLocaleString('sr-Latn-RS', {
+      timeZone: 'Europe/Belgrade',
+      weekday: 'short',
+      day: 'numeric',
+      month: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    const link = `${this.config.webAppUrl}/not-me?token=${encodeURIComponent(
+      notMeToken(this.config.jwt.refreshSecret, user.id, sessionId),
+    )}`;
+    const brand = await this.outbox.brand();
+    await this.prisma.$transaction(async (tx) => {
+      await this.outbox.enqueue(tx, {
+        userId: user.id,
+        template: 'new_device_sign_in',
+        to: user.email,
+        email: newDeviceSignInEmail(brand, { device: label, when, notMeLink: link }),
+      });
+      await this.center.send(tx, {
+        userId: user.id,
+        category: 'SECURITY',
+        template: 'new_device_sign_in',
+        title: 'Nova prijava na vaš nalog',
+        body: `${label}, ${when}. Ako to niste bili vi, odjavite sve uređaje i promenite lozinku.`,
+        href: client === 'admin' ? null : '/profile/security',
+      });
+    });
+  }
+
+  /** The account was locked after too many wrong passwords (ADR 033). */
+  private async alertLocked(user: { id: string; email: string }, client: TClient | null) {
+    const appUrl = client === 'admin' ? this.config.adminAppUrl : this.config.webAppUrl;
+    const brand = await this.outbox.brand();
+    await this.prisma.$transaction(async (tx) => {
+      await this.outbox.enqueue(tx, {
+        userId: user.id,
+        template: 'account_locked',
+        to: user.email,
+        email: accountLockedEmail(brand, {
+          minutes: LOCKOUT_MS / 60_000,
+          resetLink: `${appUrl}/forgot-password`,
+        }),
+      });
+      await this.center.send(tx, {
+        userId: user.id,
+        category: 'SECURITY',
+        template: 'account_locked',
+        title: 'Nalog je privremeno zaključan',
+        body: `Posle više pogrešnih lozinki prijava je zaključana na ${LOCKOUT_MS / 60_000} minuta. Ako to niste bili vi, promenite lozinku.`,
+        href: '/profile/security',
+      });
+    });
+  }
+
+  /**
+   * "Nisam bio ja" (ADR 033): signs out every device of the account and sends a link to choose a
+   * new password. Works from the e-mail without being signed in; the link is valid for a week.
+   */
+  async notMe(token: string, req: Request): Promise<void> {
+    const parsed = readNotMeToken(this.config.jwt.refreshSecret, token);
+    if (!parsed) throw new AppException('TOKEN_INVALID', HttpStatus.BAD_REQUEST);
+    const user = await this.prisma.user.findUnique({ where: { id: parsed.userId } });
+    const session = await this.prisma.userSession.findUnique({ where: { id: parsed.sessionId } });
+    if (!user || !session || session.userId !== user.id) {
+      throw new AppException('TOKEN_INVALID', HttpStatus.BAD_REQUEST);
+    }
+    await this.sessions.revokeAllForUser(user.id, 'NOT_ME');
+    await this.forgotPassword(user.email, session.audience === 'STAFF' ? 'admin' : 'web');
+    await this.audit.record({
+      action: 'user.not_me',
+      entityType: 'User',
+      entityId: user.id,
+      actorUserId: user.id,
+      after: { sessionId: session.id, device: session.deviceLabel },
+      request: req,
+    });
+  }
 
   /**
    * Always resolves the same way whether or not the email exists (no enumeration). Refused for
    * everyone while an administrator has account sign-up switched off (ADR 033).
    */
-  async register(input: {
-    email: string;
-    password: string;
-    displayName?: string | undefined;
-  }): Promise<void> {
+  async register(
+    input: {
+      email: string;
+      password: string;
+      displayName?: string | undefined;
+      legalAcceptances?: LegalAcceptanceItemDto[] | undefined;
+    },
+    client: TClient | null = null,
+  ): Promise<void> {
     if (!(await this.features.isEnabled('accounts.registration'))) {
       throw new AppException('REGISTRATION_CLOSED', HttpStatus.FORBIDDEN);
     }
+    // Checked before anything about the address, so the answer never reveals an account (ADR 037).
+    const legalRecords = await this.legal.registrationRecords(input.legalAcceptances);
     const brand = await this.outbox.brand();
     const existing = await this.prisma.user.findUnique({ where: { email: input.email } });
     if (existing) {
@@ -84,11 +222,15 @@ export class AuthService {
             email: input.email,
             passwordHash,
             termsAcceptedAt: new Date(),
-            termsVersion: TERMS_VERSION,
+            termsVersion:
+              legalRecords.length > 0
+                ? await this.legal.versionLabel(legalRecords, 'ACCEPTED')
+                : TERMS_VERSION,
             customerProfile: { create: { displayName: input.displayName?.trim() || null } },
             roles: { create: { roleId: customerRole.id } },
           },
         });
+        await this.legal.writeRegistrationRecords(tx, user.id, legalRecords, clientTypeFor(client));
         const issued = await this.verification.issue(tx, user.id, 'EMAIL_VERIFICATION');
         await this.outbox.enqueue(tx, {
           userId: user.id,
@@ -209,6 +351,7 @@ export class AuthService {
             ? { failedLoginCount: 0, lockedUntil: new Date(Date.now() + LOCKOUT_MS) }
             : { failedLoginCount: failures },
       });
+      if (failures >= MAX_FAILED_LOGINS) await this.alertLocked(user, client);
       throw invalidCredentials();
     }
     if (user.status !== 'ACTIVE') throw invalidCredentials();
@@ -244,6 +387,12 @@ export class AuthService {
       clientType: clientTypeFor(client),
       userAgent: req.header('user-agent'),
     });
+    // Never let an alert break the sign-in itself.
+    await this.alertNewDevice(user, tokens.sessionId, client).catch((error: unknown) =>
+      this.logger.warn(
+        `New-device alert failed: ${error instanceof Error ? error.message : error}`,
+      ),
+    );
     if (audience === 'STAFF') {
       await this.audit.record({
         action: 'staff.login',
@@ -343,6 +492,7 @@ export class AuthService {
           to: user.email,
           email: passwordChangedEmail(brand),
         });
+        await this.center.send(tx, PASSWORD_CHANGED_NOTICE(id));
       }
       await this.audit.record(
         {
@@ -381,6 +531,7 @@ export class AuthService {
         to: user.email,
         email: passwordChangedEmail(brand),
       });
+      await this.center.send(tx, PASSWORD_CHANGED_NOTICE(user.id));
       await this.audit.record(
         {
           action: 'user.password_changed',

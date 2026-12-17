@@ -7,6 +7,7 @@ import { Icon } from '../../ui/icon';
 import { BrandLogo } from '../brand-logo';
 import { SCircleButton } from '../dashboard-shell/styles';
 import { ThemeModal } from '../theme-modal';
+import { ThemeModeIcon } from '../theme-mode-icon';
 import {
   SCenter,
   SFootnote,
@@ -19,6 +20,7 @@ import {
   SPanelLogo,
   SShowcase,
   STop,
+  SControls,
 } from './styles';
 import type { TAuthLayoutProps } from './types';
 
@@ -35,6 +37,7 @@ export const AuthLayout = ({
   highlights,
   showcase,
   footnote,
+  onCookieSettings,
   children,
 }: TAuthLayoutProps) => {
   const [themeOpen, setThemeOpen] = useState(false);
@@ -67,17 +70,28 @@ export const AuthLayout = ({
       <SFormSide>
         <STop>
           <BrandLogo companyName={companyName} suffix={suffix} size="sm" />
-          <SCircleButton
-            type="button"
-            aria-label={t('theme.label')}
-            aria-haspopup="dialog"
-            onClick={() => setThemeOpen(true)}
-          >
-            <Icon
-              name={mode === 'dark' ? 'moon' : mode === 'light' ? 'sun' : 'monitor'}
-              size={22}
-            />
-          </SCircleButton>
+          <SControls>
+            <SCircleButton
+              type="button"
+              aria-label={`${t('theme.label')}: ${t(`theme.${mode}`)}`}
+              title={t('theme.label')}
+              aria-haspopup="dialog"
+              onClick={() => setThemeOpen(true)}
+            >
+              <ThemeModeIcon size={22} />
+            </SCircleButton>
+            {onCookieSettings && (
+              <SCircleButton
+                type="button"
+                aria-label={t('cookies.settings')}
+                title={t('cookies.settings')}
+                aria-haspopup="dialog"
+                onClick={onCookieSettings}
+              >
+                <Icon name="cookie" size={22} />
+              </SCircleButton>
+            )}
+          </SControls>
         </STop>
         <SCenter id="main">
           <SFormBox key={pathname}>{children}</SFormBox>

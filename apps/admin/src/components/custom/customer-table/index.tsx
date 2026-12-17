@@ -6,7 +6,10 @@ import { Alert, Badge, Button, Icon, Input, Table } from '@fitpack/ui-web';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '@/lib/api';
+import { useCan } from '@/lib/session';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
+import { SMuted } from '../catalog-layout';
+import { CustomerCityModal } from '../city-change';
 import { SPager, SToolbar } from './styles';
 
 const PAGE_SIZE = 25;
@@ -18,6 +21,9 @@ const STATE_LABELS: Record<string, string> = {
 };
 
 export const CustomerTable = () => {
+  const can = useCan();
+  const canWrite = can('customers.write');
+  const [moving, setMoving] = useState<{ id: string; name: string } | null>(null);
   const [page, setPage] = useState(1);
   const [draft, setDraft] = useState('');
   const search = useDebouncedValue(draft.trim());
@@ -63,6 +69,7 @@ export const CustomerTable = () => {
             <th scope="col">Ime</th>
             <th scope="col">Potvrđen</th>
             <th scope="col">Podešavanje</th>
+            <th scope="col">Grad</th>
             <th scope="col">Adrese</th>
             <th scope="col">Registrovan</th>
           </tr>
@@ -70,7 +77,7 @@ export const CustomerTable = () => {
         <tbody>
           {query.data?.items.length === 0 && (
             <tr>
-              <td colSpan={6}>Nema kupaca{search ? ' za ovu pretragu' : ''}.</td>
+              <td colSpan={7}>Nema kupaca{search ? ' za ovu pretragu' : ''}.</td>
             </tr>
           )}
           {query.data?.items.map((c) => (
@@ -92,6 +99,21 @@ export const CustomerTable = () => {
               </td>
               <td>{c.householdMember ? '—' : c.emailVerified ? 'Da' : 'Ne'}</td>
               <td>{STATE_LABELS[c.onboardingState] ?? c.onboardingState}</td>
+              <td>
+                {c.cityName ?? <SMuted>—</SMuted>}
+                {canWrite && (
+                  <>
+                    {' '}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setMoving({ id: c.id, name: c.displayName ?? c.email })}
+                    >
+                      Promeni
+                    </Button>
+                  </>
+                )}
+              </td>
               <td>{c.addressCount}</td>
               <td>
                 {new Date(c.createdAt).toLocaleDateString('sr-Latn-RS', {
@@ -117,6 +139,7 @@ export const CustomerTable = () => {
           Sledeća
         </Button>
       </SPager>
+      <CustomerCityModal customer={moving} onClose={() => setMoving(null)} />
     </>
   );
 };

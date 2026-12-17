@@ -57,3 +57,9 @@ export const SBottom = styled.div`
 export const SStoreNote = styled.p`
   color: ${({ theme }) => theme.colors.text.secondary};
 `;
+
+export const SControls = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.spacing[1]};
+`;

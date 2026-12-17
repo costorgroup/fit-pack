@@ -68,6 +68,7 @@ export class SessionDto {
   @ApiProperty({ enum: ['WEB', 'ADMIN', 'MOBILE', 'OTHER'], enumName: 'ClientType' })
   clientType: string;
   @ApiProperty({ type: String, nullable: true }) userAgent: string | null;
+  @ApiProperty({ example: 'Chrome na Windows-u' }) deviceLabel: string;
   @ApiProperty() createdAt: string;
   @ApiProperty() lastUsedAt: string;
   @ApiProperty() current: boolean;

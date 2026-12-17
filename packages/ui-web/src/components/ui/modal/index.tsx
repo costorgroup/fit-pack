@@ -12,6 +12,7 @@ import {
   SDescription,
   SHeader,
   SHeading,
+  SMedia,
   SPanel,
   STitle,
 } from './styles';
@@ -29,24 +30,28 @@ export const Modal = ({
   onClose,
   title,
   description,
+  media,
   children,
   actions,
   size = 'md',
   role = 'dialog',
   closeLabel = 'Zatvori',
+  dismissible = true,
 }: TModalProps) => {
   const { present, visible } = usePresence(open);
   const panelRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const [overflow, setOverflow] = useState(false);
   const onCloseRef = useRef(onClose);
+  const dismissibleRef = useRef(dismissible);
   const pressedOnBackdrop = useRef(false);
   const titleId = useId();
   const descriptionId = useId();
 
   useEffect(() => {
     onCloseRef.current = onClose;
-  }, [onClose]);
+    dismissibleRef.current = dismissible;
+  }, [onClose, dismissible]);
 
   useEffect(() => {
     if (!present) return;
@@ -67,7 +72,7 @@ export const Modal = ({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.stopPropagation();
-        onCloseRef.current();
+        if (dismissibleRef.current) onCloseRef.current();
         return;
       }
       if (event.key !== 'Tab' || !panelRef.current) return;
@@ -116,7 +121,13 @@ export const Modal = ({
         pressedOnBackdrop.current = event.target === event.currentTarget;
       }}
       onClick={(event) => {
-        if (open && pressedOnBackdrop.current && event.target === event.currentTarget) onClose();
+        if (
+          open &&
+          dismissible &&
+          pressedOnBackdrop.current &&
+          event.target === event.currentTarget
+        )
+          onClose();
         pressedOnBackdrop.current = false;
       }}
     >
@@ -133,12 +144,15 @@ export const Modal = ({
       >
         <SHeader>
           <SHeading>
+            {media && <SMedia>{media}</SMedia>}
             <STitle id={titleId}>{title}</STitle>
             {description && <SDescription id={descriptionId}>{description}</SDescription>}
           </SHeading>
-          <SClose type="button" aria-label={closeLabel} onClick={onClose}>
-            <Icon name="close" />
-          </SClose>
+          {dismissible && (
+            <SClose type="button" aria-label={closeLabel} onClick={onClose}>
+              <Icon name="close" />
+            </SClose>
+          )}
         </SHeader>
         {children && (
           <SBody

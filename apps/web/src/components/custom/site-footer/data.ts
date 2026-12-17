@@ -34,9 +34,9 @@ export const FOOTER_GROUPS: ReadonlyArray<{
   {
     title: 'Pravno',
     links: [
-      { href: routes.terms, label: 'Uslovi prodaje' },
-      { href: routes.privacy, label: 'Privatnost' },
-      { href: routes.cookies, label: 'Kolačići' },
+      { href: routes.terms, label: 'Uslovi korišćenja' },
+      { href: routes.privacy, label: 'Politika privatnosti' },
+      { href: routes.cookies, label: 'Politika kolačića' },
       { href: routes.complaints, label: 'Reklamacije' },
     ],
   },

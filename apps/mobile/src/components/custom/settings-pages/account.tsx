@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { errorMessage } from '@/lib/errors';
 import { SettingsCard, SettingsNote, SettingsRow, SettingsSection } from '../settings-list';
+import { CitySection } from './city';
 
 /** Name and phone (same `PATCH /v1/me` as the web); e-mail with its confirmation state. */
 export const AccountPage = () => {
@@ -74,6 +75,7 @@ const AccountForm = () => {
           onPress={() => save.mutate()}
         />
       </SettingsSection>
+      <CitySection />
     </>
   );
 };

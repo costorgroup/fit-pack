@@ -23,6 +23,7 @@ const toDto = (a: TAddressRow): AddressDto => ({
   deliveryNotes: a.deliveryNotes,
   lat: a.lat.toNumber(),
   lng: a.lng.toNumber(),
+  cityId: a.cityId,
   cityName: a.city.name,
   zoneName: a.deliveryZone?.name ?? null,
   isDefault: a.isDefault,
@@ -53,10 +54,29 @@ export class AddressesService {
   }
 
   /** Coordinates outside every active delivery zone are rejected (spec Phase 1 exit check). */
-  private async coverage(input: AddressInputDto) {
+  private async coverage(input: AddressInputDto, userId: string) {
     const result = await this.serviceability.check(input.lat, input.lng);
     if (!result.serviceable) {
       throw new AppException('ADDRESS_NOT_SERVICEABLE', HttpStatus.UNPROCESSABLE_ENTITY);
+    }
+    // Every address is in the customer's city (ADR 034); an account without one takes it now.
+    const profile = await this.prisma.customerProfile.findUnique({
+      where: { userId },
+      include: { city: true },
+    });
+    if (profile?.cityId && profile.cityId !== result.cityId) {
+      throw new AppException(
+        'ADDRESS_OTHER_CITY',
+        HttpStatus.UNPROCESSABLE_ENTITY,
+        `Adresa nije u gradu ${profile.city!.name}. Izaberite adresu u svom gradu ili zatražite promenu grada (Profil › Grad dostave).`,
+      );
+    }
+    if (!profile?.cityId) {
+      await this.prisma.customerProfile.upsert({
+        where: { userId },
+        create: { userId, cityId: result.cityId! },
+        update: { cityId: result.cityId! },
+      });
     }
     return result;
   }
@@ -79,7 +99,7 @@ export class AddressesService {
   }
 
   async create(userId: string, input: AddressInputDto): Promise<AddressDto> {
-    const coverage = await this.coverage(input);
+    const coverage = await this.coverage(input, userId);
     const row = await this.prisma.$transaction(async (tx) => {
       const count = await tx.customerAddress.count({ where: { userId, deletedAt: null } });
       const isDefault = input.isDefault ?? count === 0;
@@ -110,7 +130,7 @@ export class AddressesService {
       where: { id, userId, deletedAt: null },
     });
     if (!existing) throw notFound();
-    const coverage = await this.coverage(input);
+    const coverage = await this.coverage(input, userId);
     const row = await this.prisma.$transaction(async (tx) => {
       if (input.isDefault) {
         await tx.customerAddress.updateMany({

@@ -161,6 +161,12 @@ export const STop = styled.div`
   }
 `;
 
+export const SControls = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.spacing[2]};
+`;
+
 export const SCenter = styled.main`
   display: flex;
   flex: 1;

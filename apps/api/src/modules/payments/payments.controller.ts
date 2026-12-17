@@ -21,6 +21,7 @@ import {
 } from '@nestjs/swagger';
 import type { Request } from 'express';
 import {
+  AllowWithoutLegalAcceptance,
   CurrentPrincipal,
   HouseholdScoped,
   OwnAccountOnly,
@@ -117,6 +118,7 @@ export class PaymentsController {
   }
 
   @Get('me/orders')
+  @AllowWithoutLegalAcceptance()
   @ApiOperation({ operationId: 'listMyOrders' })
   @ApiOkResponse({ type: [OrderDto] })
   orders(@CurrentPrincipal() p: TAuthPrincipal) {

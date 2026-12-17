@@ -18,7 +18,7 @@ import type { TAppConfig } from '../../config/env.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import { customerLiveEta } from '../delivery/view.js';
 import { EmailOutboxService } from '../email/email-outbox.service.js';
-import { PushService } from '../push/push.service.js';
+import { NotificationCenterService } from '../push/notification-center.service.js';
 
 type TDb = Prisma.TransactionClient;
 
@@ -59,7 +59,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly prisma: PrismaService,
     private readonly outbox: EmailOutboxService,
-    private readonly push: PushService,
+    private readonly center: NotificationCenterService,
     private readonly clock: Clock,
     @Inject(APP_CONFIG) private readonly config: TAppConfig,
   ) {}
@@ -128,7 +128,8 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
             link: `${this.config.webAppUrl}/calendar`,
           }),
         });
-        await this.push.enqueue(tx, {
+        await this.center.send(tx, {
+          category: 'REMINDERS',
           userId: day.userId,
           template: 'meal_choice_reminder',
           title: 'Izaberite obrok',
@@ -166,7 +167,8 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
         link: `${this.config.webAppUrl}/deliveries`,
       }),
     });
-    await this.push.enqueue(tx, {
+    await this.center.send(tx, {
+      category: 'DELIVERY',
       userId: user.id,
       template: 'delivery_failed',
       title: 'Dostava nije uspela',
@@ -216,7 +218,8 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
               link: `${this.config.webAppUrl}/deliveries`,
             }),
           });
-          await this.push.enqueue(tx, {
+          await this.center.send(tx, {
+            category: 'DELIVERY',
             userId: user.id,
             template: 'delivery_on_the_way',
             title: 'Dostava je na putu',

@@ -11,6 +11,7 @@ import { seedCheckout } from './seed-checkout.js';
 import { seedContent } from './seed-content.js';
 import { seedDelivery } from './seed-delivery.js';
 import { seedKitchen } from './seed-kitchen.js';
+import { seedLegal } from './seed-legal.js';
 import { seedPricing } from './seed-pricing.js';
 
 if (process.env.NODE_ENV === 'production') {
@@ -167,8 +168,10 @@ const main = async () => {
   await seedKitchen(prisma);
   await seedDelivery(prisma);
   await seedContent(prisma);
+  // Legal drafts stay unpublished; tests publish their own cookie revisions.
+  await seedLegal(prisma, { publishConsent: process.env.NODE_ENV !== 'test' });
   console.log(
-    'Seed complete: brand, roles/permissions, Kragujevac demo geography, demo users, demo catalog, demo menus/packages/prices, payment methods (development adapter), cutoff rules, storage locations, opening stock, delivery vans, the demo driver and website content drafts.',
+    'Seed complete: brand, roles/permissions, Kragujevac demo geography, demo users, demo catalog, demo menus/packages/prices, payment methods (development adapter), cutoff rules, storage locations, opening stock, delivery vans, the demo driver, website content drafts, unpublished legal drafts and the cookie registry.',
   );
   console.log(`Demo accounts (*@fitpack.test) use the password from SEED_DEV_PASSWORD.`);
 };

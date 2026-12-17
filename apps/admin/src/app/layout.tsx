@@ -5,6 +5,7 @@ import { ThemeHead } from '@fitpack/ui-web/server';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { getBrand } from '@/lib/brand';
+import { ConsentProvider } from '@/providers/consent-provider';
 import { QueryProvider } from '@/providers/query-provider';
 
 export const generateMetadata = async (): Promise<Metadata> => {
@@ -24,7 +25,9 @@ const RootLayout = async ({ children }: { children: ReactNode }) => {
       </head>
       <body>
         <WebProviders>
-          <QueryProvider>{children}</QueryProvider>
+          <QueryProvider>
+            <ConsentProvider>{children}</ConsentProvider>
+          </QueryProvider>
         </WebProviders>
       </body>
     </html>

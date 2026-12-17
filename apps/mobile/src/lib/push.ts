@@ -2,17 +2,17 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
-import { type Href, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 import { api } from './api';
 import { useActivePerson } from './household';
+import { appRoute } from './links';
 
 const ENABLED_KEY = 'fp-push-enabled';
 const TOKEN_KEY = 'fp-push-token';
 const DEV_TOKEN_KEY = 'fp-dev-push-token';
 /** Screens a notification may open (never an arbitrary link from a payload). */
-const ROUTES = new Set(['/', '/calendar', '/deliveries', '/progress', '/household', '/support']);
 
 export type TPushOutcome =
   | { status: 'enabled'; development: boolean }
@@ -151,10 +151,7 @@ export const usePushNavigation = (ready: boolean) => {
       personId?: unknown;
     };
     if ('personId' in data) setPerson(typeof data.personId === 'string' ? data.personId : null);
-    if (typeof data.href !== 'string') return;
-    // Renewal reminders open the renewal of one plan (ADR 030).
-    const renew = /^\/renew\?subscription=([0-9a-f-]{36})$/.exec(data.href);
-    if (renew) router.push({ pathname: '/renew', params: { subscription: renew[1]! } });
-    else if (ROUTES.has(data.href)) router.push(data.href as Href);
+    const route = appRoute(typeof data.href === 'string' ? data.href : null);
+    if (route) router.push(route);
   }, [ready, response, router, setPerson]);
 };

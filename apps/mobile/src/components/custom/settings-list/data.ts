@@ -124,7 +124,8 @@ export const SETTINGS_GROUPS: TSettingsGroup[] = [
         key: 'privacy',
         label: SETTINGS_PAGES.privacy,
         icon: 'shield',
-        keywords: 'brisanje naloga podaci preuzimanje privatnost',
+        keywords:
+          'brisanje naloga podaci preuzimanje privatnost praćenje uslovi korišćenja politika pravni dokumenti',
         target: page('privacy'),
       },
       {

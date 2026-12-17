@@ -9,6 +9,7 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { onboardingRoute, useOnboarding, useOverview } from '@/lib/plan';
 import { formatInstant, formatLocalDate, timeUntil } from '@fitpack/contracts';
+import { AnnouncementBanners } from '@/components/custom/announcement-banners';
 import { NutritionReminder } from '@/components/custom/nutrition-reminder';
 import { QuoteSummary } from '@/components/custom/quote-summary';
 import { personName, useHousehold } from '@/lib/household';
@@ -72,6 +73,7 @@ const HomeScreen = () => {
           ? `Plan za: ${personName(member)}`
           : `Zdravo${me.displayName ? `, ${me.displayName}` : ''}!`}
       </SGreeting>
+      <AnnouncementBanners />
       {!me.emailVerified ? (
         <Alert
           tone="warning"

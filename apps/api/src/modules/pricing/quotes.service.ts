@@ -121,6 +121,14 @@ export class QuotesService {
     if (!address.serviceAreaId || !address.deliveryZoneId) {
       throw new AppException('ADDRESS_NOT_SERVICEABLE', HttpStatus.UNPROCESSABLE_ENTITY);
     }
+    const home = await this.prisma.customerProfile.findUnique({ where: { userId } });
+    if (home?.cityId && home.cityId !== address.cityId) {
+      throw new AppException(
+        'ADDRESS_OTHER_CITY',
+        HttpStatus.UNPROCESSABLE_ENTITY,
+        'Adresa nije u vašem gradu dostave. Izaberite adresu u svom gradu.',
+      );
+    }
     if (!(await kitchenForServiceArea(this.prisma, address.serviceAreaId))) {
       throw new AppException('KITCHEN_UNAVAILABLE', HttpStatus.UNPROCESSABLE_ENTITY);
     }

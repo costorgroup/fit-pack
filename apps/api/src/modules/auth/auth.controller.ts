@@ -7,7 +7,12 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
-import { AuthRateLimit, CurrentPrincipal, Public } from '../../common/auth/auth.decorators.js';
+import {
+  AllowWithoutLegalAcceptance,
+  AuthRateLimit,
+  CurrentPrincipal,
+  Public,
+} from '../../common/auth/auth.decorators.js';
 import { type TAuthPrincipal } from '../../common/auth/principal.js';
 import { getClient, usesCookies } from '../../common/http/client-context.js';
 import { Inject } from '@nestjs/common';
@@ -24,6 +29,7 @@ import {
   LoginDto,
   RefreshDto,
   RegisterDto,
+  NotMeDto,
   TokenPasswordDto,
   VerifyEmailDto,
 } from './dto/auth.dto.js';
@@ -73,8 +79,8 @@ export class AuthController {
     summary: 'Create a customer account (enumeration-safe)',
   })
   @ApiAcceptedResponse({ type: AcceptedDto })
-  async register(@Body() dto: RegisterDto): Promise<AcceptedDto> {
-    await this.auth.register(dto);
+  async register(@Body() dto: RegisterDto, @Req() req: Request): Promise<AcceptedDto> {
+    await this.auth.register(dto, getClient(req));
     return accepted('Ako je adresa ispravna, poslali smo poruku za potvrdu e-pošte.');
   }
 
@@ -159,6 +165,7 @@ export class AuthController {
   }
 
   @Post('logout-all')
+  @AllowWithoutLegalAcceptance()
   @HttpCode(204)
   @ApiOperation({ operationId: 'logoutAll', summary: 'End every session of the current user' })
   @ApiNoContentResponse()
@@ -206,7 +213,21 @@ export class AuthController {
     await this.auth.setPasswordWithToken(dto.token, dto.password, 'STAFF_INVITE', req);
   }
 
+  @Post('not-me')
+  @Public()
+  @AuthRateLimit()
+  @HttpCode(204)
+  @ApiOperation({
+    operationId: 'notMe',
+    summary: '"Nisam bio ja": sign out every device and send a new-password link',
+  })
+  @ApiNoContentResponse()
+  async notMe(@Body() dto: NotMeDto, @Req() req: Request): Promise<void> {
+    await this.auth.notMe(dto.token, req);
+  }
+
   @Post('change-password')
+  @AllowWithoutLegalAcceptance()
   @AuthRateLimit()
   @HttpCode(204)
   @ApiOperation({ operationId: 'changePassword', summary: 'Change password; other sessions end' })

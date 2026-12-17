@@ -47,6 +47,10 @@ test.describe('customer journey', () => {
     await page.getByLabel('Telefon (opciono)').fill('064 123 4567');
     await next();
 
+    // ADR 034: the city first; the address must be in it.
+    await heading('U kom gradu želite dostavu?');
+    await page.getByRole('radio', { name: /^Kragujevac/ }).check();
+    await next();
     await heading('Označite gde dostavljamo');
     // Pan with the keyboard (also proves the map is keyboard-operable); the demo zone covers
     // the city center where the map starts.

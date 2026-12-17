@@ -106,7 +106,9 @@ export const SessionsCard = () => {
         {sessions.data?.map((s) => (
           <SSession key={s.id}>
             <span>
-              <strong>{CLIENT_LABELS[s.clientType] ?? s.clientType}</strong>
+              <strong>{s.deviceLabel}</strong>
+              {' · '}
+              {CLIENT_LABELS[s.clientType] ?? s.clientType}
               {s.current ? ' · ovaj uređaj' : ''} · poslednja aktivnost {formatDate(s.lastUsedAt)}
             </span>
             {!s.current && (

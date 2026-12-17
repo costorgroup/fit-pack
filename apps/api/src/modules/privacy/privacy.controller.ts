@@ -12,7 +12,11 @@ import {
 } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiProduces, ApiQuery, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
-import { CurrentPrincipal, RequirePermissions } from '../../common/auth/auth.decorators.js';
+import {
+  AllowWithoutLegalAcceptance,
+  CurrentPrincipal,
+  RequirePermissions,
+} from '../../common/auth/auth.decorators.js';
 import { type TAuthPrincipal } from '../../common/auth/principal.js';
 import {
   AdminPrivacyRequestDto,
@@ -27,6 +31,7 @@ const uuid = new ParseUUIDPipe({ version: '4' });
 
 @ApiTags('me')
 @Controller('me')
+@AllowWithoutLegalAcceptance()
 export class MyPrivacyController {
   constructor(private readonly privacy: PrivacyService) {}
 

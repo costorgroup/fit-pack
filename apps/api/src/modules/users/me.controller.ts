@@ -9,7 +9,10 @@ import {
   Patch,
 } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { CurrentPrincipal } from '../../common/auth/auth.decorators.js';
+import {
+  AllowWithoutLegalAcceptance,
+  CurrentPrincipal,
+} from '../../common/auth/auth.decorators.js';
 import { type TAuthPrincipal } from '../../common/auth/principal.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -18,6 +21,7 @@ import { UsersService } from './users.service.js';
 
 @ApiTags('me')
 @Controller('me')
+@AllowWithoutLegalAcceptance()
 export class MeController {
   constructor(
     private readonly users: UsersService,

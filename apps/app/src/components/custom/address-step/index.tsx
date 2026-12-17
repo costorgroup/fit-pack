@@ -20,9 +20,23 @@ import { SCoverage, SGrid, SRow } from './styles';
 const NEW = 'NEW';
 const round = (n: number) => Math.round(n * 1e5) / 1e5;
 const NEW_ADDRESS_SCREENS = ['pin', 'street', 'extras'] as const;
-type TScreen = 'list' | (typeof NEW_ADDRESS_SCREENS)[number];
+type TScreen = 'city' | 'list' | (typeof NEW_ADDRESS_SCREENS)[number];
+type TCity = { id: string; name: string; slug: string; centerLat: number; centerLng: number };
 
-/** Saved address, or a new one in three short screens: map pin → street → courier details. */
+/** The city a website visitor picked (`?grad=`), remembered for the first onboarding question. */
+const websiteCity = () => {
+  if (typeof window === 'undefined') return null;
+  try {
+    return new URLSearchParams(window.location.search).get('grad');
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * City first (ADR 034), then a saved address in that city or a new one in three short screens:
+ * map pin → street → courier details. After the first order the city changes only by request.
+ */
 export const AddressStep = (props: TStepProps) => {
   const addresses = useQuery({
     queryKey: ['me', 'addresses'],
@@ -32,27 +46,58 @@ export const AddressStep = (props: TStepProps) => {
     queryKey: ['public', 'cities'],
     queryFn: () => unwrap(api.GET('/v1/public/cities')),
   });
-  if (addresses.isPending || cities.isPending) return <Skeleton height={320} />;
-  const city = cities.data?.[0];
-  if (!city) return <Alert tone="warning">Dostava trenutno nije dostupna ni u jednom gradu.</Alert>;
+  const myCity = useQuery({
+    queryKey: ['me', 'city'],
+    queryFn: () => unwrap(api.GET('/v1/me/city')),
+  });
+  if (addresses.isPending || cities.isPending || myCity.isPending) return <Skeleton height={320} />;
+  const list = (cities.data ?? []) as TCity[];
+  if (list.length === 0) {
+    return <Alert tone="warning">Dostava trenutno nije dostupna ni u jednom gradu.</Alert>;
+  }
   return (
     <AddressFlow
       {...props}
       saved={addresses.data ?? []}
-      center={{ lat: city.centerLat, lng: city.centerLng }}
-      cityName={city.name}
+      cities={list}
+      currentCityId={myCity.data?.city?.id ?? null}
+      canChooseCity={!!myCity.data?.canChooseFreely || !myCity.data?.city}
     />
   );
 };
 
 const AddressFlow = ({
-  saved,
-  center,
-  cityName,
+  saved: allSaved,
+  cities,
+  currentCityId,
+  canChooseCity,
   ...props
-}: TStepProps & { saved: TAddress[]; center: TLatLng; cityName: string }) => {
+}: TStepProps & {
+  saved: TAddress[];
+  cities: TCity[];
+  currentCityId: string | null;
+  canChooseCity: boolean;
+}) => {
   const { onboarding, onDone } = props;
   const queryClient = useQueryClient();
+  const [cityId, setCityId] = useState<string>(
+    currentCityId ??
+      cities.find((c) => c.slug === websiteCity())?.id ??
+      (cities.length === 1 ? cities[0]!.id : ''),
+  );
+  const city = cities.find((c) => c.id === cityId) ?? cities[0]!;
+  const center = { lat: city.centerLat, lng: city.centerLng };
+  const cityName = city.name;
+  // Only addresses in the chosen city can be used (ADR 034).
+  const saved = allSaved.filter((a) => a.cityId === city.id);
+  const chooseCity = useMutation({
+    mutationFn: () => unwrap(api.PUT('/v1/me/city', { body: { cityId } })),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['me', 'city'] });
+      await queryClient.invalidateQueries({ queryKey: ['me', 'addresses'] });
+      screens.next();
+    },
+  });
   const [choice, setChoice] = useState<string>(
     saved.some((a) => a.id === onboarding.addressId)
       ? onboarding.addressId!
@@ -60,12 +105,13 @@ const AddressFlow = ({
         ? ''
         : NEW,
   );
-  const keys: readonly TScreen[] =
+  const addressKeys: readonly TScreen[] =
     saved.length === 0
       ? NEW_ADDRESS_SCREENS
       : choice === NEW
         ? ['list', ...NEW_ADDRESS_SCREENS]
         : ['list'];
+  const keys: readonly TScreen[] = canChooseCity ? ['city', ...addressKeys] : addressKeys;
   const screens = useScreens(keys, props);
 
   const [location, setLocation] = useState<TLatLng | null>(null);
@@ -137,14 +183,53 @@ const AddressFlow = ({
     }
   });
 
-  const ok = location && coverage.data ? coverage.data.serviceable : null;
+  // In the zone and in the chosen city.
+  const ok =
+    location && coverage.data
+      ? coverage.data.serviceable && coverage.data.cityId === city.id
+      : null;
+
+  if (screens.key === 'city') {
+    return (
+      <WizardStep
+        screenKey="city"
+        title="U kom gradu želite dostavu?"
+        hint="Adresu birate u ovom gradu. Kasnije grad menjate zahtevom u profilu."
+        illustration="location"
+        error={chooseCity.isError ? apiErrorText(chooseCity.error) : null}
+        submitting={chooseCity.isPending}
+        submitDisabled={!cityId}
+        onBack={screens.back}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (cityId === currentCityId) screens.next();
+          else chooseCity.mutate();
+        }}
+      >
+        <OptionCards
+          legend="Grad"
+          value={cityId}
+          onChange={(id) => {
+            setCityId(id);
+            setChoice('');
+            setLocation(null);
+          }}
+          options={cities.map((c) => ({
+            value: c.id,
+            label: c.name,
+            illustration: 'location' as const,
+          }))}
+        />
+      </WizardStep>
+    );
+  }
 
   if (screens.key === 'list') {
     return (
       <WizardStep
         screenKey="list"
         title="Gde da dostavljamo?"
-        hint="Izaberite sačuvanu adresu ili dodajte novu."
+        hint={`Grad: ${cityName}. Izaberite sačuvanu adresu ili dodajte novu.`}
         illustration="home"
         error={choose.isError ? apiErrorText(choose.error) : null}
         submitting={choose.isPending}
@@ -209,7 +294,9 @@ const AddressFlow = ({
               ? 'Proveravam zonu dostave…'
               : ok
                 ? `Dostavljamo na ovu lokaciju (${coverage.data?.zoneName}).`
-                : 'Ova lokacija je van zone dostave.'}
+                : coverage.data?.serviceable
+                  ? `Ova lokacija nije u gradu ${cityName}.`
+                  : 'Ova lokacija je van zone dostave.'}
         </SCoverage>
       </WizardStep>
     );

@@ -3,7 +3,13 @@
 // assumptions, a margin-checked published price book, a promotion and a published menu.
 // Values are fictional — NOT food-safety validations, accountant-approved VAT or real prices.
 import { type Prisma, type PrismaClient } from '../src/generated/prisma/client.js';
-import { addDays, isoWeekday, localDateOf, toDbDate } from '../src/common/time/local-date.js';
+import {
+  addDays,
+  fromDbDate,
+  isoWeekday,
+  localDateOf,
+  toDbDate,
+} from '../src/common/time/local-date.js';
 import { dec } from '../src/modules/catalog/calc/decimal.js';
 import { mealDays } from '../src/modules/pricing/calc/duration.js';
 import { MarginService } from '../src/modules/pricing/margin.service.js';
@@ -453,14 +459,18 @@ const seedMenu = async (
 ) => {
   const today = localDateOf(new Date());
   const monday = addDays(today, 1 - isoWeekday(today));
-  const existing = await prisma.menuCycle.findFirst({
-    where: {
-      kitchenId,
-      status: 'PUBLISHED',
-      OR: [{ endDate: null }, { endDate: { gte: toDbDate(today) } }],
-    },
+  // A demo kitchen always has an open-ended rotation. A menu converted from the earlier
+  // date-based cycles (ADR 025) ends on a date: the successor starts the day after it.
+  const open = await prisma.menuCycle.findFirst({
+    where: { kitchenId, status: 'PUBLISHED', endDate: null },
   });
-  if (existing) return;
+  if (open) return;
+  const lastEnding = await prisma.menuCycle.findFirst({
+    where: { kitchenId, status: 'PUBLISHED' },
+    orderBy: { endDate: 'desc' },
+  });
+  const after = lastEnding?.endDate ? addDays(fromDbDate(lastEnding.endDate), 1) : null;
+  const start = after && after > monday ? after : monday;
   const programs = new Map((await prisma.dietProgram.findMany()).map((p) => [p.code, p.id]));
   const length = 14;
   const cycle = await prisma.menuCycle.create({
@@ -508,6 +518,6 @@ const seedMenu = async (
   }
   await prisma.menuCycle.update({
     where: { id: cycle.id },
-    data: { status: 'PUBLISHED', publishedAt: new Date(), startDate: toDbDate(monday) },
+    data: { status: 'PUBLISHED', publishedAt: new Date(), startDate: toDbDate(start) },
   });
 };

@@ -8,7 +8,7 @@ import type { TAppConfig } from '../../config/env.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { EmailOutboxService } from '../email/email-outbox.service.js';
-import { PushService } from '../push/push.service.js';
+import { NotificationCenterService } from '../push/notification-center.service.js';
 import { cleanSubject, replySubject, stripQuoted, threadNumberFrom } from './calc/email-text.js';
 import type {
   InboundEmailDto,
@@ -53,7 +53,7 @@ export class SupportService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly outbox: EmailOutboxService,
-    private readonly push: PushService,
+    private readonly center: NotificationCenterService,
     private readonly audit: AuditService,
     @Inject(APP_CONFIG) private readonly config: TAppConfig,
   ) {}
@@ -291,7 +291,8 @@ export class SupportService {
         },
       });
       if (t.customerUserId) {
-        await this.push.enqueue(tx, {
+        await this.center.send(tx, {
+          category: 'SUPPORT',
           userId: t.customerUserId,
           template: 'support_reply',
           title: 'Odgovor podrške',

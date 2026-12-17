@@ -8,9 +8,12 @@ import { useThemeMode } from '../../../providers/theme-mode';
 import { Icon } from '../../ui/icon';
 import { BrandLogo } from '../brand-logo';
 import { ThemeModal } from '../theme-modal';
+import { ThemeModeIcon } from '../theme-mode-icon';
 import { findActive } from './data';
 import {
   SBanner,
+  SBellBadge,
+  SBellWrap,
   SCircleButton,
   SContent,
   SDrawer,
@@ -34,11 +37,6 @@ import {
 import type { TDashboardCategory, TDashboardShellProps } from './types';
 import { UserMenu } from './user-menu';
 
-const THEME_ICON: Record<TThemeMode, 'sun' | 'moon' | 'monitor'> = {
-  light: 'sun',
-  dark: 'moon',
-  system: 'monitor',
-};
 const THEME_LABEL: Record<TThemeMode, TMessageKey> = {
   light: 'theme.light',
   dark: 'theme.dark',
@@ -59,12 +57,14 @@ export const DashboardShell = ({
   homeHref,
   user,
   userLinks,
+  userActions,
   onLogout,
   mobileNav = 'drawer',
   navLabel = 'Glavna navigacija',
   contentMaxWidth = 1280,
   subnavMinItems = 1,
   banner,
+  notifications,
   children,
 }: TDashboardShellProps) => {
   const { mode } = useThemeMode();
@@ -90,9 +90,31 @@ export const DashboardShell = ({
       onMouseEnter={showTooltip(t('theme.label'))}
       onMouseLeave={hideTooltip}
     >
-      <Icon name={THEME_ICON[mode]} size={22} />
+      <ThemeModeIcon size={22} />
     </SCircleButton>
   );
+
+  const bell = notifications ? (
+    <SBellWrap onMouseEnter={showTooltip('Obaveštenja')} onMouseLeave={hideTooltip}>
+      <Link
+        href={notifications.href}
+        aria-label={
+          notifications.unread > 0
+            ? `Obaveštenja, nepročitanih: ${notifications.unread}`
+            : 'Obaveštenja'
+        }
+      >
+        <SCircleButton as="span">
+          <Icon name="bell" size={22} />
+        </SCircleButton>
+      </Link>
+      {notifications.unread > 0 && (
+        <SBellBadge aria-hidden="true">
+          {notifications.unread > 9 ? '9+' : notifications.unread}
+        </SBellBadge>
+      )}
+    </SBellWrap>
+  ) : null;
 
   const subLinks = (category: TDashboardCategory, onNavigate?: () => void) =>
     category.items.map((item) => (
@@ -140,11 +162,13 @@ export const DashboardShell = ({
             </SRailList>
           </nav>
           <SRailBottom>
+            {bell}
             {themeButton}
             {user && (
               <UserMenu
                 user={user}
                 links={userLinks}
+                actions={userActions}
                 linkComponent={Link}
                 onLogout={onLogout}
                 placement="right"
@@ -183,11 +207,13 @@ export const DashboardShell = ({
             <Link href={homeHref}>
               <BrandLogo companyName={companyName} suffix={suffix} size="sm" />
             </Link>
+            {bell}
             {themeButton}
             {user && (
               <UserMenu
                 user={user}
                 links={userLinks}
+                actions={userActions}
                 linkComponent={Link}
                 onLogout={onLogout}
                 placement="below"

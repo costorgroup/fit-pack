@@ -9,7 +9,6 @@ import { useAuth } from '@/lib/auth';
 import { errorMessage } from '@/lib/errors';
 
 const SESSIONS = ['me', 'sessions'] as const;
-const CLIENT: Record<string, string> = { MOBILE: 'Telefon', WEB: 'Veb', ADMIN: 'Administracija' };
 const when = (iso: string) =>
   new Date(iso).toLocaleString('sr-Latn-RS', {
     timeZone: 'Europe/Belgrade',
@@ -85,7 +84,7 @@ export const SecurityPage = () => {
             <SettingsRow
               key={s.id}
               icon={s.clientType === 'MOBILE' ? 'phone' : 'monitor'}
-              label={`${CLIENT[s.clientType] ?? s.clientType}${s.current ? ' · ovaj uređaj' : ''}`}
+              label={`${s.deviceLabel}${s.current ? ' · ovaj uređaj' : ''}`}
               detail={`Poslednja upotreba ${when(s.lastUsedAt)}`}
               trailing={
                 s.current ? null : (

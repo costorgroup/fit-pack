@@ -81,6 +81,10 @@ export const SHeading = styled.div`
   padding-top: ${({ theme }) => theme.spacing[1]};
 `;
 
+export const SMedia = styled.div`
+  margin-bottom: ${({ theme }) => theme.spacing[3]};
+`;
+
 export const STitle = styled.h2`
   font-size: ${({ theme }) => theme.typography.sizes.xl};
 `;

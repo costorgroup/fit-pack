@@ -143,6 +143,19 @@ model User {
   assignedSupport SupportThread[]  @relation("SupportThreadAssignee")
   supportMessages SupportMessage[] @relation("SupportMessageAuthor")
 
+  notifications Notification[] @relation("NotificationRecipient")
+
+  cityChangeRequests  CityChangeRequest[] @relation("CityChangeCustomer")
+  cityChangeDecisions CityChangeRequest[] @relation("CityChangeDecider")
+
+  announcements Announcement[] @relation("AnnouncementAuthor")
+
+  legalAcceptances       UserLegalAcceptance[]   @relation("LegalAcceptanceUser")
+  legalVersionsCreated   LegalDocumentVersion[]  @relation("LegalVersionCreatedBy")
+  legalVersionsUpdated   LegalDocumentVersion[]  @relation("LegalVersionUpdatedBy")
+  legalVersionsPublished LegalDocumentVersion[]  @relation("LegalVersionPublishedBy")
+  cookieRevisions        CookieConsentRevision[] @relation("CookieRevisionPublisher")
+
   @@index([managedById])
   @@map("user")
 }
@@ -153,6 +166,8 @@ model UserSession {
   audience      SessionAudience
   clientType    ClientType
   userAgent     String?         @db.VarChar(512)
+  /// "Chrome na Windows-u", "Mobilna aplikacija": shown in device lists, compared for new-device alerts.
+  deviceLabel   String?         @db.VarChar(80)
   createdAt     DateTime        @default(now()) @db.Timestamptz(3)
   lastUsedAt    DateTime        @default(now()) @db.Timestamptz(3)
   expiresAt     DateTime        @db.Timestamptz(3)
@@ -285,6 +300,8 @@ enum OnboardingState {
 model CustomerProfile {
   userId                   String               @id @db.Uuid
   displayName              String?              @db.VarChar(120)
+  /// City the customer orders in (ADR 034): chosen first; changed by staff or on request.
+  cityId                   String?              @db.Uuid
   marketingConsentAt       DateTime?            @db.Timestamptz(3)
   onboardingState          OnboardingState      @default(NOT_STARTED)
   /// When the customer confirmed the allergen/cross-contact policy text (version below).
@@ -295,7 +312,8 @@ model CustomerProfile {
   createdAt                DateTime             @default(now()) @db.Timestamptz(3)
   updatedAt                DateTime             @updatedAt @db.Timestamptz(3)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  city City? @relation("CustomerCity", fields: [cityId], references: [id], onDelete: Restrict)
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("customer_profile")
 }
@@ -359,6 +377,12 @@ model City {
   priceBooks   PriceBook[]
   vehicles     Vehicle[]
   drivers      DriverProfile[]
+
+  customers       CustomerProfile[]   @relation("CustomerCity")
+  cityChangesFrom CityChangeRequest[] @relation("CityChangeFrom")
+  cityChangesTo   CityChangeRequest[] @relation("CityChangeTo")
+
+  announcements Announcement[] @relation("AnnouncementCity")
 
   @@map("city")
 }
@@ -3347,4 +3371,380 @@ model SupportMessage {
 
   @@index([threadId, createdAt])
   @@map("support_message")
+}
+
+// ── Notification center (ADR 033) ─────────────────────────────────────────────
+
+enum NotificationCategory {
+  /// Sign-ins, password, lockout: always on.
+  SECURITY
+  ACCOUNT
+  ORDERS
+  DELIVERY
+  REMINDERS
+  SUPPORT
+  ANNOUNCEMENT
+}
+
+/// One message in a person's notification center (web and phone). Also sent by e-mail or push
+/// where that applies; the center keeps it even when those are switched off.
+model Notification {
+  id             String               @id @default(uuid()) @db.Uuid
+  /// Who reads it: the account owner (a household member's notices go to the owner).
+  userId         String               @db.Uuid
+  /// The household member it is about, when not the owner.
+  personId       String?              @db.Uuid
+  category       NotificationCategory
+  template       String               @db.VarChar(64)
+  title          String               @db.VarChar(160)
+  body           String               @db.VarChar(1000)
+  /// App path that opens the subject (e.g. /renew?subscription=…).
+  href           String?              @db.VarChar(300)
+  /// The announcement this notice delivers (one per person, ADR 035).
+  announcementId String?              @db.Uuid
+  readAt         DateTime?            @db.Timestamptz(3)
+  createdAt      DateTime             @default(now()) @db.Timestamptz(3)
+
+  announcement Announcement? @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  user         User          @relation("NotificationRecipient", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, userId])
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
+  @@map("notification")
+}
+
+// ── City of a customer (ADR 034) ──────────────────────────────────────────────
+
+enum CityChangeTiming {
+  /// As soon as possible: remaining open days of the current plan are cancelled.
+  ASAP
+  /// When the current plan has no days with meals left.
+  AFTER_PLAN
+}
+
+enum CityChangeStatus {
+  /// Sent by the customer, waiting for staff.
+  PENDING
+  /// Approved; applies on `applyOn` (after the last day with meals).
+  SCHEDULED
+  APPLIED
+  REJECTED
+  /// Withdrawn by the customer before a decision.
+  CANCELLED
+}
+
+/**
+ * A move of a customer to another city: their own request, or a change made by staff.
+ */
+model CityChangeRequest {
+  id             String           @id @default(uuid()) @db.Uuid
+  userId         String           @db.Uuid
+  fromCityId     String?          @db.Uuid
+  toCityId       String           @db.Uuid
+  timing         CityChangeTiming
+  status         CityChangeStatus @default(PENDING)
+  /// Made by staff directly (no customer request).
+  byStaff        Boolean          @default(false)
+  note           String?          @db.VarChar(500)
+  decisionReason String?          @db.VarChar(500)
+  decidedById    String?          @db.Uuid
+  decidedAt      DateTime?        @db.Timestamptz(3)
+  /// First day in the new city when it waits for the current plan to end.
+  applyOn        DateTime?        @db.Date
+  appliedAt      DateTime?        @db.Timestamptz(3)
+  /// Open days of the plan cancelled by an ASAP change (for the refund or credit).
+  cancelledDays  Int              @default(0)
+  createdAt      DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @db.Timestamptz(3)
+
+  user      User  @relation("CityChangeCustomer", fields: [userId], references: [id], onDelete: Cascade)
+  fromCity  City? @relation("CityChangeFrom", fields: [fromCityId], references: [id], onDelete: Restrict)
+  toCity    City  @relation("CityChangeTo", fields: [toCityId], references: [id], onDelete: Restrict)
+  decidedBy User? @relation("CityChangeDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@index([userId, status])
+  @@index([status, applyOn])
+  @@map("city_change_request")
+}
+
+// ── Announcements (ADR 035) ───────────────────────────────────────────────────
+
+enum AnnouncementKind {
+  MAINTENANCE
+  PRICE_CHANGE
+  INFO
+}
+
+enum AnnouncementAudience {
+  ALL_CUSTOMERS
+  CITY_CUSTOMERS
+  ACTIVE_PLAN_CUSTOMERS
+  STAFF
+}
+
+enum AnnouncementStatus {
+  DRAFT
+  /// Published: sends at `sendAt`; the banner shows between `bannerFrom` and `bannerUntil`.
+  SCHEDULED
+  SENT
+  CANCELLED
+}
+
+/// A message to many people at once: maintenance, price changes, news (no promotions).
+model Announcement {
+  id             String               @id @default(uuid()) @db.Uuid
+  kind           AnnouncementKind
+  title          String               @db.VarChar(120)
+  body           String               @db.VarChar(1000)
+  audience       AnnouncementAudience
+  cityId         String?              @db.Uuid
+  /// Banner at the top of the app (and admin for staff) between these instants.
+  banner         Boolean              @default(false)
+  bannerFrom     DateTime?            @db.Timestamptz(3)
+  bannerUntil    DateTime?            @db.Timestamptz(3)
+  /// Always in the notification center; also by e-mail and/or push when chosen.
+  email          Boolean              @default(false)
+  push           Boolean              @default(false)
+  status         AnnouncementStatus   @default(DRAFT)
+  sendAt         DateTime?            @db.Timestamptz(3)
+  sentAt         DateTime?            @db.Timestamptz(3)
+  recipientCount Int                  @default(0)
+  createdById    String               @db.Uuid
+  createdAt      DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime             @updatedAt @db.Timestamptz(3)
+
+  city          City?          @relation("AnnouncementCity", fields: [cityId], references: [id], onDelete: Restrict)
+  createdBy     User           @relation("AnnouncementAuthor", fields: [createdById], references: [id], onDelete: Restrict)
+  notifications Notification[]
+
+  @@index([status, sendAt])
+  @@index([banner, bannerFrom, bannerUntil])
+  @@map("announcement")
+}
+
+// ── Legal documents and cookie consent (ADR 037) ──────────────────────────────
+
+enum LegalDocumentType {
+  TERMS_AND_CONDITIONS
+  PRIVACY_POLICY
+  COOKIE_POLICY
+}
+
+enum LegalDocumentStatus {
+  DRAFT
+  /// The one version in force for its type + jurisdiction + locale.
+  ACTIVE
+  /// Was in force; kept unchanged as evidence.
+  SUPERSEDED
+  /// Unpublished draft that was thrown away (kept for the audit trail).
+  DISCARDED
+}
+
+/// What a person did with a document: contractual acceptance (terms) or acknowledgment of a
+/// notice (privacy policy). Acknowledgment is never a GDPR consent.
+enum LegalAcceptanceAction {
+  ACCEPTED
+  ACKNOWLEDGED
+}
+
+/// One version of a legal text. Published versions are immutable (database trigger); a
+/// correction is a new version. Only one ACTIVE version per type + jurisdiction + locale
+/// (partial unique index in the migration).
+model LegalDocumentVersion {
+  id              String              @id @default(uuid()) @db.Uuid
+  type            LegalDocumentType
+  /// Legal scope, e.g. "RS". Decided by the server, never by the client's locale.
+  jurisdiction    String              @default("RS") @db.VarChar(8)
+  locale          String              @default("sr-Latn-RS") @db.VarChar(16)
+  /// Human label shown to people, e.g. "2027-01" or "1.2". Unique per type and scope.
+  versionLabel    String              @db.VarChar(32)
+  title           String              @db.VarChar(160)
+  /// Limited Markdown (headings, paragraphs, lists, bold, italics, safe links). Never HTML.
+  content         String
+  /// SHA-256 of title + content at publication: evidence of the exact text shown.
+  contentHash     String?             @db.Char(64)
+  /// What changed, shown in the review dialog.
+  changeSummary   String?             @db.VarChar(1000)
+  /// Every customer must accept/acknowledge this exact version before using the app again.
+  /// When false (a non-material correction) an earlier acceptance of the same type suffices.
+  requiresReview  Boolean             @default(true)
+  status          LegalDocumentStatus @default(DRAFT)
+  /// Immediate activation only: equals publishedAt.
+  effectiveAt     DateTime?           @db.Timestamptz(3)
+  publishedAt     DateTime?           @db.Timestamptz(3)
+  supersededAt    DateTime?           @db.Timestamptz(3)
+  legalReviewer   String?             @db.VarChar(160)
+  legalReviewedAt DateTime?           @db.Timestamptz(3)
+  /// Where a draft's text came from (duplicated version, or a migrated CMS page).
+  copiedFromId    String?             @db.Uuid
+  provenance      String?             @db.VarChar(200)
+  createdById     String?             @db.Uuid
+  updatedById     String?             @db.Uuid
+  publishedById   String?             @db.Uuid
+  createdAt       DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime            @updatedAt @db.Timestamptz(3)
+
+  copiedFrom  LegalDocumentVersion?  @relation("LegalVersionCopy", fields: [copiedFromId], references: [id], onDelete: Restrict)
+  copies      LegalDocumentVersion[] @relation("LegalVersionCopy")
+  createdBy   User?                  @relation("LegalVersionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy   User?                  @relation("LegalVersionUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
+  publishedBy User?                  @relation("LegalVersionPublishedBy", fields: [publishedById], references: [id], onDelete: Restrict)
+  acceptances UserLegalAcceptance[]
+
+  @@unique([type, jurisdiction, locale, versionLabel])
+  @@index([type, status])
+  @@map("legal_document_version")
+}
+
+/// Append-only evidence (database trigger): who accepted/acknowledged which exact version.
+model UserLegalAcceptance {
+  id                String                @id @default(uuid()) @db.Uuid
+  userId            String                @db.Uuid
+  documentVersionId String                @db.Uuid
+  action            LegalAcceptanceAction
+  /// Server time.
+  recordedAt        DateTime              @default(now()) @db.Timestamptz(3)
+  /// Where it happened: REGISTRATION or REVIEW (a later update), and the client.
+  context           String                @db.VarChar(20)
+  clientType        ClientType
+  /// Text shown: locale and content hash of the version at that moment.
+  locale            String                @db.VarChar(16)
+  contentHash       String                @db.Char(64)
+
+  user            User                 @relation("LegalAcceptanceUser", fields: [userId], references: [id], onDelete: Restrict)
+  documentVersion LegalDocumentVersion @relation(fields: [documentVersionId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, documentVersionId, action])
+  @@index([documentVersionId, action])
+  @@map("user_legal_acceptance")
+}
+
+enum CookieCategoryStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+/// Consent purpose. `key` is the stable machine id used by code (`necessary`, `analytics`…);
+/// it never changes once created. `necessary` is required and cannot be archived.
+model CookieCategory {
+  id          String               @id @default(uuid()) @db.Uuid
+  key         String               @unique @db.VarChar(40)
+  label       String               @db.VarChar(80)
+  description String               @db.VarChar(1000)
+  required    Boolean              @default(false)
+  sortOrder   Int                  @default(100)
+  status      CookieCategoryStatus @default(ACTIVE)
+  createdAt   DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime             @updatedAt @db.Timestamptz(3)
+  updatedById String?              @db.Uuid
+
+  definitions CookieDefinition[]
+
+  @@map("cookie_category")
+}
+
+enum CookieTechnology {
+  HTTP_COOKIE
+  LOCAL_STORAGE
+  SESSION_STORAGE
+  INDEXED_DB
+  DEVICE_STORAGE
+  SDK
+  PIXEL
+}
+
+enum CookieParty {
+  FIRST_PARTY
+  THIRD_PARTY
+}
+
+enum CookieDurationUnit {
+  SESSION
+  MINUTES
+  HOURS
+  DAYS
+  MONTHS
+  YEARS
+  PERSISTENT
+}
+
+/// A cookie / storage entry / SDK documented in the registry. Documentation only: nothing in
+/// here executes. `integrationKey` may name a code-defined adapter (unknown keys do nothing).
+model CookieDefinition {
+  id               String             @id @default(uuid()) @db.Uuid
+  categoryId       String             @db.Uuid
+  /// Cookie/storage name or pattern, e.g. `fp_at` or `_ga_*`.
+  name             String             @db.VarChar(120)
+  label            String             @db.VarChar(120)
+  provider         String             @db.VarChar(120)
+  party            CookieParty
+  technology       CookieTechnology
+  purpose          String             @db.VarChar(1000)
+  integrationKey   String?            @db.VarChar(60)
+  privacyPolicyUrl String?            @db.VarChar(500)
+  domain           String?            @db.VarChar(200)
+  path             String?            @db.VarChar(200)
+  durationUnit     CookieDurationUnit
+  durationValue    Int?
+  /// WEBSITE, APP, ADMIN, API, MOBILE.
+  applications     String[]           @db.VarChar(16)
+  archivedAt       DateTime?          @db.Timestamptz(3)
+  createdById      String?            @db.Uuid
+  updatedById      String?            @db.Uuid
+  createdAt        DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime           @updatedAt @db.Timestamptz(3)
+
+  category CookieCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@index([categoryId])
+  @@map("cookie_definition")
+}
+
+/// Immutable published snapshot of categories + definitions (database trigger). The newest row
+/// is what browsers get. `categoryVersions` holds each category's consent version: it rises only
+/// on a material change, which asks people again for that category.
+model CookieConsentRevision {
+  id               String   @id @default(uuid()) @db.Uuid
+  number           Int      @unique
+  snapshot         Json
+  categoryVersions Json
+  /// Keys of categories whose consent was invalidated by this revision.
+  materialKeys     String[] @db.VarChar(40)
+  changeSummary    String   @db.VarChar(1000)
+  publishedById    String   @db.Uuid
+  publishedAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  publishedBy User                   @relation("CookieRevisionPublisher", fields: [publishedById], references: [id], onDelete: Restrict)
+  receipts    CookieConsentReceipt[]
+
+  @@map("cookie_consent_revision")
+}
+
+enum CookieConsentDecision {
+  ACCEPT_ALL
+  NECESSARY_ONLY
+  CUSTOM
+  WITHDRAW
+}
+
+/// Append-only proof of a browser's/device's choice (database trigger). `consentId` is a random
+/// id kept in that browser's consent cookie; no user, IP address or user agent is stored.
+model CookieConsentReceipt {
+  id          String                @id @default(uuid()) @db.Uuid
+  consentId   String                @db.Uuid
+  revisionId  String                @db.Uuid
+  application String                @db.VarChar(16)
+  decision    CookieConsentDecision
+  /// { "analytics": { "granted": false, "version": 1 }, … }
+  choices     Json
+  recordedAt  DateTime              @default(now()) @db.Timestamptz(3)
+  expiresAt   DateTime              @db.Timestamptz(3)
+
+  revision CookieConsentRevision @relation(fields: [revisionId], references: [id], onDelete: Restrict)
+
+  @@index([consentId, recordedAt])
+  @@index([revisionId, decision])
+  @@index([recordedAt])
+  @@map("cookie_consent_receipt")
 }

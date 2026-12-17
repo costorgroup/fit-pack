@@ -1,6 +1,10 @@
 import { Body, Controller, Get, Header, HttpStatus, Post, Put, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { CurrentPrincipal, Public } from '../../common/auth/auth.decorators.js';
+import {
+  AllowWithoutLegalAcceptance,
+  CurrentPrincipal,
+  Public,
+} from '../../common/auth/auth.decorators.js';
 import { type TAuthPrincipal } from '../../common/auth/principal.js';
 import { AppException } from '../../common/exceptions/app.exception.js';
 import { PrismaService } from '../../database/prisma.service.js';
@@ -21,6 +25,7 @@ const customer = (p: TAuthPrincipal) => {
 /** Phones of the signed-in customer that receive notifications (ADR 021). */
 @ApiTags('notifications')
 @Controller('me/push-devices')
+@AllowWithoutLegalAcceptance()
 export class PushController {
   constructor(private readonly push: PushService) {}
 

@@ -19,5 +19,7 @@ export type TAuthLayoutProps = {
   showcase?: ReactNode;
   /** Small print under the form. */
   footnote?: ReactNode;
+  /** Shows a cookie settings button next to the theme button (pages without a footer). */
+  onCookieSettings?: () => void;
   children: ReactNode;
 };

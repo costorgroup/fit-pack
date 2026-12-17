@@ -1,3 +1,4 @@
+import { LEGAL_TYPE_LABELS } from '../legal/legal-rules.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { APP_CONFIG } from '../../config/config.module.js';
 import type { TAppConfig } from '../../config/env.js';
@@ -85,8 +86,41 @@ export class ReadinessService {
       owner: 'Tehnika',
     });
 
+    // Terms, privacy and cookie policies are versioned legal documents (ADR 037).
+    const activeDocs = await db.legalDocumentVersion.findMany({
+      where: { status: 'ACTIVE', jurisdiction: this.config.legal.jurisdiction },
+    });
+    for (const [type, title] of Object.entries(LEGAL_TYPE_LABELS)) {
+      const doc = activeDocs.find((d) => d.type === type);
+      add({
+        key: `legal-${type}`,
+        area: 'Pravno',
+        title,
+        status: doc?.legalReviewedAt ? 'PASS' : 'BLOCKER',
+        detail: !doc
+          ? 'Nijedna verzija nije na snazi (Admin › Pravno i privatnost › Pravni dokumenti). Otvaranje naloga u produkciji je zaključano.'
+          : doc.legalReviewedAt
+            ? `Verzija ${doc.versionLabel} · pregledao: ${doc.legalReviewer}`
+            : `Verzija ${doc.versionLabel} je na snazi bez upisanog pravnog pregleda.`,
+        owner: 'Advokat',
+      });
+    }
+    const consentRevision = await db.cookieConsentRevision.findFirst({
+      orderBy: { number: 'desc' },
+    });
+    add({
+      key: 'cookie-consent',
+      area: 'Pravno',
+      title: 'Registar kolačića i podešavanja saglasnosti',
+      status: consentRevision ? 'MANUAL' : 'BLOCKER',
+      detail: consentRevision
+        ? `Objavljena revizija ${consentRevision.number}. Proverite sa advokatom razvrstavanje svakog unosa pre pokretanja.`
+        : 'Nijedna revizija nije objavljena: sajt prikazuje samo neophodne tehnologije bez popisa.',
+      owner: 'Advokat',
+    });
+
     const legal = await db.cmsPage.findMany({ where: { kind: 'LEGAL' } });
-    for (const slug of ['terms', 'privacy', 'cookies', 'allergen-policy', 'complaints']) {
+    for (const slug of ['allergen-policy', 'complaints']) {
       const p = legal.find((x) => x.slug === slug);
       add({
         key: `legal-${slug}`,

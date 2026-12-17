@@ -6,6 +6,7 @@ import { EmailOutboxService } from '../email/email-outbox.service.js';
 import { APP_CONFIG } from '../../config/config.module.js';
 import { type TAppConfig } from '../../config/env.js';
 import { ScheduleService, type TSubscriptionSlot } from './schedule.service.js';
+import { NotificationCenterService } from '../push/notification-center.service.js';
 
 type TDb = Prisma.TransactionClient;
 
@@ -19,6 +20,7 @@ export class ActivationService {
   constructor(
     private readonly schedule: ScheduleService,
     private readonly outbox: EmailOutboxService,
+    private readonly center: NotificationCenterService,
     @Inject(APP_CONFIG) private readonly config: TAppConfig,
   ) {}
 
@@ -117,6 +119,14 @@ export class ActivationService {
         cashOnDelivery: order.paymentMethod === 'COD',
         link: `${this.config.webAppUrl}/calendar`,
       }),
+    });
+    await this.center.send(tx, {
+      userId: order.userId,
+      category: 'ORDERS',
+      template: 'order_confirmed',
+      title: `Porudžbina ${order.number} je potvrđena`,
+      body: `${pkg.name} · prvi dan sa obrocima ${dates[0]!.split('-').reverse().join('.')}.`,
+      href: '/calendar',
     });
     return subscription.id;
   }

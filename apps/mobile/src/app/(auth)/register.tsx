@@ -1,22 +1,28 @@
-import { unwrap } from '@fitpack/api-client';
+import { ApiError, unwrap } from '@fitpack/api-client';
 import { registerSchema, type TRegisterForm } from '@fitpack/contracts';
+import { t } from '@fitpack/i18n';
 import { Alert, Button, Checkbox, Input } from '@fitpack/ui-native';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
+import { View } from 'react-native';
 import { Controller, useForm } from 'react-hook-form';
 import { RegistrationClosed } from '@/components/custom/registration-closed';
 import { Screen } from '@/components/custom/screen';
-import { SLead, STitle } from '@/components/custom/form-layout';
+import { SLead, SLinkText, STitle } from '@/components/custom/form-layout';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
+import { useActiveLegalDocuments } from '@/lib/legal';
 import { usePublicFeatures } from '@/lib/use-public-features';
 
 const RegisterScreen = () => {
   const router = useRouter();
   const { registrationEnabled } = usePublicFeatures();
   const [formError, setFormError] = useState<string | null>(null);
-  const { control, handleSubmit, formState } = useForm<TRegisterForm>({
+  const legal = useActiveLegalDocuments();
+  const required = (legal.data ?? []).filter((doc) => doc.requiredAction !== 'NONE');
+  const [agreed, setAgreed] = useState<Record<string, boolean>>({});
+  const { control, handleSubmit, formState, setValue } = useForm<TRegisterForm>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
       displayName: '',
@@ -26,12 +32,36 @@ const RegisterScreen = () => {
     },
   });
 
+  const agree = (id: string, value: boolean) => {
+    const next = { ...agreed, [id]: value };
+    setAgreed(next);
+    // The documents in force replace the single box: all of them must be confirmed (ADR 037).
+    setValue('acceptTerms', required.every((doc) => next[doc.id]) as true);
+  };
+
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
     try {
-      await unwrap(api.POST('/v1/auth/register', { body: values }));
+      await unwrap(
+        api.POST('/v1/auth/register', {
+          body: {
+            ...values,
+            legalAcceptances: required.map((doc) => ({
+              documentVersionId: doc.id,
+              action: doc.requiredAction as 'ACCEPTED' | 'ACKNOWLEDGED',
+            })),
+          },
+        }),
+      );
       router.replace({ pathname: '/verify', params: { email: values.email.trim().toLowerCase() } });
     } catch (error) {
+      if (error instanceof ApiError && error.code === 'LEGAL_VERSION_STALE') {
+        setAgreed({});
+        setValue('acceptTerms', false as unknown as true);
+        await legal.refetch();
+        setFormError(t('legal.stale'));
+        return;
+      }
       setFormError(errorMessage(error));
     }
   });
@@ -92,18 +122,48 @@ const RegisterScreen = () => {
           />
         )}
       />
-      <Controller
-        control={control}
-        name="acceptTerms"
-        render={({ field }) => (
-          <Checkbox
-            label="Prihvatam uslove korišćenja i politiku privatnosti."
-            checked={!!field.value}
-            onChange={(checked) => field.onChange(checked)}
-            error={formState.errors.acceptTerms?.message}
-          />
-        )}
-      />
+      {required.length > 0 ? (
+        <>
+          {required.map((doc) => (
+            <View key={doc.id}>
+              <Checkbox
+                label={t(
+                  doc.requiredAction === 'ACCEPTED'
+                    ? 'legal.acceptTerms'
+                    : 'legal.acknowledgePrivacy',
+                  { version: doc.versionLabel },
+                )}
+                checked={agreed[doc.id] === true}
+                onChange={(value) => agree(doc.id, value)}
+              />
+              <SLinkText
+                accessibilityRole="link"
+                onPress={() =>
+                  router.push({ pathname: '/legal/[type]', params: { type: doc.type } })
+                }
+              >
+                Pročitaj: {doc.title}
+              </SLinkText>
+            </View>
+          ))}
+          {formState.errors.acceptTerms ? (
+            <Alert tone="danger" message="Potvrdite oba dokumenta da biste otvorili nalog." />
+          ) : null}
+        </>
+      ) : (
+        <Controller
+          control={control}
+          name="acceptTerms"
+          render={({ field }) => (
+            <Checkbox
+              label="Prihvatam uslove korišćenja i politiku privatnosti."
+              checked={!!field.value}
+              onChange={(checked) => field.onChange(checked)}
+              error={formState.errors.acceptTerms?.message}
+            />
+          )}
+        />
+      )}
       <Button
         label="Napravi nalog"
         fullWidth

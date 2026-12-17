@@ -32,6 +32,7 @@ export const ADMIN_NAV: readonly TAdminNavGroup[] = [
       { href: '/orders', label: 'Porudžbine', permission: 'orders.read' },
       { href: '/change-requests', label: 'Zahtevi za izmenu', permission: 'subscriptions.read' },
       { href: '/support', label: 'Podrška', permission: 'support.inbox' },
+      { href: '/announcements', label: 'Obaveštenja', permission: 'announcements.send' },
     ],
   },
   {
@@ -96,6 +97,25 @@ export const ADMIN_NAV: readonly TAdminNavGroup[] = [
       { href: '/costs', label: 'Troškovi i marže', permission: 'catalog.read' },
       { href: '/analytics', label: 'Analitika', permission: 'analytics.read' },
       { href: '/promotions', label: 'Promocije', permission: 'promotions.write' },
+    ],
+  },
+  {
+    key: 'legal',
+    title: 'Pravno i privatnost',
+    icon: ICON_PATHS.shield,
+    items: [
+      { href: '/legal/documents', label: 'Pravni dokumenti', permission: 'legal.manage' },
+      { href: '/legal/cookies', label: 'Registar kolačića', permission: 'legal.manage' },
+      {
+        href: '/legal/cookie-categories',
+        label: 'Kategorije kolačića',
+        permission: 'legal.manage',
+      },
+      {
+        href: '/legal/consent',
+        label: 'Objava i istorija saglasnosti',
+        permission: 'legal.manage',
+      },
     ],
   },
   {

@@ -1,6 +1,480 @@
 {
   "openapi": "3.0.0",
   "paths": {
+    "/v1/legal/documents": {
+      "get": {
+        "operationId": "listActiveLegalDocuments",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LegalDocumentDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "legal"
+        ]
+      }
+    },
+    "/v1/legal/documents/versions/{id}": {
+      "get": {
+        "operationId": "getLegalDocumentVersion",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalDocumentDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "legal"
+        ]
+      }
+    },
+    "/v1/legal/documents/{type}": {
+      "get": {
+        "operationId": "getActiveLegalDocument",
+        "parameters": [
+          {
+            "name": "type",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "TERMS_AND_CONDITIONS",
+                "PRIVACY_POLICY",
+                "COOKIE_POLICY"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalDocumentDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "legal"
+        ]
+      }
+    },
+    "/v1/legal/documents/{type}/versions": {
+      "get": {
+        "operationId": "listLegalDocumentVersions",
+        "parameters": [
+          {
+            "name": "type",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "TERMS_AND_CONDITIONS",
+                "PRIVACY_POLICY",
+                "COOKIE_POLICY"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LegalDocumentSummaryDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "legal"
+        ]
+      }
+    },
+    "/v1/legal/status": {
+      "get": {
+        "operationId": "getLegalStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalStatusDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "legal"
+        ]
+      }
+    },
+    "/v1/legal/acceptances": {
+      "post": {
+        "operationId": "acceptLegalDocuments",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptLegalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalStatusDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "legal"
+        ]
+      }
+    },
+    "/v1/admin/legal/documents": {
+      "get": {
+        "operationId": "listLegalVersionsAdmin",
+        "parameters": [
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "TERMS_AND_CONDITIONS",
+                "PRIVACY_POLICY",
+                "COOKIE_POLICY"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "DRAFT",
+                "ACTIVE",
+                "SUPERSEDED",
+                "DISCARDED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminLegalVersionDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-legal"
+        ]
+      },
+      "post": {
+        "operationId": "createLegalDraft",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLegalDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminLegalVersionDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-legal"
+        ]
+      }
+    },
+    "/v1/admin/legal/documents/stats": {
+      "get": {
+        "operationId": "getLegalStats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LegalStatsDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-legal"
+        ]
+      }
+    },
+    "/v1/admin/legal/documents/{id}": {
+      "get": {
+        "operationId": "getLegalVersionAdmin",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminLegalVersionDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-legal"
+        ]
+      },
+      "put": {
+        "operationId": "updateLegalDraft",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveLegalDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminLegalVersionDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-legal"
+        ]
+      },
+      "delete": {
+        "operationId": "discardLegalDraft",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminLegalVersionDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-legal"
+        ]
+      }
+    },
+    "/v1/admin/legal/documents/{id}/legal-review": {
+      "post": {
+        "operationId": "recordLegalVersionReview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LegalReviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminLegalVersionDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-legal"
+        ]
+      }
+    },
+    "/v1/admin/legal/documents/{id}/publish": {
+      "post": {
+        "operationId": "publishLegalVersion",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishLegalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminLegalVersionDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-legal"
+        ]
+      }
+    },
     "/v1/email/unsubscribe/info": {
       "get": {
         "operationId": "unsubscribeInfo",
@@ -151,6 +625,101 @@
           }
         },
         "summary": "Stop notifications on this phone",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/v1/me/notifications": {
+      "get": {
+        "operationId": "listNotifications",
+        "parameters": [
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "description": "Id of the last item already shown",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPageDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/v1/me/notifications/unread": {
+      "get": {
+        "operationId": "unreadNotifications",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Count for the bell badge",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/v1/me/notifications/read": {
+      "post": {
+        "operationId": "markNotificationsRead",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkReadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
         "tags": [
           "notifications"
         ]
@@ -461,6 +1030,31 @@
           }
         },
         "summary": "Set password from a staff invitation",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/not-me": {
+      "post": {
+        "operationId": "notMe",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotMeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "\"Nisam bio ja\": sign out every device and send a new-password link",
         "tags": [
           "auth"
         ]
@@ -8253,6 +8847,1226 @@
         ]
       }
     },
+    "/v1/me/city": {
+      "get": {
+        "operationId": "getMyCity",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyCityDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "city"
+        ]
+      },
+      "put": {
+        "operationId": "chooseMyCity",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChooseCityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyCityDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Before the first order only",
+        "tags": [
+          "city"
+        ]
+      }
+    },
+    "/v1/me/city-change-requests": {
+      "post": {
+        "operationId": "requestCityChange",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestCityChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyCityDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "city"
+        ]
+      }
+    },
+    "/v1/me/city-change-requests/{id}/withdraw": {
+      "post": {
+        "operationId": "withdrawCityChange",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyCityDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "city"
+        ]
+      }
+    },
+    "/v1/admin/city-change-requests": {
+      "get": {
+        "operationId": "listCityChanges",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "OPEN = waiting or scheduled (default)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminCityChangeDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "city"
+        ]
+      }
+    },
+    "/v1/admin/city-change-requests/{id}/approve": {
+      "post": {
+        "operationId": "approveCityChange",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveCityChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminCityChangeDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "city"
+        ]
+      }
+    },
+    "/v1/admin/city-change-requests/{id}/reject": {
+      "post": {
+        "operationId": "rejectCityChange",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectCityChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminCityChangeDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "city"
+        ]
+      }
+    },
+    "/v1/admin/customers/{id}/city": {
+      "get": {
+        "operationId": "getCustomerCity",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerCityDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "city"
+        ]
+      },
+      "put": {
+        "operationId": "changeCustomerCity",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffCityChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerCityDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "city"
+        ]
+      }
+    },
+    "/v1/me/announcements": {
+      "get": {
+        "operationId": "listMyBanners",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ActiveBannerDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Announcement banners to show now",
+        "tags": [
+          "announcements"
+        ]
+      }
+    },
+    "/v1/admin/announcements": {
+      "get": {
+        "operationId": "listAnnouncements",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AnnouncementDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "announcements"
+        ]
+      },
+      "post": {
+        "operationId": "createAnnouncement",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAnnouncementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnouncementDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Save a draft",
+        "tags": [
+          "announcements"
+        ]
+      }
+    },
+    "/v1/admin/announcements/audience": {
+      "get": {
+        "operationId": "countAnnouncementAudience",
+        "parameters": [
+          {
+            "name": "audience",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ALL_CUSTOMERS",
+                "CITY_CUSTOMERS",
+                "ACTIVE_PLAN_CUSTOMERS",
+                "STAFF"
+              ]
+            }
+          },
+          {
+            "name": "cityId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AudienceCountDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "How many it would reach",
+        "tags": [
+          "announcements"
+        ]
+      }
+    },
+    "/v1/admin/announcements/{id}": {
+      "put": {
+        "operationId": "updateAnnouncement",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAnnouncementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnouncementDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "announcements"
+        ]
+      },
+      "delete": {
+        "operationId": "deleteAnnouncement",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Drafts only",
+        "tags": [
+          "announcements"
+        ]
+      }
+    },
+    "/v1/admin/announcements/{id}/publish": {
+      "post": {
+        "operationId": "publishAnnouncement",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishAnnouncementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnouncementDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Send now or schedule",
+        "tags": [
+          "announcements"
+        ]
+      }
+    },
+    "/v1/admin/announcements/{id}/cancel": {
+      "post": {
+        "operationId": "cancelAnnouncement",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnouncementDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Stop a scheduled one or end a banner",
+        "tags": [
+          "announcements"
+        ]
+      }
+    },
+    "/v1/privacy/cookies/configuration": {
+      "get": {
+        "operationId": "getCookieConsentConfiguration",
+        "parameters": [
+          {
+            "name": "app",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WEBSITE",
+                "APP",
+                "ADMIN",
+                "MOBILE"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentConfigDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "privacy"
+        ]
+      }
+    },
+    "/v1/privacy/cookies/consent": {
+      "get": {
+        "operationId": "getCookieConsent",
+        "parameters": [
+          {
+            "name": "app",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WEBSITE",
+                "APP",
+                "ADMIN",
+                "MOBILE"
+              ]
+            }
+          },
+          {
+            "name": "consentId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentReceiptDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "privacy"
+        ]
+      },
+      "post": {
+        "operationId": "recordCookieConsent",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordConsentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentReceiptDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "privacy"
+        ]
+      }
+    },
+    "/v1/admin/privacy/cookies/categories": {
+      "get": {
+        "operationId": "listCookieCategories",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CookieCategoryAdminDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-privacy"
+        ]
+      },
+      "post": {
+        "operationId": "createCookieCategory",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCookieCategoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CookieCategoryAdminDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-privacy"
+        ]
+      }
+    },
+    "/v1/admin/privacy/cookies/categories/order": {
+      "put": {
+        "operationId": "reorderCookieCategories",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderCookieCategoriesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CookieCategoryAdminDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-privacy"
+        ]
+      }
+    },
+    "/v1/admin/privacy/cookies/categories/{id}": {
+      "put": {
+        "operationId": "updateCookieCategory",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveCookieCategoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CookieCategoryAdminDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-privacy"
+        ]
+      }
+    },
+    "/v1/admin/privacy/cookies/categories/{id}/archive": {
+      "post": {
+        "operationId": "archiveCookieCategory",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CookieCategoryAdminDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-privacy"
+        ]
+      }
+    },
+    "/v1/admin/privacy/cookies/categories/{id}/restore": {
+      "post": {
+        "operationId": "restoreCookieCategory",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CookieCategoryAdminDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-privacy"
+        ]
+      }
+    },
+    "/v1/admin/privacy/cookies/definitions": {
+      "get": {
+        "operationId": "listCookieDefinitions",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoryId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "application",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WEBSITE",
+                "APP",
+                "ADMIN",
+                "API",
+                "MOBILE"
+              ]
+            }
+          },
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "archived",
+                "all"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CookieDefinitionAdminDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-privacy"
+        ]
+      },
+      "post": {
+        "operationId": "createCookieDefinition",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveCookieDefinitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CookieDefinitionAdminDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-privacy"
+        ]
+      }
+    },
+    "/v1/admin/privacy/cookies/definitions/{id}": {
+      "put": {
+        "operationId": "updateCookieDefinition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveCookieDefinitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CookieDefinitionAdminDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-privacy"
+        ]
+      }
+    },
+    "/v1/admin/privacy/cookies/definitions/{id}/archive": {
+      "post": {
+        "operationId": "archiveCookieDefinition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CookieDefinitionAdminDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-privacy"
+        ]
+      }
+    },
+    "/v1/admin/privacy/cookies/definitions/{id}/restore": {
+      "post": {
+        "operationId": "restoreCookieDefinition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CookieDefinitionAdminDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-privacy"
+        ]
+      }
+    },
+    "/v1/admin/privacy/cookies/draft": {
+      "get": {
+        "operationId": "getCookieConsentDraft",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentDraftDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-privacy"
+        ]
+      }
+    },
+    "/v1/admin/privacy/cookies/publish": {
+      "post": {
+        "operationId": "publishCookieConsent",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishConsentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRevisionDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-privacy"
+        ]
+      }
+    },
+    "/v1/admin/privacy/cookies/revisions": {
+      "get": {
+        "operationId": "listCookieConsentRevisions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConsentRevisionDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-privacy"
+        ]
+      }
+    },
+    "/v1/admin/privacy/cookies/revisions/{id}": {
+      "get": {
+        "operationId": "getCookieConsentRevision",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRevisionDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-privacy"
+        ]
+      }
+    },
+    "/v1/admin/privacy/cookies/stats": {
+      "get": {
+        "operationId": "getCookieConsentStats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentStatsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-privacy"
+        ]
+      }
+    },
     "/v1/admin/system/readiness": {
       "get": {
         "operationId": "getReadiness",
@@ -11682,6 +13496,546 @@
       }
     },
     "schemas": {
+      "LegalDocumentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "TERMS_AND_CONDITIONS",
+              "PRIVACY_POLICY",
+              "COOKIE_POLICY"
+            ]
+          },
+          "versionLabel": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "changeSummary": {
+            "type": "string",
+            "nullable": true
+          },
+          "requiresReview": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "ACTIVE",
+              "SUPERSEDED",
+              "DISCARDED"
+            ]
+          },
+          "effectiveAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "publishedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "supersededAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "pendingLegalReview": {
+            "type": "boolean",
+            "description": "No legal review is recorded for this version"
+          },
+          "requiredAction": {
+            "type": "string",
+            "enum": [
+              "ACCEPTED",
+              "ACKNOWLEDGED",
+              "NONE"
+            ],
+            "description": "What a customer does with this document type (NONE: information only)"
+          },
+          "content": {
+            "type": "string",
+            "description": "Limited Markdown; render with the safe parser, never as HTML"
+          },
+          "contentHash": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "versionLabel",
+          "title",
+          "locale",
+          "changeSummary",
+          "requiresReview",
+          "status",
+          "effectiveAt",
+          "publishedAt",
+          "supersededAt",
+          "pendingLegalReview",
+          "requiredAction",
+          "content",
+          "contentHash"
+        ]
+      },
+      "LegalDocumentSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "TERMS_AND_CONDITIONS",
+              "PRIVACY_POLICY",
+              "COOKIE_POLICY"
+            ]
+          },
+          "versionLabel": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "changeSummary": {
+            "type": "string",
+            "nullable": true
+          },
+          "requiresReview": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "ACTIVE",
+              "SUPERSEDED",
+              "DISCARDED"
+            ]
+          },
+          "effectiveAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "publishedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "supersededAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "pendingLegalReview": {
+            "type": "boolean",
+            "description": "No legal review is recorded for this version"
+          },
+          "requiredAction": {
+            "type": "string",
+            "enum": [
+              "ACCEPTED",
+              "ACKNOWLEDGED",
+              "NONE"
+            ],
+            "description": "What a customer does with this document type (NONE: information only)"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "versionLabel",
+          "title",
+          "locale",
+          "changeSummary",
+          "requiresReview",
+          "status",
+          "effectiveAt",
+          "publishedAt",
+          "supersededAt",
+          "pendingLegalReview",
+          "requiredAction"
+        ]
+      },
+      "LegalRequirementDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "TERMS_AND_CONDITIONS",
+              "PRIVACY_POLICY",
+              "COOKIE_POLICY"
+            ]
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "ACCEPTED",
+              "ACKNOWLEDGED"
+            ]
+          },
+          "document": {
+            "$ref": "#/components/schemas/LegalDocumentDto"
+          }
+        },
+        "required": [
+          "type",
+          "action",
+          "document"
+        ]
+      },
+      "LegalStatusDto": {
+        "type": "object",
+        "properties": {
+          "allowed": {
+            "type": "boolean",
+            "description": "Ordinary use of the app is allowed"
+          },
+          "outstanding": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LegalRequirementDto"
+            }
+          }
+        },
+        "required": [
+          "allowed",
+          "outstanding"
+        ]
+      },
+      "LegalAcceptanceItemDto": {
+        "type": "object",
+        "properties": {
+          "documentVersionId": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "ACCEPTED",
+              "ACKNOWLEDGED"
+            ]
+          }
+        },
+        "required": [
+          "documentVersionId",
+          "action"
+        ]
+      },
+      "AcceptLegalDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LegalAcceptanceItemDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "AdminLegalVersionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "TERMS_AND_CONDITIONS",
+              "PRIVACY_POLICY",
+              "COOKIE_POLICY"
+            ]
+          },
+          "versionLabel": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "changeSummary": {
+            "type": "string",
+            "nullable": true
+          },
+          "requiresReview": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "ACTIVE",
+              "SUPERSEDED",
+              "DISCARDED"
+            ]
+          },
+          "effectiveAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "publishedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "supersededAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "pendingLegalReview": {
+            "type": "boolean",
+            "description": "No legal review is recorded for this version"
+          },
+          "requiredAction": {
+            "type": "string",
+            "enum": [
+              "ACCEPTED",
+              "ACKNOWLEDGED",
+              "NONE"
+            ],
+            "description": "What a customer does with this document type (NONE: information only)"
+          },
+          "content": {
+            "type": "string",
+            "description": "Limited Markdown; render with the safe parser, never as HTML"
+          },
+          "contentHash": {
+            "type": "string",
+            "nullable": true
+          },
+          "jurisdiction": {
+            "type": "string"
+          },
+          "legalReviewer": {
+            "type": "string",
+            "nullable": true
+          },
+          "legalReviewedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "provenance": {
+            "type": "string",
+            "nullable": true
+          },
+          "copiedFromId": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "publishedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "versionLabel",
+          "title",
+          "locale",
+          "changeSummary",
+          "requiresReview",
+          "status",
+          "effectiveAt",
+          "publishedAt",
+          "supersededAt",
+          "pendingLegalReview",
+          "requiredAction",
+          "content",
+          "contentHash",
+          "jurisdiction",
+          "legalReviewer",
+          "legalReviewedAt",
+          "provenance",
+          "copiedFromId",
+          "createdBy",
+          "updatedBy",
+          "publishedBy",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "LegalStatsDto": {
+        "type": "object",
+        "properties": {
+          "versionId": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "TERMS_AND_CONDITIONS",
+              "PRIVACY_POLICY",
+              "COOKIE_POLICY"
+            ]
+          },
+          "versionLabel": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "ACCEPTED",
+              "ACKNOWLEDGED"
+            ]
+          },
+          "confirmed": {
+            "type": "number",
+            "description": "Customers whose records cover the version in force"
+          },
+          "customers": {
+            "type": "number",
+            "description": "Active customer accounts that can sign in"
+          }
+        },
+        "required": [
+          "versionId",
+          "type",
+          "versionLabel",
+          "action",
+          "confirmed",
+          "customers"
+        ]
+      },
+      "CreateLegalDraftDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "TERMS_AND_CONDITIONS",
+              "PRIVACY_POLICY",
+              "COOKIE_POLICY"
+            ]
+          },
+          "versionLabel": {
+            "type": "string",
+            "example": "2027-01"
+          },
+          "title": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "changeSummary": {
+            "type": "string",
+            "nullable": true
+          },
+          "requiresReview": {
+            "type": "boolean",
+            "description": "Customers must confirm this exact version again"
+          },
+          "copyFromId": {
+            "type": "string",
+            "description": "Start from the text of this version"
+          }
+        },
+        "required": [
+          "type",
+          "versionLabel",
+          "title",
+          "content",
+          "requiresReview"
+        ]
+      },
+      "SaveLegalDraftDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "TERMS_AND_CONDITIONS",
+              "PRIVACY_POLICY",
+              "COOKIE_POLICY"
+            ]
+          },
+          "versionLabel": {
+            "type": "string",
+            "example": "2027-01"
+          },
+          "title": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "changeSummary": {
+            "type": "string",
+            "nullable": true
+          },
+          "requiresReview": {
+            "type": "boolean",
+            "description": "Customers must confirm this exact version again"
+          }
+        },
+        "required": [
+          "type",
+          "versionLabel",
+          "title",
+          "content",
+          "requiresReview"
+        ]
+      },
+      "LegalReviewDto": {
+        "type": "object",
+        "properties": {
+          "reviewer": {
+            "type": "string",
+            "description": "Reviewer name and firm"
+          }
+        },
+        "required": [
+          "reviewer"
+        ]
+      },
+      "PublishLegalDto": {
+        "type": "object",
+        "properties": {
+          "confirm": {
+            "type": "boolean"
+          },
+          "expectedActiveId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Version in force when the dialog opened; publication is refused if it changed"
+          }
+        },
+        "required": [
+          "confirm"
+        ]
+      },
       "UnsubscribeDto": {
         "type": "object",
         "properties": {
@@ -11770,6 +14124,105 @@
           "token"
         ]
       },
+      "NotificationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "SECURITY",
+              "ACCOUNT",
+              "ORDERS",
+              "DELIVERY",
+              "REMINDERS",
+              "SUPPORT",
+              "ANNOUNCEMENT"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "href": {
+            "type": "string",
+            "nullable": true,
+            "description": "App path that opens the subject"
+          },
+          "personId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Household member it is about"
+          },
+          "read": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "title",
+          "body",
+          "href",
+          "personId",
+          "read",
+          "createdAt"
+        ]
+      },
+      "NotificationPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationDto"
+            }
+          },
+          "unread": {
+            "type": "number"
+          },
+          "next": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass as `before` for older ones"
+          }
+        },
+        "required": [
+          "items",
+          "unread",
+          "next"
+        ]
+      },
+      "UnreadDto": {
+        "type": "object",
+        "properties": {
+          "unread": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "unread"
+        ]
+      },
+      "MarkReadDto": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "description": "Omit to mark everything as read",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "DevPushMessageDto": {
         "type": "object",
         "properties": {
@@ -11838,6 +14291,13 @@
           "acceptTerms": {
             "type": "boolean",
             "description": "Acceptance of terms of use and privacy policy."
+          },
+          "legalAcceptances": {
+            "description": "Exact versions shown (GET /v1/legal/documents): terms ACCEPTED, privacy policy ACKNOWLEDGED. Required once documents are in force.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LegalAcceptanceItemDto"
+            }
           }
         },
         "required": [
@@ -12072,6 +14532,17 @@
           "password"
         ]
       },
+      "NotMeDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
       "ChangePasswordDto": {
         "type": "object",
         "properties": {
@@ -12203,6 +14674,10 @@
             "type": "string",
             "nullable": true
           },
+          "deviceLabel": {
+            "type": "string",
+            "example": "Chrome na Windows-u"
+          },
           "createdAt": {
             "type": "string"
           },
@@ -12217,6 +14692,7 @@
           "id",
           "clientType",
           "userAgent",
+          "deviceLabel",
           "createdAt",
           "lastUsedAt",
           "current"
@@ -12812,6 +15288,9 @@
           "lng": {
             "type": "number"
           },
+          "cityId": {
+            "type": "string"
+          },
           "cityName": {
             "type": "string"
           },
@@ -12839,6 +15318,7 @@
           "deliveryNotes",
           "lat",
           "lng",
+          "cityId",
           "cityName",
           "zoneName",
           "isDefault",
@@ -12933,6 +15413,7 @@
           "EMAIL_NOT_VERIFIED",
           "TOKEN_INVALID",
           "ADDRESS_NOT_SERVICEABLE",
+          "ADDRESS_OTHER_CITY",
           "UNIT_CONVERSION_UNAVAILABLE",
           "RECIPE_NOT_EDITABLE",
           "RECIPE_CYCLE",
@@ -12960,6 +15441,10 @@
           "MFA_REQUIRED",
           "MFA_ENROLLMENT_REQUIRED",
           "REGISTRATION_CLOSED",
+          "LEGAL_ACCEPTANCE_REQUIRED",
+          "LEGAL_VERSION_STALE",
+          "LEGAL_DOCUMENTS_UNAVAILABLE",
+          "CONSENT_REVISION_STALE",
           "RATE_LIMITED",
           "SERVICE_UNAVAILABLE",
           "INTERNAL_ERROR"
@@ -13762,6 +16247,11 @@
           "addressCount": {
             "type": "number"
           },
+          "cityName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Delivery city (ADR 034)"
+          },
           "createdAt": {
             "type": "string"
           }
@@ -13775,6 +16265,7 @@
           "status",
           "onboardingState",
           "addressCount",
+          "cityName",
           "createdAt"
         ]
       },
@@ -22279,18 +24770,6 @@
           "body"
         ]
       },
-      "LegalReviewDto": {
-        "type": "object",
-        "properties": {
-          "reviewer": {
-            "type": "string",
-            "description": "Reviewer name and firm"
-          }
-        },
-        "required": [
-          "reviewer"
-        ]
-      },
       "FaqEntryDto": {
         "type": "object",
         "properties": {
@@ -22955,6 +25434,1416 @@
         "required": [
           "subject",
           "text"
+        ]
+      },
+      "CityRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "CityChangeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "fromCity": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CityRefDto"
+              }
+            ]
+          },
+          "toCity": {
+            "$ref": "#/components/schemas/CityRefDto"
+          },
+          "timing": {
+            "type": "string",
+            "enum": [
+              "ASAP",
+              "AFTER_PLAN"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "SCHEDULED",
+              "APPLIED",
+              "REJECTED",
+              "CANCELLED"
+            ]
+          },
+          "byStaff": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "decisionReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "applyOn": {
+            "type": "string",
+            "nullable": true
+          },
+          "cancelledDays": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fromCity",
+          "toCity",
+          "timing",
+          "status",
+          "byStaff",
+          "note",
+          "decisionReason",
+          "applyOn",
+          "cancelledDays",
+          "createdAt"
+        ]
+      },
+      "MyCityDto": {
+        "type": "object",
+        "properties": {
+          "city": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CityRefDto"
+              }
+            ]
+          },
+          "canChooseFreely": {
+            "type": "boolean",
+            "description": "No order yet: the city can be chosen without a request"
+          },
+          "openRequest": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CityChangeDto"
+              }
+            ]
+          },
+          "cities": {
+            "description": "Cities we deliver in",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CityRefDto"
+            }
+          }
+        },
+        "required": [
+          "city",
+          "canChooseFreely",
+          "openRequest",
+          "cities"
+        ]
+      },
+      "ChooseCityDto": {
+        "type": "object",
+        "properties": {
+          "cityId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "cityId"
+        ]
+      },
+      "RequestCityChangeDto": {
+        "type": "object",
+        "properties": {
+          "toCityId": {
+            "type": "string"
+          },
+          "timing": {
+            "type": "string",
+            "enum": [
+              "ASAP",
+              "AFTER_PLAN"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "toCityId",
+          "timing"
+        ]
+      },
+      "FutureDaysDto": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "number",
+            "description": "Days with meals still open for changes (can be cancelled)"
+          },
+          "locked": {
+            "type": "number",
+            "description": "Days already locked for the kitchen (still delivered)"
+          },
+          "lastDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "lastLockedDate": {
+            "type": "string",
+            "nullable": true,
+            "description": "Last locked day"
+          }
+        },
+        "required": [
+          "open",
+          "locked",
+          "lastDate",
+          "lastLockedDate"
+        ]
+      },
+      "AdminCityChangeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "fromCity": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CityRefDto"
+              }
+            ]
+          },
+          "toCity": {
+            "$ref": "#/components/schemas/CityRefDto"
+          },
+          "timing": {
+            "type": "string",
+            "enum": [
+              "ASAP",
+              "AFTER_PLAN"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "SCHEDULED",
+              "APPLIED",
+              "REJECTED",
+              "CANCELLED"
+            ]
+          },
+          "byStaff": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "decisionReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "applyOn": {
+            "type": "string",
+            "nullable": true
+          },
+          "cancelledDays": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "customerEmail": {
+            "type": "string"
+          },
+          "futureDays": {
+            "$ref": "#/components/schemas/FutureDaysDto"
+          }
+        },
+        "required": [
+          "id",
+          "fromCity",
+          "toCity",
+          "timing",
+          "status",
+          "byStaff",
+          "note",
+          "decisionReason",
+          "applyOn",
+          "cancelledDays",
+          "createdAt",
+          "userId",
+          "customerName",
+          "customerEmail",
+          "futureDays"
+        ]
+      },
+      "ApproveCityChangeDto": {
+        "type": "object",
+        "properties": {
+          "timing": {
+            "type": "string",
+            "enum": [
+              "ASAP",
+              "AFTER_PLAN"
+            ],
+            "description": "Override the requested timing"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "RejectCityChangeDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "CustomerCityDto": {
+        "type": "object",
+        "properties": {
+          "city": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CityRefDto"
+              }
+            ]
+          },
+          "futureDays": {
+            "$ref": "#/components/schemas/FutureDaysDto"
+          },
+          "openRequest": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CityChangeDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "city",
+          "futureDays",
+          "openRequest"
+        ]
+      },
+      "StaffCityChangeDto": {
+        "type": "object",
+        "properties": {
+          "toCityId": {
+            "type": "string"
+          },
+          "timing": {
+            "type": "string",
+            "enum": [
+              "ASAP",
+              "AFTER_PLAN"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "toCityId",
+          "timing",
+          "reason"
+        ]
+      },
+      "ActiveBannerDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "MAINTENANCE",
+              "PRICE_CHANGE",
+              "INFO"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "until": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "body",
+          "until"
+        ]
+      },
+      "AnnouncementDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "MAINTENANCE",
+              "PRICE_CHANGE",
+              "INFO"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "ALL_CUSTOMERS",
+              "CITY_CUSTOMERS",
+              "ACTIVE_PLAN_CUSTOMERS",
+              "STAFF"
+            ]
+          },
+          "cityId": {
+            "type": "string",
+            "nullable": true
+          },
+          "cityName": {
+            "type": "string",
+            "nullable": true
+          },
+          "banner": {
+            "type": "boolean"
+          },
+          "bannerFrom": {
+            "type": "string",
+            "nullable": true
+          },
+          "bannerUntil": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "boolean"
+          },
+          "push": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "SCHEDULED",
+              "SENT",
+              "CANCELLED"
+            ]
+          },
+          "sendAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "sentAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "recipientCount": {
+            "type": "number"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "body",
+          "audience",
+          "cityId",
+          "cityName",
+          "banner",
+          "bannerFrom",
+          "bannerUntil",
+          "email",
+          "push",
+          "status",
+          "sendAt",
+          "sentAt",
+          "recipientCount",
+          "createdBy",
+          "createdAt"
+        ]
+      },
+      "AudienceCountDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "count"
+        ]
+      },
+      "SaveAnnouncementDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "MAINTENANCE",
+              "PRICE_CHANGE",
+              "INFO"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "ALL_CUSTOMERS",
+              "CITY_CUSTOMERS",
+              "ACTIVE_PLAN_CUSTOMERS",
+              "STAFF"
+            ]
+          },
+          "cityId": {
+            "type": "string",
+            "nullable": true,
+            "description": "For CITY_CUSTOMERS"
+          },
+          "banner": {
+            "type": "boolean",
+            "description": "Banner at the top of the app"
+          },
+          "bannerFrom": {
+            "type": "string",
+            "nullable": true
+          },
+          "bannerUntil": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "boolean"
+          },
+          "push": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "body",
+          "audience",
+          "banner",
+          "email",
+          "push"
+        ]
+      },
+      "PublishAnnouncementDto": {
+        "type": "object",
+        "properties": {
+          "sendAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "Later; omit to send now"
+          }
+        }
+      },
+      "ConsentDefinitionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "party": {
+            "type": "string",
+            "enum": [
+              "FIRST_PARTY",
+              "THIRD_PARTY"
+            ]
+          },
+          "technology": {
+            "type": "string",
+            "enum": [
+              "HTTP_COOKIE",
+              "LOCAL_STORAGE",
+              "SESSION_STORAGE",
+              "INDEXED_DB",
+              "DEVICE_STORAGE",
+              "SDK",
+              "PIXEL"
+            ]
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "privacyPolicyUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "domain": {
+            "type": "string",
+            "nullable": true
+          },
+          "durationUnit": {
+            "type": "string",
+            "enum": [
+              "SESSION",
+              "MINUTES",
+              "HOURS",
+              "DAYS",
+              "MONTHS",
+              "YEARS",
+              "PERSISTENT"
+            ]
+          },
+          "durationValue": {
+            "type": "number",
+            "nullable": true
+          },
+          "applications": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "label",
+          "provider",
+          "party",
+          "technology",
+          "purpose",
+          "privacyPolicyUrl",
+          "domain",
+          "durationUnit",
+          "durationValue",
+          "applications"
+        ]
+      },
+      "ConsentCategoryDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number",
+            "description": "Consent version; rises on a material change"
+          },
+          "definitions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsentDefinitionDto"
+            }
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "description",
+          "required",
+          "version",
+          "definitions"
+        ]
+      },
+      "ConsentConfigDto": {
+        "type": "object",
+        "properties": {
+          "revisionId": {
+            "type": "string"
+          },
+          "revisionNumber": {
+            "type": "number"
+          },
+          "publishedAt": {
+            "type": "string"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsentCategoryDto"
+            }
+          }
+        },
+        "required": [
+          "revisionId",
+          "revisionNumber",
+          "publishedAt",
+          "categories"
+        ]
+      },
+      "ConsentReceiptDto": {
+        "type": "object",
+        "properties": {
+          "consentId": {
+            "type": "string"
+          },
+          "receiptId": {
+            "type": "string"
+          },
+          "revisionId": {
+            "type": "string"
+          },
+          "revisionNumber": {
+            "type": "number"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "ACCEPT_ALL",
+              "NECESSARY_ONLY",
+              "CUSTOM",
+              "WITHDRAW"
+            ]
+          },
+          "choices": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "boolean"
+            }
+          },
+          "versions": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "recordedAt": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "consentId",
+          "receiptId",
+          "revisionId",
+          "revisionNumber",
+          "decision",
+          "choices",
+          "versions",
+          "recordedAt",
+          "expiresAt"
+        ]
+      },
+      "RecordConsentDto": {
+        "type": "object",
+        "properties": {
+          "revisionId": {
+            "type": "string"
+          },
+          "app": {
+            "type": "string",
+            "enum": [
+              "WEBSITE",
+              "APP",
+              "ADMIN",
+              "MOBILE"
+            ]
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "ACCEPT_ALL",
+              "NECESSARY_ONLY",
+              "CUSTOM",
+              "WITHDRAW"
+            ]
+          },
+          "choices": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "description": "Every optional category offered to this application → granted"
+          },
+          "consentId": {
+            "type": "string",
+            "description": "This browser's earlier consent id"
+          }
+        },
+        "required": [
+          "revisionId",
+          "app",
+          "decision",
+          "choices"
+        ]
+      },
+      "CookieCategoryAdminDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "sortOrder": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "ARCHIVED"
+            ]
+          },
+          "activeEntries": {
+            "type": "number",
+            "description": "Registry entries that are not archived"
+          },
+          "integrationKeys": {
+            "description": "Code adapters bound to its entries",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "publishedVersion": {
+            "type": "number",
+            "description": "Consent version in the published revision (0: not published)"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "label",
+          "description",
+          "required",
+          "sortOrder",
+          "status",
+          "activeEntries",
+          "integrationKeys",
+          "publishedVersion",
+          "updatedAt"
+        ]
+      },
+      "CreateCookieCategoryDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "number"
+          },
+          "key": {
+            "type": "string",
+            "description": "Stable machine key; cannot be changed later"
+          }
+        },
+        "required": [
+          "label",
+          "description",
+          "sortOrder",
+          "key"
+        ]
+      },
+      "ReorderCookieCategoriesDto": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "ids"
+        ]
+      },
+      "SaveCookieCategoryDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "label",
+          "description",
+          "sortOrder"
+        ]
+      },
+      "CookieDefinitionAdminDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "party": {
+            "type": "string",
+            "enum": [
+              "FIRST_PARTY",
+              "THIRD_PARTY"
+            ]
+          },
+          "technology": {
+            "type": "string",
+            "enum": [
+              "HTTP_COOKIE",
+              "LOCAL_STORAGE",
+              "SESSION_STORAGE",
+              "INDEXED_DB",
+              "DEVICE_STORAGE",
+              "SDK",
+              "PIXEL"
+            ]
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "privacyPolicyUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "domain": {
+            "type": "string",
+            "nullable": true
+          },
+          "durationUnit": {
+            "type": "string",
+            "enum": [
+              "SESSION",
+              "MINUTES",
+              "HOURS",
+              "DAYS",
+              "MONTHS",
+              "YEARS",
+              "PERSISTENT"
+            ]
+          },
+          "durationValue": {
+            "type": "number",
+            "nullable": true
+          },
+          "applications": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "categoryId": {
+            "type": "string"
+          },
+          "categoryKey": {
+            "type": "string"
+          },
+          "integrationKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "path": {
+            "type": "string",
+            "nullable": true
+          },
+          "publishState": {
+            "type": "string",
+            "enum": [
+              "PUBLISHED",
+              "NEW",
+              "CHANGED",
+              "ARCHIVED",
+              "ARCHIVED_UNPUBLISHED"
+            ],
+            "description": "Compared with the published revision"
+          },
+          "archivedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "label",
+          "provider",
+          "party",
+          "technology",
+          "purpose",
+          "privacyPolicyUrl",
+          "domain",
+          "durationUnit",
+          "durationValue",
+          "applications",
+          "categoryId",
+          "categoryKey",
+          "integrationKey",
+          "path",
+          "publishState",
+          "archivedAt",
+          "updatedBy",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "SaveCookieDefinitionDto": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "Cookie / storage name or pattern (`*` wildcard)"
+          },
+          "label": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "party": {
+            "type": "string",
+            "enum": [
+              "FIRST_PARTY",
+              "THIRD_PARTY"
+            ]
+          },
+          "technology": {
+            "type": "string",
+            "enum": [
+              "HTTP_COOKIE",
+              "LOCAL_STORAGE",
+              "SESSION_STORAGE",
+              "INDEXED_DB",
+              "DEVICE_STORAGE",
+              "SDK",
+              "PIXEL"
+            ]
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "integrationKey": {
+            "type": "string",
+            "nullable": true,
+            "description": "Code-defined adapter key"
+          },
+          "privacyPolicyUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "domain": {
+            "type": "string",
+            "nullable": true
+          },
+          "path": {
+            "type": "string",
+            "nullable": true
+          },
+          "durationUnit": {
+            "type": "string",
+            "enum": [
+              "SESSION",
+              "MINUTES",
+              "HOURS",
+              "DAYS",
+              "MONTHS",
+              "YEARS",
+              "PERSISTENT"
+            ]
+          },
+          "durationValue": {
+            "type": "number",
+            "nullable": true
+          },
+          "applications": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "WEBSITE",
+                "APP",
+                "ADMIN",
+                "API",
+                "MOBILE"
+              ]
+            }
+          }
+        },
+        "required": [
+          "categoryId",
+          "name",
+          "label",
+          "provider",
+          "party",
+          "technology",
+          "purpose",
+          "durationUnit",
+          "applications"
+        ]
+      },
+      "ConsentChangeDto": {
+        "type": "object",
+        "properties": {
+          "categoryKey": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "material": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "categoryKey",
+          "kind",
+          "material",
+          "description"
+        ]
+      },
+      "ConsentPreviewDto": {
+        "type": "object",
+        "properties": {
+          "WEBSITE": {
+            "$ref": "#/components/schemas/ConsentConfigDto"
+          },
+          "APP": {
+            "$ref": "#/components/schemas/ConsentConfigDto"
+          },
+          "ADMIN": {
+            "$ref": "#/components/schemas/ConsentConfigDto"
+          },
+          "MOBILE": {
+            "$ref": "#/components/schemas/ConsentConfigDto"
+          }
+        },
+        "required": [
+          "WEBSITE",
+          "APP",
+          "ADMIN",
+          "MOBILE"
+        ]
+      },
+      "ConsentDraftDto": {
+        "type": "object",
+        "properties": {
+          "publishedNumber": {
+            "type": "number",
+            "nullable": true
+          },
+          "publishedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsentChangeDto"
+            }
+          },
+          "requiredMaterialKeys": {
+            "description": "Categories that must ask again",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "optionalKeys": {
+            "description": "Optional categories that may be marked material",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "preview": {
+            "$ref": "#/components/schemas/ConsentPreviewDto"
+          },
+          "knownIntegrationKeys": {
+            "description": "Integration keys known to the code",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "publishedNumber",
+          "publishedAt",
+          "changes",
+          "requiredMaterialKeys",
+          "optionalKeys",
+          "preview",
+          "knownIntegrationKeys"
+        ]
+      },
+      "PublishConsentDto": {
+        "type": "object",
+        "properties": {
+          "changeSummary": {
+            "type": "string",
+            "description": "What changed, for the history"
+          },
+          "materialKeys": {
+            "description": "Extra categories to treat as material (detected ones are always included)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "confirm": {
+            "type": "boolean"
+          },
+          "expectedNumber": {
+            "type": "number",
+            "nullable": true,
+            "description": "Revision number seen in the preview; refused if another was published since"
+          }
+        },
+        "required": [
+          "changeSummary",
+          "materialKeys",
+          "confirm"
+        ]
+      },
+      "ConsentRevisionDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "changeSummary": {
+            "type": "string"
+          },
+          "materialKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "categoryVersions": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "publishedAt": {
+            "type": "string"
+          },
+          "publishedBy": {
+            "type": "string"
+          },
+          "receipts": {
+            "type": "number",
+            "description": "Receipts recorded on this revision"
+          },
+          "preview": {
+            "$ref": "#/components/schemas/ConsentPreviewDto"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "changeSummary",
+          "materialKeys",
+          "categoryVersions",
+          "publishedAt",
+          "publishedBy",
+          "receipts",
+          "preview"
+        ]
+      },
+      "ConsentRevisionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "changeSummary": {
+            "type": "string"
+          },
+          "materialKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "categoryVersions": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "publishedAt": {
+            "type": "string"
+          },
+          "publishedBy": {
+            "type": "string"
+          },
+          "receipts": {
+            "type": "number",
+            "description": "Receipts recorded on this revision"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "changeSummary",
+          "materialKeys",
+          "categoryVersions",
+          "publishedAt",
+          "publishedBy",
+          "receipts"
+        ]
+      },
+      "ConsentStatsDto": {
+        "type": "object",
+        "properties": {
+          "revisionNumber": {
+            "type": "number",
+            "nullable": true
+          },
+          "acceptAll": {
+            "type": "number"
+          },
+          "necessaryOnly": {
+            "type": "number"
+          },
+          "custom": {
+            "type": "number"
+          },
+          "withdraw": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "revisionNumber",
+          "acceptAll",
+          "necessaryOnly",
+          "custom",
+          "withdraw"
         ]
       },
       "ReadinessItemDto": {
@@ -26884,7 +30773,7 @@
           },
           "accentHex": {
             "type": "string",
-            "example": "#8CDF25",
+            "example": "#01A07E",
             "pattern": "^#[0-9A-Fa-f]{6}$"
           },
           "logoLightUrl": {

@@ -140,6 +140,34 @@ export const SCircleButton = styled.button`
   ${({ theme }) => circle(theme)}
 `;
 
+/** Unread count on the bell. */
+export const SBellBadge = styled.span`
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #c2410c;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  pointer-events: none;
+`;
+
+export const SBellWrap = styled.span`
+  position: relative;
+  display: inline-flex;
+
+  a {
+    display: inline-flex;
+    border-radius: 50%;
+  }
+`;
+
 export const SRailBottom = styled.div`
   display: flex;
   flex-direction: column;

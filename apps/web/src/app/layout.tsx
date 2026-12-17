@@ -5,6 +5,7 @@ import { neutrals } from '@fitpack/theme';
 import { ThemeHead } from '@fitpack/ui-web/server';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { ConsentRoot } from '@/components/custom/consent-root';
 import { SiteFooter } from '@/components/custom/site-footer';
 import { SiteHeader } from '@/components/custom/site-header';
 import { SiteMain, SiteShell } from '@/components/custom/site-shell';
@@ -45,21 +46,23 @@ const RootLayout = async ({ children }: { children: ReactNode }) => {
       </head>
       <body>
         <WebProviders>
-          <SiteShell>
-            <SiteHeader
-              companyName={brand.companyName}
-              registerUrl={registerUrl}
-              loginUrl={externalRoutes.login}
-              appStoreUrl={brand.appStoreUrl}
-              playStoreUrl={brand.playStoreUrl}
-            />
-            <SiteMain>{children}</SiteMain>
-            <SiteFooter
-              companyName={brand.companyName}
-              appStoreUrl={brand.appStoreUrl}
-              playStoreUrl={brand.playStoreUrl}
-            />
-          </SiteShell>
+          <ConsentRoot>
+            <SiteShell>
+              <SiteHeader
+                companyName={brand.companyName}
+                registerUrl={registerUrl}
+                loginUrl={externalRoutes.login}
+                appStoreUrl={brand.appStoreUrl}
+                playStoreUrl={brand.playStoreUrl}
+              />
+              <SiteMain>{children}</SiteMain>
+              <SiteFooter
+                companyName={brand.companyName}
+                appStoreUrl={brand.appStoreUrl}
+                playStoreUrl={brand.playStoreUrl}
+              />
+            </SiteShell>
+          </ConsentRoot>
         </WebProviders>
       </body>
     </html>

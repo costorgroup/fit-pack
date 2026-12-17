@@ -12,9 +12,11 @@ import type { TAppConfig } from '../../config/env.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import { COOKIE_NAMES, readCookie } from '../../modules/auth/cookies.js';
 import { TokenService } from '../../modules/auth/token.service.js';
+import { LegalService } from '../../modules/legal/legal.service.js';
 import { AppException } from '../exceptions/app.exception.js';
 import { getClient, usesCookies } from '../http/client-context.js';
 import {
+  ALLOW_WITHOUT_LEGAL_KEY,
   ALLOW_WITHOUT_MFA_KEY,
   IS_PUBLIC_KEY,
   REQUIRE_VERIFIED_EMAIL_KEY,
@@ -38,6 +40,7 @@ export class AuthGuard implements CanActivate {
     private readonly reflector: Reflector,
     private readonly tokens: TokenService,
     private readonly prisma: PrismaService,
+    private readonly legal: LegalService,
     @Inject(APP_CONFIG) private readonly config: TAppConfig,
   ) {}
 
@@ -55,6 +58,7 @@ export class AuthGuard implements CanActivate {
     }
     if (!token) throw new AppException('AUTH_REQUIRED', HttpStatus.UNAUTHORIZED);
     let principal = await this.authenticate(token);
+    const signedInUserId = principal.userId;
     if (this.reflector.getAllAndOverride<boolean>(HOUSEHOLD_SCOPED_KEY, targets)) {
       principal = await this.actAsMember(principal, request.header(PERSON_HEADER));
     }
@@ -77,6 +81,14 @@ export class AuthGuard implements CanActivate {
       !this.reflector.getAllAndOverride<boolean>(ALLOW_WITHOUT_MFA_KEY, targets)
     ) {
       throw new AppException('MFA_ENROLLMENT_REQUIRED', HttpStatus.FORBIDDEN);
+    }
+    // Customers confirm terms / privacy policy in force before ordinary use (ADR 037). Checked
+    // for the signed-in account (not a household member it acts for); staff are never gated.
+    if (
+      principal.audience === 'CUSTOMER' &&
+      !this.reflector.getAllAndOverride<boolean>(ALLOW_WITHOUT_LEGAL_KEY, targets)
+    ) {
+      await this.legal.assertAccepted(signedInUserId);
     }
     if (
       this.reflector.getAllAndOverride<boolean>(REQUIRE_VERIFIED_EMAIL_KEY, targets) &&

@@ -15,7 +15,7 @@ describe('ThemeModal', () => {
     fireEvent.click(dark);
     expect(dark.checked).toBe(true);
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
-    expect(window.localStorage.getItem('fp-theme-mode')).toBe('dark');
+    expect(document.cookie).toContain('fp-theme=dark');
 
     fireEvent.click(screen.getByRole('radio', { name: 'Sistemska' }));
     expect(document.documentElement.hasAttribute('data-theme')).toBe(false);

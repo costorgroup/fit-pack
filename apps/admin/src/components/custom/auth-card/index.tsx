@@ -1,6 +1,6 @@
 'use client';
 
-import { AuthLayout } from '@fitpack/ui-web';
+import { AuthLayout, useCookieConsent } from '@fitpack/ui-web';
 import { usePathname } from 'next/navigation';
 import { ADMIN_AUTH_COPY, ADMIN_HIGHLIGHTS } from './data';
 import { SDots, SFloat, SNumber, SProgress, SRow, SStack } from './styles';
@@ -39,17 +39,21 @@ const Showcase = () => (
 );
 
 /** Split sign-in layout for staff; only the form changes between auth screens. */
-export const AuthCard = ({ companyName, suffix, children }: TAuthCardProps) => (
-  <AuthLayout
-    companyName={companyName}
-    suffix={suffix}
-    pathname={usePathname()}
-    headline={ADMIN_AUTH_COPY.headline}
-    description={ADMIN_AUTH_COPY.description}
-    highlights={ADMIN_HIGHLIGHTS}
-    showcase={<Showcase />}
-    footnote="Pristup samo za zaposlene. Sve radnje se beleže."
-  >
-    {children}
-  </AuthLayout>
-);
+export const AuthCard = ({ companyName, suffix, children }: TAuthCardProps) => {
+  const consent = useCookieConsent();
+  return (
+    <AuthLayout
+      onCookieSettings={consent.openPreferences}
+      companyName={companyName}
+      suffix={suffix}
+      pathname={usePathname()}
+      headline={ADMIN_AUTH_COPY.headline}
+      description={ADMIN_AUTH_COPY.description}
+      highlights={ADMIN_HIGHLIGHTS}
+      showcase={<Showcase />}
+      footnote="Pristup samo za zaposlene. Sve radnje se beleže."
+    >
+      {children}
+    </AuthLayout>
+  );
+};

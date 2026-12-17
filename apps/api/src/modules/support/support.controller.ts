@@ -22,7 +22,12 @@ import {
 } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { CurrentPrincipal, Public, RequirePermissions } from '../../common/auth/auth.decorators.js';
+import {
+  AllowWithoutLegalAcceptance,
+  CurrentPrincipal,
+  Public,
+  RequirePermissions,
+} from '../../common/auth/auth.decorators.js';
 import { type TAuthPrincipal } from '../../common/auth/principal.js';
 import { AppException } from '../../common/exceptions/app.exception.js';
 import { APP_CONFIG } from '../../config/config.module.js';
@@ -162,6 +167,7 @@ export class AdminSupportController {
 /** The customer's conversations with support (web and phone). */
 @ApiTags('support')
 @Controller('me/support')
+@AllowWithoutLegalAcceptance()
 export class MySupportController {
   constructor(private readonly support: SupportService) {}
 

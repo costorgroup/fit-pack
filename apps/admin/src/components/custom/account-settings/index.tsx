@@ -298,7 +298,8 @@ export const DeviceSettings = () => {
           {sessions.data?.map((s) => (
             <SSession key={s.id}>
               <span>
-                <strong>{CLIENT_LABELS[s.clientType] ?? s.clientType}</strong>
+                <strong>{s.deviceLabel}</strong>{' '}
+                <SMuted>· {CLIENT_LABELS[s.clientType] ?? s.clientType}</SMuted>
                 {s.current && (
                   <>
                     {' '}

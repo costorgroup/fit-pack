@@ -27,7 +27,7 @@ import { mealDays } from '../pricing/calc/duration.js';
 import { consumptionDates, type TDaysPerWeek } from '../pricing/calc/schedule.js';
 import { effectivePriceBook } from '../pricing/price-books.service.js';
 import { QuotesService } from '../pricing/quotes.service.js';
-import { PushService } from '../push/push.service.js';
+import { NotificationCenterService } from '../push/notification-center.service.js';
 import type { RenewalBannerDto, RenewalDto } from './dto/renewal.dto.js';
 
 type TDb = Prisma.TransactionClient | PrismaService;
@@ -78,7 +78,7 @@ export class RenewalService implements OnModuleInit, OnModuleDestroy {
     private readonly prisma: PrismaService,
     private readonly quotes: QuotesService,
     private readonly outbox: EmailOutboxService,
-    private readonly push: PushService,
+    private readonly center: NotificationCenterService,
     private readonly clock: Clock,
     @Inject(APP_CONFIG) private readonly config: TAppConfig,
   ) {}
@@ -183,6 +183,15 @@ export class RenewalService implements OnModuleInit, OnModuleDestroy {
       options: [],
     });
     if (sub.status === 'CANCELLED') return refuse('Paket je otkazan.');
+    const move = await this.prisma.cityChangeRequest.findFirst({
+      where: { userId: sub.userId, status: { in: ['PENDING', 'SCHEDULED'] } },
+      include: { toCity: true },
+    });
+    if (move) {
+      return refuse(
+        `Prelazite u grad ${move.toCity.name}: novi paket izaberite posle promene grada.`,
+      );
+    }
     const address = await this.prisma.customerAddress.findFirst({
       where: { id: sub.addressId, deletedAt: null },
     });
@@ -377,7 +386,8 @@ export class RenewalService implements OnModuleInit, OnModuleDestroy {
             link,
           }),
         });
-        await this.push.enqueue(tx, {
+        await this.center.send(tx, {
+          category: 'REMINDERS',
           userId: sub.userId,
           template: 'renewal_reminder',
           title: s.trial

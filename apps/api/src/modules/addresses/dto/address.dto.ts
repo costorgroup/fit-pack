@@ -70,6 +70,7 @@ export class AddressDto {
   @ApiProperty({ type: String, nullable: true }) deliveryNotes: string | null;
   @ApiProperty() lat: number;
   @ApiProperty() lng: number;
+  @ApiProperty() cityId: string;
   @ApiProperty() cityName: string;
   @ApiProperty({ type: String, nullable: true }) zoneName: string | null;
   @ApiProperty() isDefault: boolean;

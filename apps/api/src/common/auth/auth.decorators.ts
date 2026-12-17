@@ -9,6 +9,7 @@ export const REQUIRE_VERIFIED_EMAIL_KEY = 'auth:requireVerifiedEmail';
 export const STAFF_ONLY_KEY = 'auth:staffOnly';
 export const ALLOW_WITHOUT_MFA_KEY = 'auth:allowWithoutMfa';
 export const HOUSEHOLD_SCOPED_KEY = 'auth:householdScoped';
+export const ALLOW_WITHOUT_LEGAL_KEY = 'auth:allowWithoutLegal';
 /** Header naming the household member the signed-in customer acts for (ADR 019). */
 export const PERSON_HEADER = 'x-fp-person';
 
@@ -24,6 +25,14 @@ export const StaffOnly = () => SetMetadata(STAFF_ONLY_KEY, true);
 
 /** Staff routes reachable before two-factor enrollment (enrollment itself, profile). */
 export const AllowWithoutMfa = () => SetMetadata(ALLOW_WITHOUT_MFA_KEY, true);
+
+/**
+ * Customer routes that stay reachable while updated terms / privacy policy are not yet
+ * confirmed (ADR 037): the review itself, account and security, support, billing history,
+ * cancellation requests and privacy rights. Every other customer route answers
+ * `LEGAL_ACCEPTANCE_REQUIRED` until the person confirms.
+ */
+export const AllowWithoutLegalAcceptance = () => SetMetadata(ALLOW_WITHOUT_LEGAL_KEY, true);
 
 /**
  * Customer routes that may act for a household member: with the `x-fp-person` header the

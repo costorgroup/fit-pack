@@ -179,7 +179,7 @@ export class AdminController {
       this.prisma.user.findMany({
         where,
         include: {
-          customerProfile: true,
+          customerProfile: { include: { city: true } },
           managedBy: { select: { email: true } },
           _count: { select: { addresses: { where: { deletedAt: null } } } },
         },
@@ -202,6 +202,7 @@ export class AdminController {
         status: u.status,
         onboardingState: u.customerProfile?.onboardingState ?? 'NOT_STARTED',
         addressCount: u._count.addresses,
+        cityName: u.customerProfile?.city?.name ?? null,
         createdAt: u.createdAt.toISOString(),
       })),
     };

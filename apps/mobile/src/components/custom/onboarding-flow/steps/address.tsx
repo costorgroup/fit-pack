@@ -48,7 +48,12 @@ const LABELS: Record<TField, string> = {
   deliveryNotes: 'Napomena za dostavljača (opciono)',
 };
 
-/** Saved address, or a new one in three screens: map pin → street → courier details. */
+type TCity = { id: string; name: string; centerLat: number; centerLng: number };
+
+/**
+ * City first (ADR 034), then a saved address in that city or a new one in three screens: map
+ * pin → street → courier details. After the first order the city changes only by request.
+ */
 export const AddressStep = (props: TStepProps) => {
   const addresses = useQuery({
     queryKey: ['me', 'addresses'],
@@ -58,28 +63,46 @@ export const AddressStep = (props: TStepProps) => {
     queryKey: ['public', 'cities'],
     queryFn: () => unwrap(api.GET('/v1/public/cities')),
   });
-  const city = cities.data?.[0];
-  if (addresses.isPending || cities.isPending) return null;
-  if (!city)
+  const myCity = useQuery({
+    queryKey: ['me', 'city'],
+    queryFn: () => unwrap(api.GET('/v1/me/city')),
+  });
+  if (addresses.isPending || cities.isPending || myCity.isPending) return null;
+  const list = (cities.data ?? []) as TCity[];
+  if (list.length === 0)
     return <Alert tone="warning" message="Dostava trenutno nije dostupna ni u jednom gradu." />;
   return (
     <AddressFlow
       {...props}
       saved={addresses.data ?? []}
-      center={{ latitude: Number(city.centerLat), longitude: Number(city.centerLng) }}
-      cityName={city.name}
+      cities={list}
+      currentCityId={myCity.data?.city?.id ?? null}
+      canChooseCity={!!myCity.data?.canChooseFreely || !myCity.data?.city}
     />
   );
 };
 
 const AddressFlow = ({
-  saved,
-  center,
-  cityName,
+  saved: allSaved,
+  cities,
+  currentCityId,
+  canChooseCity,
   ...props
-}: TStepProps & { saved: TAddress[]; center: TLatLng; cityName: string }) => {
+}: TStepProps & {
+  saved: TAddress[];
+  cities: TCity[];
+  currentCityId: string | null;
+  canChooseCity: boolean;
+}) => {
   const { onboarding, onDone } = props;
   const queryClient = useQueryClient();
+  const [cityId, setCityId] = useState<string>(
+    currentCityId ?? (cities.length === 1 ? cities[0]!.id : ''),
+  );
+  const city = cities.find((c) => c.id === cityId) ?? cities[0]!;
+  const center = { latitude: Number(city.centerLat), longitude: Number(city.centerLng) };
+  const cityName = city.name;
+  const saved = allSaved.filter((a) => a.cityId === city.id);
   const [choice, setChoice] = useState<string>(
     saved.some((a) => a.id === onboarding.addressId)
       ? onboarding.addressId!
@@ -87,13 +110,22 @@ const AddressFlow = ({
         ? ''
         : NEW,
   );
-  const keys =
+  type TKey = 'city' | 'list' | 'pin' | 'street' | 'extras';
+  const addressKeys: readonly TKey[] =
     saved.length === 0
-      ? (['pin', 'street', 'extras'] as const)
+      ? ['pin', 'street', 'extras']
       : choice === NEW
-        ? (['list', 'pin', 'street', 'extras'] as const)
-        : (['list'] as const);
-  const screens = useScreens<'list' | 'pin' | 'street' | 'extras'>(keys, props);
+        ? ['list', 'pin', 'street', 'extras']
+        : ['list'];
+  const screens = useScreens<TKey>(canChooseCity ? ['city', ...addressKeys] : addressKeys, props);
+  const chooseCity = useMutation({
+    mutationFn: () => unwrap(api.PUT('/v1/me/city', { body: { cityId } })),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['me', 'city'] });
+      await queryClient.invalidateQueries({ queryKey: ['me', 'addresses'] });
+      screens.next();
+    },
+  });
   const [location, setLocation] = useState<TLatLng | null>(null);
   const [source, setSource] = useState<'USER_PINNED' | 'DEVICE_LOCATION'>('USER_PINNED');
   const [formError, setFormError] = useState<string | null>(null);
@@ -112,7 +144,11 @@ const AddressFlow = ({
       ),
     enabled: !!location,
   });
-  const ok = location && coverage.data ? coverage.data.serviceable : null;
+  // In the zone and in the chosen city.
+  const ok =
+    location && coverage.data
+      ? coverage.data.serviceable && coverage.data.cityId === city.id
+      : null;
   const { control, handleSubmit, formState, trigger } = useForm<TAddressForm>({
     resolver: zodResolver(addressSchema),
     defaultValues: { street: '', houseNumber: '', postalCode: '34000' },
@@ -164,12 +200,38 @@ const AddressFlow = ({
     />
   );
 
+  if (screens.key === 'city')
+    return (
+      <WizardStep
+        screenKey="city"
+        title="U kom gradu želite dostavu?"
+        hint="Adresu birate u ovom gradu. Kasnije grad menjate zahtevom u profilu."
+        illustration="location"
+        error={chooseCity.isError ? errorMessage(chooseCity.error) : null}
+        submitting={chooseCity.isPending}
+        submitDisabled={!cityId}
+        onBack={screens.back}
+        onSubmit={() => (cityId === currentCityId ? screens.next() : chooseCity.mutate())}
+      >
+        <OptionCards
+          legend="Grad"
+          value={cityId}
+          onChange={(id) => {
+            setCityId(id);
+            setChoice('');
+            setLocation(null);
+          }}
+          options={cities.map((c) => ({ value: c.id, label: c.name, illustration: 'location' }))}
+        />
+      </WizardStep>
+    );
+
   if (screens.key === 'list')
     return (
       <WizardStep
         screenKey="list"
         title="Gde da dostavljamo?"
-        hint="Izaberite sačuvanu adresu ili dodajte novu."
+        hint={`Grad: ${cityName}. Izaberite sačuvanu adresu ili dodajte novu.`}
         illustration="home"
         error={choose.isError ? errorMessage(choose.error) : null}
         submitting={choose.isPending}

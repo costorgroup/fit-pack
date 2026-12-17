@@ -36,7 +36,10 @@ check before go-live.
 
 | Item                                                                                                   | Status | Owner                      |
 | ------------------------------------------------------------------------------------------------------ | ------ | -------------------------- |
-| Terms of sale, privacy, cookies, allergen policy, complaints — reviewed and recorded in admin          | ⛔     | Lawyer                     |
+| Terms of use, privacy and cookie policy published as legal documents with review (ADR 037)             | ⛔     | Lawyer                     |
+| Cookie registry classification reviewed; first consent revision published (ADR 037)                    | ⛔     | Lawyer                     |
+| Treatment of customers who decline updated terms (existing subscriptions, refunds) (ADR 037)           | ⛔     | Lawyer                     |
+| Terms of sale (checkout), allergen policy, complaints — reviewed and recorded in admin                 | ⛔     | Lawyer                     |
 | Retention periods for anonymised accounts' orders, payments, fiscal and food-safety records            | ⛔     | Lawyer                     |
 | Consent text for body data (nutrition profile, ADR 018) and its legal basis                            | ⛔     | Lawyer                     |
 | Allergen review of every real ingredient (unreviewed ones block recipe approval, ADR 017)              | ⛔     | Food technologist          |

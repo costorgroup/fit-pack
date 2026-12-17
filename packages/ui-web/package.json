@@ -20,8 +20,10 @@
     "@emotion/cache": "11.14.0",
     "@emotion/react": "11.14.0",
     "@emotion/styled": "11.14.1",
+    "@fitpack/contracts": "workspace:*",
     "@fitpack/i18n": "workspace:*",
     "@fitpack/theme": "workspace:*",
+    "@fitpack/utils": "workspace:*",
     "@fontsource-variable/dm-sans": "5.3.0",
     "@fontsource/m-plus-u": "5.3.1",
     "@fontsource/poppins": "5.3.0"

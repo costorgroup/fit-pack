@@ -5,11 +5,17 @@ import { usePresence } from '../../../hooks/use-presence';
 import { Icon } from '../../ui/icon';
 import { initials } from './data';
 import { SAvatar, SAvatarButton, SMenu, SMenuAnchor, SMenuHeader, SMenuList } from './styles';
-import type { TDashboardLink, TDashboardNavItem, TDashboardUser } from './types';
+import type {
+  TDashboardLink,
+  TDashboardNavItem,
+  TDashboardUser,
+  TDashboardUserAction,
+} from './types';
 
 type TUserMenuProps = {
   user: TDashboardUser;
   links?: readonly (TDashboardNavItem & { icon?: string })[];
+  actions?: readonly TDashboardUserAction[];
   linkComponent: TDashboardLink;
   onLogout?: () => void;
   placement: 'right' | 'below';
@@ -19,6 +25,7 @@ type TUserMenuProps = {
 export const UserMenu = ({
   user,
   links = [],
+  actions = [],
   linkComponent: Link,
   onLogout,
   placement,
@@ -82,6 +89,20 @@ export const UserMenu = ({
                   <Icon path={link.icon} />
                   {link.label}
                 </Link>
+              </li>
+            ))}
+            {actions.map((action) => (
+              <li key={action.key}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    action.onClick();
+                  }}
+                >
+                  <Icon name={action.icon} />
+                  {action.label}
+                </button>
               </li>
             ))}
             {onLogout && (

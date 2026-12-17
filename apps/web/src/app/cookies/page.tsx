@@ -1,19 +1,23 @@
-import type { Metadata } from 'next';
-import { CmsArticle } from '@/components/custom/cms-article';
+import type { Metadata, Route } from 'next';
+import { LegalArticle } from '@/components/custom/legal-article';
 import { PageContainer } from '@/components/custom/page-container';
-import { getPage } from '@/lib/content';
+import { getActiveLegal } from '@/lib/legal';
 
 export const metadata: Metadata = {
-  title: 'Kolačići',
-  description: 'Koje kolačiće koristimo.',
+  title: 'Politika kolačića',
+  description: 'Koje kolačiće i druge tehnologije koristimo.',
   alternates: { canonical: '/cookies' },
 };
 
-export const revalidate = 300;
+export const revalidate = 60;
 
 const Page = async () => (
   <PageContainer>
-    <CmsArticle page={await getPage('cookies')} fallbackTitle="Kolačići" />
+    <LegalArticle
+      document={await getActiveLegal('cookies')}
+      fallbackTitle="Politika kolačića"
+      historyHref={'/legal/cookies/versions' as Route}
+    />
   </PageContainer>
 );
 

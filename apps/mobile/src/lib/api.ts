@@ -5,6 +5,15 @@ import { secureSession } from './secure-session';
 
 type TSessionListener = () => void;
 let onExpired: TSessionListener = () => undefined;
+const legalListeners = new Set<() => void>();
+
+/** Called whenever the API answers LEGAL_ACCEPTANCE_REQUIRED (ADR 037). */
+export const onLegalRequired = (listener: () => void) => {
+  legalListeners.add(listener);
+  return () => {
+    legalListeners.delete(listener);
+  };
+};
 
 /** Lets the AuthProvider react when a refresh fails (session over). */
 export const setSessionExpiredListener = (listener: TSessionListener) => {
@@ -45,5 +54,19 @@ api.use({
     const person = getActivePerson();
     if (person) request.headers.set(PERSON_HEADER, person);
     return request;
+  },
+});
+
+// Updated terms published while the app is open: the legal gate re-checks (session stays).
+api.use({
+  async onResponse({ response }) {
+    if (response.status === 403) {
+      const body = (await response
+        .clone()
+        .json()
+        .catch(() => null)) as { code?: string } | null;
+      if (body?.code === 'LEGAL_ACCEPTANCE_REQUIRED') legalListeners.forEach((l) => l());
+    }
+    return response;
   },
 });

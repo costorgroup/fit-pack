@@ -11,19 +11,20 @@ describe('ThemeModeSwitch', () => {
     expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
   });
 
-  it('applies and persists an explicit choice, and clears it for system', async () => {
+  it('applies and persists an explicit choice, and keeps "system" as a choice too', async () => {
     renderWithTheme(<ThemeModeSwitch />);
     await userEvent.click(screen.getByRole('radio', { name: 'Tamna' }));
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
-    expect(window.localStorage.getItem('fp-theme-mode')).toBe('dark');
+    expect(document.cookie).toContain('fp-theme=dark');
 
     await userEvent.click(screen.getByRole('radio', { name: 'Sistemska' }));
     expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
-    expect(window.localStorage.getItem('fp-theme-mode')).toBeNull();
+    expect(document.documentElement.getAttribute('data-theme-preference')).toBe('system');
+    expect(document.cookie).toContain('fp-theme=system');
   });
 
   it('restores a stored preference', () => {
-    window.localStorage.setItem('fp-theme-mode', 'light');
+    document.cookie = 'fp-theme=light; path=/';
     renderWithTheme(<ThemeModeSwitch />);
     expect(screen.getByRole('radio', { name: 'Svetla' })).toHaveProperty('checked', true);
   });

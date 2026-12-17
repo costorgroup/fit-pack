@@ -6,6 +6,7 @@ import { AppException } from '../../common/exceptions/app.exception.js';
 import { normalizeSerbianPhone } from '../../common/phone/serbian-phone.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import { type MeDto, type SessionDto, type UpdateMeDto } from './dto/me.dto.js';
+import { deviceLabel } from '../../common/http/device-label.js';
 
 @Injectable()
 export class UsersService {
@@ -95,6 +96,7 @@ export class UsersService {
       id: s.id,
       clientType: s.clientType,
       userAgent: s.userAgent,
+      deviceLabel: s.deviceLabel ?? deviceLabel(s.clientType, s.userAgent),
       createdAt: s.createdAt.toISOString(),
       lastUsedAt: s.lastUsedAt.toISOString(),
       current: s.id === principal.sessionId,

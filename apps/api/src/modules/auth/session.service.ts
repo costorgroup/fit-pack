@@ -5,6 +5,7 @@ import { randomToken, sha256Hex } from '../../common/security/crypto.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { TokenService } from './token.service.js';
+import { deviceLabel } from '../../common/http/device-label.js';
 
 const DAY_MS = 86_400_000;
 export const SESSION_LIFETIME_MS: Record<SessionAudience, number> = {
@@ -46,6 +47,7 @@ export class SessionService {
         audience: input.audience,
         clientType: input.clientType,
         userAgent: input.userAgent?.slice(0, 512) ?? null,
+        deviceLabel: deviceLabel(input.clientType, input.userAgent),
         expiresAt,
         refreshTokens: { create: { tokenHash: sha256Hex(refreshToken), expiresAt } },
       },

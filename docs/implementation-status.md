@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2026-11-29 · Completed: **Phases 0–7**, Phase 8 multi-city/kitchen and routing/ETA, ADRs 016–032, mobile parity, the catalog/menu rework (ADR 023–026) driver splitting/map/confirmations (ADR 027) staff account + driver map (ADR 028) 7/21-day plans with a trial day (ADR 029) and renewal reminders (ADR 030) · Next: pilot launch blockers (`docs/launch-readiness.md`)
+Last updated: 2026-11-29 · Completed: **Phases 0–7**, Phase 8 multi-city/kitchen and routing/ETA, ADRs 016–035, mobile parity, the catalog/menu rework (ADR 023–026) driver splitting/map/confirmations (ADR 027) staff account + driver map (ADR 028) 7/21-day plans with a trial day (ADR 029) and renewal reminders (ADR 030) · Next: pilot launch blockers (`docs/launch-readiness.md`)
 
 Production hostnames: `fitpack.rs` (website), `app.fitpack.rs` (customer app),
 `admin.fitpack.rs` (admin), `api.fitpack.rs` (API).
@@ -893,6 +893,101 @@ The files are in `infra/deploy/`; the guide is `docs/ops-runbooks/staging-deploy
   - the built API started in `staging` mode with only environment variables.
 
   The images themselves still need a first build on the server.
+
+## Notification center and security notices ✅ (2026-12-16)
+
+Decisions are in ADR 033 (migration `20261216090000_notification_center`).
+
+- **Bell and center:** a bell with the unread count, and an "Obaveštenja" center on web and
+  phone. Every notice is kept there: reminders, delivery, support, orders and security.
+- **New-device sign-in:** an e-mail and a notice, with "Nisam bio ja", which signs out all
+  devices and sends a new-password link.
+- **More security notices:** lockout and password-change notices.
+- **Device lists** show device names ("Chrome na Windows-u").
+- **Demo seed:** the demo menu now continues after 2026-12-20, with an open-ended rotation.
+- **Verified:**
+  - integration tests (21 files, 121 tests);
+  - unit tests in all packages;
+  - monorepo typecheck and lint;
+  - bell and center checked in the browser.
+
+## The customer's city: chosen first, changed by staff or on request ✅ (2026-12-17)
+
+Decisions are in ADR 034 (migration `20261217090000_customer_city`).
+
+- **Onboarding** (web and phone) asks for the city first; addresses, the map and quotes stay
+  within it.
+- **Choosing and changing the city:**
+  - the customer chooses freely until the first order, then sends a request (Profil › Lični
+    podaci › Grad dostave);
+  - staff approve or reject it (Zahtevi za izmenu › Promena grada), or change the city directly
+    (Kupci › Grad › Promeni).
+- **Timing:**
+  - "posle kraja paketa" schedules the move for the day after the last day with meals;
+  - "što pre" cancels the open days for a refund or credit; locked days are still delivered,
+    then the move happens.
+- **Verified:**
+  - integration tests (22 files, 124 tests);
+  - unit tests in all packages;
+  - monorepo typecheck and lint;
+  - the e2e onboarding journey;
+  - screens checked in the browser.
+
+## Announcements for everyone ✅ (2026-12-17)
+
+Decisions are in ADR 035 (migration `20261218090000_announcements`).
+
+- **Admin › Kupci › Obaveštenja:**
+  - maintenance, price changes and news;
+  - for all customers, one city, customers with an active plan, or staff;
+  - the number of recipients is shown before sending;
+  - sent now or scheduled; can be cancelled, and a banner can be taken down early.
+- **Channels:**
+  - the notification center, always;
+  - a banner in the app for a chosen period: web, phone home screen, and the admin for staff;
+  - e-mail and push when chosen. News e-mails go only to customers who agreed to news.
+- **Delivery:** a job sends in batches of 500; nobody gets the same announcement twice.
+- **Permission:** `announcements.send`, for the super administrator and the operations manager.
+- **Verified:**
+  - integration tests (23 files, 127 tests);
+  - unit tests in all packages;
+  - monorepo typecheck and lint;
+  - screens checked in the browser.
+
+## Theme menu, cookie consent and legal documents ✅ (2026-12-17)
+
+Decisions are in ADR 037 (migration `20261220090000_legal_documents_cookie_consent`); operations
+in `docs/ops-runbooks/legal-and-consent.md`.
+
+- **Theme:**
+  - the preference is in a first-party `fp-theme` cookie, set before paint (no flash, no wrong
+    icon) and synced across tabs;
+  - the footer has an icon button that opens the theme modal (as in app and admin) and a cookie
+    settings icon.
+- **Cookie consent:**
+  - categories, a registry and immutable published revisions with material-change detection;
+  - a fail-closed provider with code-defined adapters only;
+  - banner and preferences dialog (only when something optional is offered: today nothing is);
+  - append-only receipts without personal data;
+  - admin Pravno i privatnost › Registar kolačića, Kategorije kolačića, Objava i istorija
+    saglasnosti.
+- **Legal documents:**
+  - versioned terms, privacy and cookie policy (immutable after publication, one in force);
+  - registration confirms the exact versions;
+  - a server-side gate (`LEGAL_ACCEPTANCE_REQUIRED`) with a blocking review on web and phone;
+  - public pages and version history on the website;
+  - admin Pravni dokumenti with preview, review record, publish and completion counts.
+- **Permissions:** `legal.manage` (super admin, content editor), `legal.publish` (super admin).
+- **Not published automatically:** the old CMS texts are drafts; development publishes only a
+  necessary-only cookie revision.
+- **Verified:**
+  - integration tests (25 files, 144 tests, incl. `legal.int.test` and
+    `cookie-consent.int.test`);
+  - unit tests in all packages;
+  - monorepo typecheck and lint;
+  - Playwright `theme`, `consent` and `legal` specs (desktop + Pixel 7);
+  - iOS `expo export`;
+  - screens checked in the browser.
 
 ## Open items owned by the business
 

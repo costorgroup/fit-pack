@@ -18,6 +18,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { type ReactNode, useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { LegalGateHost } from '@/components/custom/legal-review/host';
 import { AuthProvider } from '@/lib/auth';
 import { configurePush } from '@/lib/push';
 import { themeStorage } from '@/lib/theme-storage';
@@ -52,6 +53,7 @@ const ThemedStack = () => {
         <Stack.Screen name="household" options={{ title: 'Domaćinstvo' }} />
         <Stack.Screen name="progress" options={{ title: 'Moji ciljevi' }} />
         <Stack.Screen name="renew" options={{ title: 'Obnova paketa' }} />
+        <Stack.Screen name="notifications" options={{ title: 'Obaveštenja' }} />
         <Stack.Screen name="support/index" options={{ title: 'Podrška' }} />
         <Stack.Screen name="support/[id]" options={{ title: 'Prepiska' }} />
         <Stack.Screen name="settings/[page]" options={{ title: 'Podešavanja' }} />
@@ -60,7 +62,9 @@ const ThemedStack = () => {
           options={{ title: 'Podaci o sebi', presentation: 'modal' }}
         />
         <Stack.Screen name="ui-kit" options={{ title: 'UI komponente' }} />
+        <Stack.Screen name="legal/[type]" options={{ title: 'Dokument', presentation: 'modal' }} />
       </Stack>
+      <LegalGateHost />
     </>
   );
 };

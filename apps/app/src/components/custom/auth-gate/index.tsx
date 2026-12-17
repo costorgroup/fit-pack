@@ -6,6 +6,7 @@ import type { Route } from 'next';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { useSession } from '@/lib/session';
+import { LegalGate } from '../legal-gate';
 import type { TAuthGateProps } from './types';
 
 /**
@@ -39,5 +40,5 @@ export const AuthGate = ({ companyName, children }: TAuthGateProps) => {
     );
   }
   if (!session.data) return <SessionSplash companyName={companyName} />;
-  return <>{children}</>;
+  return <LegalGate companyName={companyName}>{children}</LegalGate>;
 };

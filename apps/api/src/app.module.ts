@@ -19,6 +19,10 @@ import { AnalyticsModule } from './modules/analytics/analytics.module.js';
 import { ContentModule } from './modules/content/content.module.js';
 import { PrivacyModule } from './modules/privacy/privacy.module.js';
 import { SupportModule } from './modules/support/support.module.js';
+import { CustomerCityModule } from './modules/customer-city/customer-city.module.js';
+import { AnnouncementsModule } from './modules/announcements/announcements.module.js';
+import { LegalModule } from './modules/legal/legal.module.js';
+import { CookieConsentModule } from './modules/cookie-consent/cookie-consent.module.js';
 import { SystemModule } from './modules/system/system.module.js';
 import { FiscalModule } from './modules/fiscal/fiscal.module.js';
 import { DevMailboxModule } from './modules/dev-mailbox/dev-mailbox.module.js';
@@ -50,6 +54,7 @@ export class AppModule {
         DatabaseModule,
         RedisModule,
         AuditModule,
+        LegalModule,
         EmailModule,
         PushModule.forRoot(config),
         AuthModule,
@@ -69,6 +74,9 @@ export class AppModule {
         ContentModule,
         PrivacyModule,
         SupportModule,
+        CustomerCityModule,
+        AnnouncementsModule,
+        CookieConsentModule,
         SystemModule,
         PaymentsModule.forRoot(config),
         KitchenModule,

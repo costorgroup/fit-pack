@@ -40,6 +40,9 @@ export const PERMISSIONS = {
   'staff.manage': 'Zaposleni, uloge i dozvole',
   'audit.read': 'Revizioni trag',
   'support.inbox': 'Sanduče podrške: čitanje i odgovaranje kupcima',
+  'announcements.send': 'Obaveštenja za sve korisnike (održavanje, cene, novosti)',
+  'legal.manage': 'Pravni dokumenti i kolačići: nacrti, kategorije i registar',
+  'legal.publish': 'Objavljivanje pravnih dokumenata i podešavanja kolačića',
 } as const;
 
 export type TPermissionCode = keyof typeof PERMISSIONS;
@@ -78,6 +81,7 @@ export const ROLES: Record<
       'audit.read',
       'cash.settle',
       'support.inbox',
+      'announcements.send',
     ],
   },
   KITCHEN_MANAGER: {
@@ -160,6 +164,6 @@ export const ROLES: Record<
     name: 'Urednik sadržaja',
     description: 'Sadržaj sajta',
     isStaff: true,
-    permissions: ['content.write'],
+    permissions: ['content.write', 'legal.manage'],
   },
 };

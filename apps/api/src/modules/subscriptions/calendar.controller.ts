@@ -12,7 +12,11 @@ import {
 } from '@nestjs/common';
 import { ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
-import { CurrentPrincipal, HouseholdScoped } from '../../common/auth/auth.decorators.js';
+import {
+  AllowWithoutLegalAcceptance,
+  CurrentPrincipal,
+  HouseholdScoped,
+} from '../../common/auth/auth.decorators.js';
 import { type TAuthPrincipal } from '../../common/auth/principal.js';
 import { QuoteDto } from '../pricing/dto/pricing.dto.js';
 import { CalendarService } from './calendar.service.js';
@@ -40,6 +44,7 @@ export class CalendarController {
   ) {}
 
   @Get('overview')
+  @AllowWithoutLegalAcceptance()
   @ApiOperation({
     operationId: 'getMyOverview',
     summary: 'Next cutoff, next delivery, action items',
@@ -126,6 +131,7 @@ export class CalendarController {
   }
 
   @Post('change-requests')
+  @AllowWithoutLegalAcceptance()
   @ApiOperation({ operationId: 'createChangeRequest' })
   @ApiOkResponse({ type: ChangeRequestDto })
   createRequest(@CurrentPrincipal() p: TAuthPrincipal, @Body() dto: CreateChangeRequestDto) {
@@ -133,6 +139,7 @@ export class CalendarController {
   }
 
   @Get('change-requests')
+  @AllowWithoutLegalAcceptance()
   @ApiOperation({ operationId: 'listMyChangeRequests' })
   @ApiOkResponse({ type: [ChangeRequestDto] })
   requests(@CurrentPrincipal() p: TAuthPrincipal) {

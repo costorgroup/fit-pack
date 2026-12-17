@@ -192,6 +192,10 @@ export class OnboardingService {
     if (!address.deliveryZoneId) {
       throw new AppException('ADDRESS_NOT_SERVICEABLE', HttpStatus.UNPROCESSABLE_ENTITY);
     }
+    const profile = await this.prisma.customerProfile.findUnique({ where: { userId } });
+    if (profile?.cityId && profile.cityId !== address.cityId) {
+      throw new AppException('ADDRESS_OTHER_CITY', HttpStatus.UNPROCESSABLE_ENTITY);
+    }
     return this.save(userId, 'ADDRESS', { addressId: address.id });
   }
 

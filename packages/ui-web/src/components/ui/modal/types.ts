@@ -9,6 +9,8 @@ export type TModalProps = {
   onClose: () => void;
   title: ReactNode;
   description?: ReactNode;
+  /** Shown above the title, e.g. a logo tile. */
+  media?: ReactNode;
   children?: ReactNode;
   /** Footer buttons, right-aligned (stacked on phones). */
   actions?: ReactNode;
@@ -16,4 +18,9 @@ export type TModalProps = {
   /** `alertdialog` for confirmations that interrupt a flow. */
   role?: 'dialog' | 'alertdialog';
   closeLabel?: string;
+  /**
+   * `false` for a required step (e.g. reviewing updated terms): no close button, Escape and the
+   * backdrop do nothing. The dialog must then offer its own way out (e.g. sign out).
+   */
+  dismissible?: boolean;
 };

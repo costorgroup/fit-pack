@@ -4,6 +4,182 @@
  */
 
 export interface paths {
+  '/v1/legal/documents': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['listActiveLegalDocuments'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/legal/documents/versions/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['getLegalDocumentVersion'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/legal/documents/{type}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['getActiveLegalDocument'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/legal/documents/{type}/versions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['listLegalDocumentVersions'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/legal/status': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['getLegalStatus'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/legal/acceptances': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['acceptLegalDocuments'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/legal/documents': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['listLegalVersionsAdmin'];
+    put?: never;
+    post: operations['createLegalDraft'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/legal/documents/stats': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['getLegalStats'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/legal/documents/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['getLegalVersionAdmin'];
+    put: operations['updateLegalDraft'];
+    post?: never;
+    delete: operations['discardLegalDraft'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/legal/documents/{id}/legal-review': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['recordLegalVersionReview'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/legal/documents/{id}/publish': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['publishLegalVersion'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/email/unsubscribe/info': {
     parameters: {
       query?: never;
@@ -66,6 +242,55 @@ export interface paths {
     put?: never;
     /** Stop notifications on this phone */
     post: operations['unregisterPushDevice'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/notifications': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['listNotifications'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/notifications/unread': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Count for the bell badge */
+    get: operations['unreadNotifications'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/notifications/read': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['markNotificationsRead'];
     delete?: never;
     options?: never;
     head?: never;
@@ -249,6 +474,23 @@ export interface paths {
     put?: never;
     /** Set password from a staff invitation */
     post: operations['acceptStaffInvite'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/auth/not-me': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** "Nisam bio ja": sign out every device and send a new-password link */
+    post: operations['notMe'];
     delete?: never;
     options?: never;
     head?: never;
@@ -3255,6 +3497,477 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/me/city': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['getMyCity'];
+    /** Before the first order only */
+    put: operations['chooseMyCity'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/city-change-requests': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['requestCityChange'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/city-change-requests/{id}/withdraw': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['withdrawCityChange'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/city-change-requests': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['listCityChanges'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/city-change-requests/{id}/approve': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['approveCityChange'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/city-change-requests/{id}/reject': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['rejectCityChange'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/customers/{id}/city': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['getCustomerCity'];
+    put: operations['changeCustomerCity'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/announcements': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Announcement banners to show now */
+    get: operations['listMyBanners'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/announcements': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['listAnnouncements'];
+    put?: never;
+    /** Save a draft */
+    post: operations['createAnnouncement'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/announcements/audience': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** How many it would reach */
+    get: operations['countAnnouncementAudience'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/announcements/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['updateAnnouncement'];
+    post?: never;
+    /** Drafts only */
+    delete: operations['deleteAnnouncement'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/announcements/{id}/publish': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Send now or schedule */
+    post: operations['publishAnnouncement'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/announcements/{id}/cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Stop a scheduled one or end a banner */
+    post: operations['cancelAnnouncement'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/privacy/cookies/configuration': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['getCookieConsentConfiguration'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/privacy/cookies/consent': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['getCookieConsent'];
+    put?: never;
+    post: operations['recordCookieConsent'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/privacy/cookies/categories': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['listCookieCategories'];
+    put?: never;
+    post: operations['createCookieCategory'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/privacy/cookies/categories/order': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['reorderCookieCategories'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/privacy/cookies/categories/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['updateCookieCategory'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/privacy/cookies/categories/{id}/archive': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['archiveCookieCategory'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/privacy/cookies/categories/{id}/restore': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['restoreCookieCategory'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/privacy/cookies/definitions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['listCookieDefinitions'];
+    put?: never;
+    post: operations['createCookieDefinition'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/privacy/cookies/definitions/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['updateCookieDefinition'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/privacy/cookies/definitions/{id}/archive': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['archiveCookieDefinition'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/privacy/cookies/definitions/{id}/restore': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['restoreCookieDefinition'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/privacy/cookies/draft': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['getCookieConsentDraft'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/privacy/cookies/publish': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['publishCookieConsent'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/privacy/cookies/revisions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['listCookieConsentRevisions'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/privacy/cookies/revisions/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['getCookieConsentRevision'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/privacy/cookies/stats': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['getCookieConsentStats'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/admin/system/readiness': {
     parameters: {
       query?: never;
@@ -4744,6 +5457,153 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    LegalDocumentDto: {
+      id: string;
+      /** @enum {string} */
+      type: 'TERMS_AND_CONDITIONS' | 'PRIVACY_POLICY' | 'COOKIE_POLICY';
+      versionLabel: string;
+      title: string;
+      locale: string;
+      changeSummary: string | null;
+      requiresReview: boolean;
+      /** @enum {string} */
+      status: 'DRAFT' | 'ACTIVE' | 'SUPERSEDED' | 'DISCARDED';
+      effectiveAt: string | null;
+      publishedAt: string | null;
+      supersededAt: string | null;
+      /** @description No legal review is recorded for this version */
+      pendingLegalReview: boolean;
+      /**
+       * @description What a customer does with this document type (NONE: information only)
+       * @enum {string}
+       */
+      requiredAction: 'ACCEPTED' | 'ACKNOWLEDGED' | 'NONE';
+      /** @description Limited Markdown; render with the safe parser, never as HTML */
+      content: string;
+      contentHash: string | null;
+    };
+    LegalDocumentSummaryDto: {
+      id: string;
+      /** @enum {string} */
+      type: 'TERMS_AND_CONDITIONS' | 'PRIVACY_POLICY' | 'COOKIE_POLICY';
+      versionLabel: string;
+      title: string;
+      locale: string;
+      changeSummary: string | null;
+      requiresReview: boolean;
+      /** @enum {string} */
+      status: 'DRAFT' | 'ACTIVE' | 'SUPERSEDED' | 'DISCARDED';
+      effectiveAt: string | null;
+      publishedAt: string | null;
+      supersededAt: string | null;
+      /** @description No legal review is recorded for this version */
+      pendingLegalReview: boolean;
+      /**
+       * @description What a customer does with this document type (NONE: information only)
+       * @enum {string}
+       */
+      requiredAction: 'ACCEPTED' | 'ACKNOWLEDGED' | 'NONE';
+    };
+    LegalRequirementDto: {
+      /** @enum {string} */
+      type: 'TERMS_AND_CONDITIONS' | 'PRIVACY_POLICY' | 'COOKIE_POLICY';
+      /** @enum {string} */
+      action: 'ACCEPTED' | 'ACKNOWLEDGED';
+      document: components['schemas']['LegalDocumentDto'];
+    };
+    LegalStatusDto: {
+      /** @description Ordinary use of the app is allowed */
+      allowed: boolean;
+      outstanding: components['schemas']['LegalRequirementDto'][];
+    };
+    LegalAcceptanceItemDto: {
+      documentVersionId: string;
+      /** @enum {string} */
+      action: 'ACCEPTED' | 'ACKNOWLEDGED';
+    };
+    AcceptLegalDto: {
+      items: components['schemas']['LegalAcceptanceItemDto'][];
+    };
+    AdminLegalVersionDto: {
+      id: string;
+      /** @enum {string} */
+      type: 'TERMS_AND_CONDITIONS' | 'PRIVACY_POLICY' | 'COOKIE_POLICY';
+      versionLabel: string;
+      title: string;
+      locale: string;
+      changeSummary: string | null;
+      requiresReview: boolean;
+      /** @enum {string} */
+      status: 'DRAFT' | 'ACTIVE' | 'SUPERSEDED' | 'DISCARDED';
+      effectiveAt: string | null;
+      publishedAt: string | null;
+      supersededAt: string | null;
+      /** @description No legal review is recorded for this version */
+      pendingLegalReview: boolean;
+      /**
+       * @description What a customer does with this document type (NONE: information only)
+       * @enum {string}
+       */
+      requiredAction: 'ACCEPTED' | 'ACKNOWLEDGED' | 'NONE';
+      /** @description Limited Markdown; render with the safe parser, never as HTML */
+      content: string;
+      contentHash: string | null;
+      jurisdiction: string;
+      legalReviewer: string | null;
+      legalReviewedAt: string | null;
+      provenance: string | null;
+      copiedFromId: string | null;
+      createdBy: string | null;
+      updatedBy: string | null;
+      publishedBy: string | null;
+      createdAt: string;
+      updatedAt: string;
+    };
+    LegalStatsDto: {
+      versionId: string;
+      /** @enum {string} */
+      type: 'TERMS_AND_CONDITIONS' | 'PRIVACY_POLICY' | 'COOKIE_POLICY';
+      versionLabel: string;
+      /** @enum {string} */
+      action: 'ACCEPTED' | 'ACKNOWLEDGED';
+      /** @description Customers whose records cover the version in force */
+      confirmed: number;
+      /** @description Active customer accounts that can sign in */
+      customers: number;
+    };
+    CreateLegalDraftDto: {
+      /** @enum {string} */
+      type: 'TERMS_AND_CONDITIONS' | 'PRIVACY_POLICY' | 'COOKIE_POLICY';
+      /** @example 2027-01 */
+      versionLabel: string;
+      title: string;
+      content: string;
+      changeSummary?: string | null;
+      /** @description Customers must confirm this exact version again */
+      requiresReview: boolean;
+      /** @description Start from the text of this version */
+      copyFromId?: string;
+    };
+    SaveLegalDraftDto: {
+      /** @enum {string} */
+      type: 'TERMS_AND_CONDITIONS' | 'PRIVACY_POLICY' | 'COOKIE_POLICY';
+      /** @example 2027-01 */
+      versionLabel: string;
+      title: string;
+      content: string;
+      changeSummary?: string | null;
+      /** @description Customers must confirm this exact version again */
+      requiresReview: boolean;
+    };
+    LegalReviewDto: {
+      /** @description Reviewer name and firm */
+      reviewer: string;
+    };
+    PublishLegalDto: {
+      confirm: boolean;
+      /** @description Version in force when the dialog opened; publication is refused if it changed */
+      expectedActiveId?: string | null;
+    };
     UnsubscribeDto: {
       /** @example Podsetnik za obnovu paketa */
       label: string;
@@ -4770,6 +5630,39 @@ export interface components {
     PushTokenDto: {
       token: string;
     };
+    NotificationDto: {
+      id: string;
+      /** @enum {string} */
+      category:
+        | 'SECURITY'
+        | 'ACCOUNT'
+        | 'ORDERS'
+        | 'DELIVERY'
+        | 'REMINDERS'
+        | 'SUPPORT'
+        | 'ANNOUNCEMENT';
+      title: string;
+      body: string;
+      /** @description App path that opens the subject */
+      href: string | null;
+      /** @description Household member it is about */
+      personId: string | null;
+      read: boolean;
+      createdAt: string;
+    };
+    NotificationPageDto: {
+      items: components['schemas']['NotificationDto'][];
+      unread: number;
+      /** @description Pass as `before` for older ones */
+      next: string | null;
+    };
+    UnreadDto: {
+      unread: number;
+    };
+    MarkReadDto: {
+      /** @description Omit to mark everything as read */
+      ids?: string[];
+    };
     DevPushMessageDto: {
       id: string;
       userId: string;
@@ -4792,6 +5685,8 @@ export interface components {
       displayName?: string;
       /** @description Acceptance of terms of use and privacy policy. */
       acceptTerms: boolean;
+      /** @description Exact versions shown (GET /v1/legal/documents): terms ACCEPTED, privacy policy ACKNOWLEDGED. Required once documents are in force. */
+      legalAcceptances?: components['schemas']['LegalAcceptanceItemDto'][];
     };
     AcceptedDto: {
       message: string;
@@ -4869,6 +5764,9 @@ export interface components {
       token: string;
       password: string;
     };
+    NotMeDto: {
+      token: string;
+    };
     ChangePasswordDto: {
       currentPassword: string;
       newPassword: string;
@@ -4906,6 +5804,8 @@ export interface components {
       id: string;
       clientType: components['schemas']['ClientType'];
       userAgent: string | null;
+      /** @example Chrome na Windows-u */
+      deviceLabel: string;
       createdAt: string;
       lastUsedAt: string;
       current: boolean;
@@ -5069,6 +5969,7 @@ export interface components {
       deliveryNotes: string | null;
       lat: number;
       lng: number;
+      cityId: string;
       cityName: string;
       zoneName: string | null;
       isDefault: boolean;
@@ -5118,6 +6019,7 @@ export interface components {
       | 'EMAIL_NOT_VERIFIED'
       | 'TOKEN_INVALID'
       | 'ADDRESS_NOT_SERVICEABLE'
+      | 'ADDRESS_OTHER_CITY'
       | 'UNIT_CONVERSION_UNAVAILABLE'
       | 'RECIPE_NOT_EDITABLE'
       | 'RECIPE_CYCLE'
@@ -5145,6 +6047,10 @@ export interface components {
       | 'MFA_REQUIRED'
       | 'MFA_ENROLLMENT_REQUIRED'
       | 'REGISTRATION_CLOSED'
+      | 'LEGAL_ACCEPTANCE_REQUIRED'
+      | 'LEGAL_VERSION_STALE'
+      | 'LEGAL_DOCUMENTS_UNAVAILABLE'
+      | 'CONSENT_REVISION_STALE'
       | 'RATE_LIMITED'
       | 'SERVICE_UNAVAILABLE'
       | 'INTERNAL_ERROR';
@@ -5368,6 +6274,8 @@ export interface components {
       status: components['schemas']['UserStatus'];
       onboardingState: string;
       addressCount: number;
+      /** @description Delivery city (ADR 034) */
+      cityName: string | null;
       createdAt: string;
     };
     CustomerPageDto: {
@@ -7543,10 +8451,6 @@ export interface components {
       summary?: string;
       body: string;
     };
-    LegalReviewDto: {
-      /** @description Reviewer name and firm */
-      reviewer: string;
-    };
     FaqEntryDto: {
       id: string;
       category: string;
@@ -7710,6 +8614,378 @@ export interface components {
     CreateSupportThreadDto: {
       subject: string;
       text: string;
+    };
+    CityRefDto: {
+      id: string;
+      name: string;
+    };
+    CityChangeDto: {
+      id: string;
+      fromCity: components['schemas']['CityRefDto'] | null;
+      toCity: components['schemas']['CityRefDto'];
+      /** @enum {string} */
+      timing: 'ASAP' | 'AFTER_PLAN';
+      /** @enum {string} */
+      status: 'PENDING' | 'SCHEDULED' | 'APPLIED' | 'REJECTED' | 'CANCELLED';
+      byStaff: boolean;
+      note: string | null;
+      decisionReason: string | null;
+      applyOn: string | null;
+      cancelledDays: number;
+      createdAt: string;
+    };
+    MyCityDto: {
+      city: components['schemas']['CityRefDto'] | null;
+      /** @description No order yet: the city can be chosen without a request */
+      canChooseFreely: boolean;
+      openRequest: components['schemas']['CityChangeDto'] | null;
+      /** @description Cities we deliver in */
+      cities: components['schemas']['CityRefDto'][];
+    };
+    ChooseCityDto: {
+      cityId: string;
+    };
+    RequestCityChangeDto: {
+      toCityId: string;
+      /** @enum {string} */
+      timing: 'ASAP' | 'AFTER_PLAN';
+      note?: string;
+    };
+    FutureDaysDto: {
+      /** @description Days with meals still open for changes (can be cancelled) */
+      open: number;
+      /** @description Days already locked for the kitchen (still delivered) */
+      locked: number;
+      lastDate: string | null;
+      /** @description Last locked day */
+      lastLockedDate: string | null;
+    };
+    AdminCityChangeDto: {
+      id: string;
+      fromCity: components['schemas']['CityRefDto'] | null;
+      toCity: components['schemas']['CityRefDto'];
+      /** @enum {string} */
+      timing: 'ASAP' | 'AFTER_PLAN';
+      /** @enum {string} */
+      status: 'PENDING' | 'SCHEDULED' | 'APPLIED' | 'REJECTED' | 'CANCELLED';
+      byStaff: boolean;
+      note: string | null;
+      decisionReason: string | null;
+      applyOn: string | null;
+      cancelledDays: number;
+      createdAt: string;
+      userId: string;
+      customerName: string;
+      customerEmail: string;
+      futureDays: components['schemas']['FutureDaysDto'];
+    };
+    ApproveCityChangeDto: {
+      /**
+       * @description Override the requested timing
+       * @enum {string}
+       */
+      timing?: 'ASAP' | 'AFTER_PLAN';
+      reason?: string;
+    };
+    RejectCityChangeDto: {
+      reason: string;
+    };
+    CustomerCityDto: {
+      city: components['schemas']['CityRefDto'] | null;
+      futureDays: components['schemas']['FutureDaysDto'];
+      openRequest: components['schemas']['CityChangeDto'] | null;
+    };
+    StaffCityChangeDto: {
+      toCityId: string;
+      /** @enum {string} */
+      timing: 'ASAP' | 'AFTER_PLAN';
+      reason: string;
+    };
+    ActiveBannerDto: {
+      id: string;
+      /** @enum {string} */
+      kind: 'MAINTENANCE' | 'PRICE_CHANGE' | 'INFO';
+      title: string;
+      body: string;
+      until: string | null;
+    };
+    AnnouncementDto: {
+      id: string;
+      /** @enum {string} */
+      kind: 'MAINTENANCE' | 'PRICE_CHANGE' | 'INFO';
+      title: string;
+      body: string;
+      /** @enum {string} */
+      audience: 'ALL_CUSTOMERS' | 'CITY_CUSTOMERS' | 'ACTIVE_PLAN_CUSTOMERS' | 'STAFF';
+      cityId: string | null;
+      cityName: string | null;
+      banner: boolean;
+      bannerFrom: string | null;
+      bannerUntil: string | null;
+      email: boolean;
+      push: boolean;
+      /** @enum {string} */
+      status: 'DRAFT' | 'SCHEDULED' | 'SENT' | 'CANCELLED';
+      sendAt: string | null;
+      sentAt: string | null;
+      recipientCount: number;
+      createdBy: string;
+      createdAt: string;
+    };
+    AudienceCountDto: {
+      count: number;
+    };
+    SaveAnnouncementDto: {
+      /** @enum {string} */
+      kind: 'MAINTENANCE' | 'PRICE_CHANGE' | 'INFO';
+      title: string;
+      body: string;
+      /** @enum {string} */
+      audience: 'ALL_CUSTOMERS' | 'CITY_CUSTOMERS' | 'ACTIVE_PLAN_CUSTOMERS' | 'STAFF';
+      /** @description For CITY_CUSTOMERS */
+      cityId?: string | null;
+      /** @description Banner at the top of the app */
+      banner: boolean;
+      bannerFrom?: string | null;
+      bannerUntil?: string | null;
+      email: boolean;
+      push: boolean;
+    };
+    PublishAnnouncementDto: {
+      /** @description Later; omit to send now */
+      sendAt?: string | null;
+    };
+    ConsentDefinitionDto: {
+      id: string;
+      name: string;
+      label: string;
+      provider: string;
+      /** @enum {string} */
+      party: 'FIRST_PARTY' | 'THIRD_PARTY';
+      /** @enum {string} */
+      technology:
+        | 'HTTP_COOKIE'
+        | 'LOCAL_STORAGE'
+        | 'SESSION_STORAGE'
+        | 'INDEXED_DB'
+        | 'DEVICE_STORAGE'
+        | 'SDK'
+        | 'PIXEL';
+      purpose: string;
+      privacyPolicyUrl: string | null;
+      domain: string | null;
+      /** @enum {string} */
+      durationUnit: 'SESSION' | 'MINUTES' | 'HOURS' | 'DAYS' | 'MONTHS' | 'YEARS' | 'PERSISTENT';
+      durationValue: number | null;
+      applications: string[];
+    };
+    ConsentCategoryDto: {
+      key: string;
+      label: string;
+      description: string;
+      required: boolean;
+      /** @description Consent version; rises on a material change */
+      version: number;
+      definitions: components['schemas']['ConsentDefinitionDto'][];
+    };
+    ConsentConfigDto: {
+      revisionId: string;
+      revisionNumber: number;
+      publishedAt: string;
+      categories: components['schemas']['ConsentCategoryDto'][];
+    };
+    ConsentReceiptDto: {
+      consentId: string;
+      receiptId: string;
+      revisionId: string;
+      revisionNumber: number;
+      /** @enum {string} */
+      decision: 'ACCEPT_ALL' | 'NECESSARY_ONLY' | 'CUSTOM' | 'WITHDRAW';
+      choices: {
+        [key: string]: boolean;
+      };
+      versions: {
+        [key: string]: number;
+      };
+      recordedAt: string;
+      expiresAt: string;
+    };
+    RecordConsentDto: {
+      revisionId: string;
+      /** @enum {string} */
+      app: 'WEBSITE' | 'APP' | 'ADMIN' | 'MOBILE';
+      /** @enum {string} */
+      decision: 'ACCEPT_ALL' | 'NECESSARY_ONLY' | 'CUSTOM' | 'WITHDRAW';
+      /** @description Every optional category offered to this application → granted */
+      choices: {
+        [key: string]: boolean;
+      };
+      /** @description This browser's earlier consent id */
+      consentId?: string;
+    };
+    CookieCategoryAdminDto: {
+      id: string;
+      key: string;
+      label: string;
+      description: string;
+      required: boolean;
+      sortOrder: number;
+      /** @enum {string} */
+      status: 'ACTIVE' | 'ARCHIVED';
+      /** @description Registry entries that are not archived */
+      activeEntries: number;
+      /** @description Code adapters bound to its entries */
+      integrationKeys: string[];
+      /** @description Consent version in the published revision (0: not published) */
+      publishedVersion: number;
+      updatedAt: string;
+    };
+    CreateCookieCategoryDto: {
+      label: string;
+      description: string;
+      sortOrder: number;
+      /** @description Stable machine key; cannot be changed later */
+      key: string;
+    };
+    ReorderCookieCategoriesDto: {
+      ids: string[];
+    };
+    SaveCookieCategoryDto: {
+      label: string;
+      description: string;
+      sortOrder: number;
+    };
+    CookieDefinitionAdminDto: {
+      id: string;
+      name: string;
+      label: string;
+      provider: string;
+      /** @enum {string} */
+      party: 'FIRST_PARTY' | 'THIRD_PARTY';
+      /** @enum {string} */
+      technology:
+        | 'HTTP_COOKIE'
+        | 'LOCAL_STORAGE'
+        | 'SESSION_STORAGE'
+        | 'INDEXED_DB'
+        | 'DEVICE_STORAGE'
+        | 'SDK'
+        | 'PIXEL';
+      purpose: string;
+      privacyPolicyUrl: string | null;
+      domain: string | null;
+      /** @enum {string} */
+      durationUnit: 'SESSION' | 'MINUTES' | 'HOURS' | 'DAYS' | 'MONTHS' | 'YEARS' | 'PERSISTENT';
+      durationValue: number | null;
+      applications: string[];
+      categoryId: string;
+      categoryKey: string;
+      integrationKey: string | null;
+      path: string | null;
+      /**
+       * @description Compared with the published revision
+       * @enum {string}
+       */
+      publishState: 'PUBLISHED' | 'NEW' | 'CHANGED' | 'ARCHIVED' | 'ARCHIVED_UNPUBLISHED';
+      archivedAt: string | null;
+      updatedBy: string | null;
+      createdAt: string;
+      updatedAt: string;
+    };
+    SaveCookieDefinitionDto: {
+      categoryId: string;
+      /** @description Cookie / storage name or pattern (`*` wildcard) */
+      name: string;
+      label: string;
+      provider: string;
+      /** @enum {string} */
+      party: 'FIRST_PARTY' | 'THIRD_PARTY';
+      /** @enum {string} */
+      technology:
+        | 'HTTP_COOKIE'
+        | 'LOCAL_STORAGE'
+        | 'SESSION_STORAGE'
+        | 'INDEXED_DB'
+        | 'DEVICE_STORAGE'
+        | 'SDK'
+        | 'PIXEL';
+      purpose: string;
+      /** @description Code-defined adapter key */
+      integrationKey?: string | null;
+      privacyPolicyUrl?: string | null;
+      domain?: string | null;
+      path?: string | null;
+      /** @enum {string} */
+      durationUnit: 'SESSION' | 'MINUTES' | 'HOURS' | 'DAYS' | 'MONTHS' | 'YEARS' | 'PERSISTENT';
+      durationValue?: number | null;
+      applications: ('WEBSITE' | 'APP' | 'ADMIN' | 'API' | 'MOBILE')[];
+    };
+    ConsentChangeDto: {
+      categoryKey: string;
+      kind: string;
+      material: boolean;
+      description: string;
+    };
+    ConsentPreviewDto: {
+      WEBSITE: components['schemas']['ConsentConfigDto'];
+      APP: components['schemas']['ConsentConfigDto'];
+      ADMIN: components['schemas']['ConsentConfigDto'];
+      MOBILE: components['schemas']['ConsentConfigDto'];
+    };
+    ConsentDraftDto: {
+      publishedNumber: number | null;
+      publishedAt: string | null;
+      changes: components['schemas']['ConsentChangeDto'][];
+      /** @description Categories that must ask again */
+      requiredMaterialKeys: string[];
+      /** @description Optional categories that may be marked material */
+      optionalKeys: string[];
+      preview: components['schemas']['ConsentPreviewDto'];
+      /** @description Integration keys known to the code */
+      knownIntegrationKeys: string[];
+    };
+    PublishConsentDto: {
+      /** @description What changed, for the history */
+      changeSummary: string;
+      /** @description Extra categories to treat as material (detected ones are always included) */
+      materialKeys: string[];
+      confirm: boolean;
+      /** @description Revision number seen in the preview; refused if another was published since */
+      expectedNumber?: number | null;
+    };
+    ConsentRevisionDetailDto: {
+      id: string;
+      number: number;
+      changeSummary: string;
+      materialKeys: string[];
+      categoryVersions: {
+        [key: string]: number;
+      };
+      publishedAt: string;
+      publishedBy: string;
+      /** @description Receipts recorded on this revision */
+      receipts: number;
+      preview: components['schemas']['ConsentPreviewDto'];
+    };
+    ConsentRevisionDto: {
+      id: string;
+      number: number;
+      changeSummary: string;
+      materialKeys: string[];
+      categoryVersions: {
+        [key: string]: number;
+      };
+      publishedAt: string;
+      publishedBy: string;
+      /** @description Receipts recorded on this revision */
+      receipts: number;
+    };
+    ConsentStatsDto: {
+      revisionNumber: number | null;
+      acceptAll: number;
+      necessaryOnly: number;
+      custom: number;
+      withdraw: number;
     };
     ReadinessItemDto: {
       key: string;
@@ -8746,7 +10022,7 @@ export interface components {
     PublicBrandDto: {
       /** @example FitPack */
       companyName: string;
-      /** @example #8CDF25 */
+      /** @example #01A07E */
       accentHex: string;
       logoLightUrl: string | null;
       logoDarkUrl: string | null;
@@ -8778,6 +10054,311 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  listActiveLegalDocuments: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LegalDocumentDto'][];
+        };
+      };
+    };
+  };
+  getLegalDocumentVersion: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LegalDocumentDto'];
+        };
+      };
+    };
+  };
+  getActiveLegalDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        type: 'TERMS_AND_CONDITIONS' | 'PRIVACY_POLICY' | 'COOKIE_POLICY';
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LegalDocumentDto'];
+        };
+      };
+    };
+  };
+  listLegalDocumentVersions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        type: 'TERMS_AND_CONDITIONS' | 'PRIVACY_POLICY' | 'COOKIE_POLICY';
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LegalDocumentSummaryDto'][];
+        };
+      };
+    };
+  };
+  getLegalStatus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LegalStatusDto'];
+        };
+      };
+    };
+  };
+  acceptLegalDocuments: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AcceptLegalDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LegalStatusDto'];
+        };
+      };
+    };
+  };
+  listLegalVersionsAdmin: {
+    parameters: {
+      query?: {
+        type?: 'TERMS_AND_CONDITIONS' | 'PRIVACY_POLICY' | 'COOKIE_POLICY';
+        status?: 'DRAFT' | 'ACTIVE' | 'SUPERSEDED' | 'DISCARDED';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminLegalVersionDto'][];
+        };
+      };
+    };
+  };
+  createLegalDraft: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateLegalDraftDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminLegalVersionDto'];
+        };
+      };
+    };
+  };
+  getLegalStats: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LegalStatsDto'][];
+        };
+      };
+    };
+  };
+  getLegalVersionAdmin: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminLegalVersionDto'];
+        };
+      };
+    };
+  };
+  updateLegalDraft: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveLegalDraftDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminLegalVersionDto'];
+        };
+      };
+    };
+  };
+  discardLegalDraft: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminLegalVersionDto'];
+        };
+      };
+    };
+  };
+  recordLegalVersionReview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LegalReviewDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminLegalVersionDto'];
+        };
+      };
+    };
+  };
+  publishLegalVersion: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PublishLegalDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminLegalVersionDto'];
+        };
+      };
+    };
+  };
   unsubscribeInfo: {
     parameters: {
       query: {
@@ -8881,6 +10462,71 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['PushDeviceDto'][];
+        };
+      };
+    };
+  };
+  listNotifications: {
+    parameters: {
+      query?: {
+        /** @description Id of the last item already shown */
+        before?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NotificationPageDto'];
+        };
+      };
+    };
+  };
+  unreadNotifications: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UnreadDto'];
+        };
+      };
+    };
+  };
+  markNotificationsRead: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['MarkReadDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UnreadDto'];
         };
       };
     };
@@ -9112,6 +10758,27 @@ export interface operations {
     requestBody: {
       content: {
         'application/json': components['schemas']['TokenPasswordDto'];
+      };
+    };
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  notMe: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NotMeDto'];
       };
     };
     responses: {
@@ -14276,6 +15943,796 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['MySupportThreadDto'];
+        };
+      };
+    };
+  };
+  getMyCity: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyCityDto'];
+        };
+      };
+    };
+  };
+  chooseMyCity: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChooseCityDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyCityDto'];
+        };
+      };
+    };
+  };
+  requestCityChange: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RequestCityChangeDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyCityDto'];
+        };
+      };
+    };
+  };
+  withdrawCityChange: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyCityDto'];
+        };
+      };
+    };
+  };
+  listCityChanges: {
+    parameters: {
+      query?: {
+        /** @description OPEN = waiting or scheduled (default) */
+        status?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminCityChangeDto'][];
+        };
+      };
+    };
+  };
+  approveCityChange: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ApproveCityChangeDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminCityChangeDto'][];
+        };
+      };
+    };
+  };
+  rejectCityChange: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RejectCityChangeDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminCityChangeDto'][];
+        };
+      };
+    };
+  };
+  getCustomerCity: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CustomerCityDto'];
+        };
+      };
+    };
+  };
+  changeCustomerCity: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['StaffCityChangeDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CustomerCityDto'];
+        };
+      };
+    };
+  };
+  listMyBanners: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ActiveBannerDto'][];
+        };
+      };
+    };
+  };
+  listAnnouncements: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AnnouncementDto'][];
+        };
+      };
+    };
+  };
+  createAnnouncement: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveAnnouncementDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AnnouncementDto'];
+        };
+      };
+    };
+  };
+  countAnnouncementAudience: {
+    parameters: {
+      query: {
+        audience: 'ALL_CUSTOMERS' | 'CITY_CUSTOMERS' | 'ACTIVE_PLAN_CUSTOMERS' | 'STAFF';
+        cityId?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AudienceCountDto'];
+        };
+      };
+    };
+  };
+  updateAnnouncement: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveAnnouncementDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AnnouncementDto'];
+        };
+      };
+    };
+  };
+  deleteAnnouncement: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  publishAnnouncement: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PublishAnnouncementDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AnnouncementDto'];
+        };
+      };
+    };
+  };
+  cancelAnnouncement: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AnnouncementDto'];
+        };
+      };
+    };
+  };
+  getCookieConsentConfiguration: {
+    parameters: {
+      query: {
+        app: 'WEBSITE' | 'APP' | 'ADMIN' | 'MOBILE';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ConsentConfigDto'];
+        };
+      };
+    };
+  };
+  getCookieConsent: {
+    parameters: {
+      query: {
+        app: 'WEBSITE' | 'APP' | 'ADMIN' | 'MOBILE';
+        consentId: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ConsentReceiptDto'];
+        };
+      };
+    };
+  };
+  recordCookieConsent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RecordConsentDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ConsentReceiptDto'];
+        };
+      };
+    };
+  };
+  listCookieCategories: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CookieCategoryAdminDto'][];
+        };
+      };
+    };
+  };
+  createCookieCategory: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateCookieCategoryDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CookieCategoryAdminDto'][];
+        };
+      };
+    };
+  };
+  reorderCookieCategories: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReorderCookieCategoriesDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CookieCategoryAdminDto'][];
+        };
+      };
+    };
+  };
+  updateCookieCategory: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveCookieCategoryDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CookieCategoryAdminDto'][];
+        };
+      };
+    };
+  };
+  archiveCookieCategory: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CookieCategoryAdminDto'][];
+        };
+      };
+    };
+  };
+  restoreCookieCategory: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CookieCategoryAdminDto'][];
+        };
+      };
+    };
+  };
+  listCookieDefinitions: {
+    parameters: {
+      query?: {
+        q?: string;
+        categoryId?: string;
+        application?: 'WEBSITE' | 'APP' | 'ADMIN' | 'API' | 'MOBILE';
+        state?: 'active' | 'archived' | 'all';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CookieDefinitionAdminDto'][];
+        };
+      };
+    };
+  };
+  createCookieDefinition: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveCookieDefinitionDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CookieDefinitionAdminDto'];
+        };
+      };
+    };
+  };
+  updateCookieDefinition: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveCookieDefinitionDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CookieDefinitionAdminDto'];
+        };
+      };
+    };
+  };
+  archiveCookieDefinition: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CookieDefinitionAdminDto'];
+        };
+      };
+    };
+  };
+  restoreCookieDefinition: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CookieDefinitionAdminDto'];
+        };
+      };
+    };
+  };
+  getCookieConsentDraft: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ConsentDraftDto'];
+        };
+      };
+    };
+  };
+  publishCookieConsent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PublishConsentDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ConsentRevisionDetailDto'];
+        };
+      };
+    };
+  };
+  listCookieConsentRevisions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ConsentRevisionDto'][];
+        };
+      };
+    };
+  };
+  getCookieConsentRevision: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ConsentRevisionDetailDto'];
+        };
+      };
+    };
+  };
+  getCookieConsentStats: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ConsentStatsDto'];
         };
       };
     };

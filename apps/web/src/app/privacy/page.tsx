@@ -1,7 +1,7 @@
-import type { Metadata } from 'next';
-import { CmsArticle } from '@/components/custom/cms-article';
+import type { Metadata, Route } from 'next';
+import { LegalArticle } from '@/components/custom/legal-article';
 import { PageContainer } from '@/components/custom/page-container';
-import { getPage } from '@/lib/content';
+import { getActiveLegal } from '@/lib/legal';
 
 export const metadata: Metadata = {
   title: 'Politika privatnosti',
@@ -9,11 +9,15 @@ export const metadata: Metadata = {
   alternates: { canonical: '/privacy' },
 };
 
-export const revalidate = 300;
+export const revalidate = 60;
 
 const Page = async () => (
   <PageContainer>
-    <CmsArticle page={await getPage('privacy')} fallbackTitle="Politika privatnosti" />
+    <LegalArticle
+      document={await getActiveLegal('privacy')}
+      fallbackTitle="Politika privatnosti"
+      historyHref={'/legal/privacy/versions' as Route}
+    />
   </PageContainer>
 );
 
