@@ -21,6 +21,7 @@ import type {
 } from './dto/recipe.dto.js';
 import { IngredientsService } from './ingredients.service.js';
 import { reachableRecipeIds } from './loader.js';
+import { mealPhotoPath } from './photo.js';
 import { auditPicture, pictureFields } from './picture.js';
 import { analyzeRecipeVersion, approvalProblems, approveVersion } from './recipe-analysis.js';
 
@@ -102,6 +103,7 @@ export class RecipesService {
         mealCategory: r.mealCategory,
         illustration: r.illustration,
         svgMarkup: r.svgMarkup,
+        photoPath: mealPhotoPath(r),
         lineCount: r.versions[0]!._count.lines,
         stepCount: r.versions[0]!._count.steps,
         approvedVersion: approved ? versionSummary(approved) : null,
@@ -127,6 +129,8 @@ export class RecipesService {
       mealCategory: r.mealCategory,
       illustration: r.illustration,
       svgMarkup: r.svgMarkup,
+      photoPath: mealPhotoPath(r),
+      photoCredit: r.photoCredit,
       canDelete: r.versions.every((v) => v.status === 'DRAFT'),
       versions: r.versions.map(versionSummary),
     };

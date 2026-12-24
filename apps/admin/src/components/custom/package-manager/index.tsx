@@ -1,6 +1,7 @@
 'use client';
 
 import { type TDuration, type TPackage, type TProgram, unwrap } from '@fitpack/api-client';
+import { PRICE_GROUP_LABELS, PRICE_GROUPS, type TPriceGroup } from '@fitpack/contracts';
 import {
   Alert,
   Badge,
@@ -36,6 +37,7 @@ const PackageForm = ({ initial, onDone }: { initial: TPackage | null; onDone: ()
     name: initial?.name ?? '',
     description: initial?.description ?? '',
     status: (initial?.status ?? 'DRAFT') as string,
+    kind: (initial?.kind ?? 'FULL_DAY') as string,
     displayRank: String(initial?.displayRank ?? 100),
   });
   const [quantities, setQuantities] = useState<Record<string, number>>(
@@ -46,6 +48,7 @@ const PackageForm = ({ initial, onDone }: { initial: TPackage | null; onDone: ()
       const body = {
         ...form,
         status: form.status as TPackage['status'],
+        kind: form.kind as TPackage['kind'],
         displayRank: Number(form.displayRank) || 0,
         slots: Object.entries(quantities)
           .filter(([, q]) => q > 0)
@@ -71,7 +74,7 @@ const PackageForm = ({ initial, onDone }: { initial: TPackage | null; onDone: ()
             label="Šifra"
             value={form.code}
             onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
-            hint="Velika slova, npr. TRIO"
+            hint="Velika slova, npr. PART_BL"
           />
           <Input
             label="Naziv"
@@ -86,6 +89,15 @@ const PackageForm = ({ initial, onDone }: { initial: TPackage | null; onDone: ()
               value,
               label,
             }))}
+          />
+          <Select
+            label="Vrsta"
+            value={form.kind}
+            onChange={(e) => setForm({ ...form, kind: e.target.value })}
+            options={[
+              { value: 'FULL_DAY', label: 'Celodnevni' },
+              { value: 'PARTIAL', label: 'Parcijalni (dva obroka i užina)' },
+            ]}
           />
           <Input
             label="Redosled prikaza"
@@ -183,7 +195,7 @@ const DurationForm = ({ initial, onDone }: { initial: TDuration | null; onDone: 
             onChange={(e) => setForm({ ...form, weekly: e.target.value === 'weeks' })}
             options={[
               { value: 'weeks', label: 'U nedeljama (5 ili 7 dana nedeljno)' },
-              { value: 'days', label: 'Fiksan broj dana (npr. probni dan)' },
+              { value: 'days', label: 'Fiksan broj dana (npr. test dan)' },
             ]}
           />
           {form.weekly ? (
@@ -213,7 +225,7 @@ const DurationForm = ({ initial, onDone }: { initial: TDuration | null; onDone: 
         </SGrid>
         <SRow>
           <Checkbox
-            label="Probni paket"
+            label="Test dan"
             checked={form.isTrial}
             onChange={(e) => setForm({ ...form, isTrial: e.target.checked })}
           />
@@ -240,18 +252,43 @@ const ProgramForm = ({ initial, onDone }: { initial: TProgram | null; onDone: ()
     code: initial?.code ?? '',
     name: initial?.name ?? '',
     description: initial?.description ?? '',
+    protein: String(initial?.proteinPercent ?? 25),
+    carbs: String(initial?.carbsPercent ?? 45),
+    fat: String(initial?.fatPercent ?? 30),
+    isStrict: initial?.isStrict ?? false,
+    priceGroup: initial?.priceGroup ?? ('STANDARD' as TPriceGroup),
     isActive: initial?.isActive ?? true,
   });
+  const macros = {
+    proteinPercent: Number(form.protein) || 0,
+    carbsPercent: Number(form.carbs) || 0,
+    fatPercent: Number(form.fat) || 0,
+  };
+  const total = macros.proteinPercent + macros.carbsPercent + macros.fatPercent;
   const save = useMutation({
     mutationFn: () =>
       unwrap(
         initial
           ? api.PATCH('/v1/admin/programs/{id}', {
               params: { path: { id: initial.id } },
-              body: { name: form.name, description: form.description, isActive: form.isActive },
+              body: {
+                name: form.name,
+                description: form.description,
+                isActive: form.isActive,
+                isStrict: form.isStrict,
+                priceGroup: form.priceGroup,
+                ...macros,
+              },
             })
           : api.POST('/v1/admin/programs', {
-              body: { code: form.code, name: form.name, description: form.description },
+              body: {
+                code: form.code,
+                name: form.name,
+                description: form.description,
+                isStrict: form.isStrict,
+                priceGroup: form.priceGroup,
+                ...macros,
+              },
             }),
       ),
     onSuccess: (rows) => {
@@ -275,14 +312,44 @@ const ProgramForm = ({ initial, onDone }: { initial: TProgram | null; onDone: ()
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
           />
+          {(
+            [
+              ['protein', 'Proteini'],
+              ['carbs', 'Ugljeni hidrati'],
+              ['fat', 'Masti'],
+            ] as const
+          ).map(([key, label]) => (
+            <Input
+              key={key}
+              label={label}
+              endAdornment="%"
+              inputMode="numeric"
+              value={form[key]}
+              onChange={(e) => setForm({ ...form, [key]: e.target.value.replace(/\D/g, '') })}
+            />
+          ))}
         </SGrid>
+        <SMuted>
+          Udeo u dnevnim kalorijama, ukupno {total}%{total !== 100 && ' (mora biti 100%)'}.
+        </SMuted>
         <Textarea
           label="Opis (stil ishrane, bez zdravstvenih tvrdnji)"
           maxLength={500}
           value={form.description}
           onChange={(e) => setForm({ ...form, description: e.target.value })}
         />
+        <Select
+          label="Grupa cena"
+          value={form.priceGroup}
+          onChange={(e) => setForm({ ...form, priceGroup: e.target.value as TPriceGroup })}
+          options={PRICE_GROUPS.map((g) => ({ value: g, label: PRICE_GROUP_LABELS[g] }))}
+        />
         <SRow>
+          <Checkbox
+            label="Strogo: podrazumevani obrok nikad van programa"
+            checked={form.isStrict}
+            onChange={(e) => setForm({ ...form, isStrict: e.target.checked })}
+          />
           {initial && (
             <Checkbox
               label="Aktivan"
@@ -290,7 +357,7 @@ const ProgramForm = ({ initial, onDone }: { initial: TProgram | null; onDone: ()
               onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
             />
           )}
-          <Button onClick={() => save.mutate()} loading={save.isPending}>
+          <Button onClick={() => save.mutate()} loading={save.isPending} disabled={total !== 100}>
             Sačuvaj
           </Button>
           <Button variant="ghost" onClick={onDone}>
@@ -390,7 +457,7 @@ export const PackageManager = () => {
             <SSectionTitle id="durations">Trajanja</SSectionTitle>
             <p>
               Paketi u nedeljama (7 i 21 dan) imaju 5 ili 7 dana sa obrocima nedeljno, prema izboru
-              kupca; probni paket ima fiksan broj dana.
+              kupca; test dan ima fiksan broj dana.
             </p>
           </div>
           {canPrice && !editDuration && (
@@ -469,6 +536,7 @@ export const PackageManager = () => {
               <tr>
                 <th scope="col">Program</th>
                 <th scope="col">Opis</th>
+                <th scope="col">Proteini / UH / masti</th>
                 <th scope="col">Status</th>
                 <th scope="col">Radnje</th>
               </tr>
@@ -480,6 +548,10 @@ export const PackageManager = () => {
                     {p.name} <SMuted>{p.code}</SMuted>
                   </th>
                   <td>{p.description}</td>
+                  <td>
+                    {p.proteinPercent} / {p.carbsPercent} / {p.fatPercent}%{' '}
+                    {p.isStrict && <Badge tone="info">strogo</Badge>}
+                  </td>
                   <td>
                     <Badge tone={p.isActive ? 'success' : 'neutral'}>
                       {p.isActive ? 'Aktivan' : 'Neaktivan'}

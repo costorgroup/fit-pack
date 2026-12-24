@@ -7,15 +7,19 @@ import { AuditService } from '../audit/audit.service.js';
 import type {
   CreatePriceBookDto,
   MarginDto,
+  FillPricesDto,
   PackagePriceInputDto,
   PriceBookDetailDto,
   PriceBookSummaryDto,
   PublishPriceBookDto,
   UpdatePriceBookDto,
 } from './dto/pricing.dto.js';
-import { isOfferedCombo } from './labels.js';
+import { isOfferedCombo, MODE_ORDER, OFFERED_DAYS } from './labels.js';
 import { MarginService, type TPackageShape } from './margin.service.js';
 import { mealDays } from './calc/duration.js';
+import { PRICE_GROUPS } from './calc/price-group.js';
+import { dec } from '../catalog/calc/decimal.js';
+import { CALORIE_TIERS } from '../catalog/calc/calorie-levels.js';
 
 type TDb = Prisma.TransactionClient;
 const notFound = () => new AppException('NOT_FOUND', HttpStatus.NOT_FOUND);
@@ -120,7 +124,8 @@ export class PriceBooksService {
             { duration: { consumptionDays: 'asc' } },
             { daysPerWeek: 'asc' },
             { deliveryMode: 'asc' },
-            { portionTier: 'desc' },
+            { portionTier: 'asc' },
+            { priceGroup: 'asc' },
           ],
         },
         zoneSurcharges: true,
@@ -145,6 +150,7 @@ export class PriceBooksService {
       portionTier: p.portionTier,
       deliveryMode: p.deliveryMode,
       daysPerWeek: p.daysPerWeek,
+      priceGroup: p.priceGroup,
       grossAmount: p.grossAmount.toFixed(2),
       vatRatePercent: p.vatRatePercent.toFixed(2),
       margin: this.margins.evaluate(
@@ -153,6 +159,7 @@ export class PriceBooksService {
           grossAmount: p.grossAmount.toString(),
           vatRatePercent: p.vatRatePercent.toString(),
           portionTier: p.portionTier,
+          priceGroup: p.priceGroup,
           durationDays: mealDays(p.duration, p.daysPerWeek),
           daysPerWeek: p.daysPerWeek,
           deliveryMode: p.deliveryMode,
@@ -214,7 +221,7 @@ export class PriceBooksService {
         },
       });
       if (source) {
-        // Combinations no longer offered (6 days, per-meal delivery; ADR 026) are not copied.
+        // Combinations no longer offered (ADR 026, ADR 038) are not copied.
         await tx.packagePrice.createMany({
           data: source.prices
             .filter(isOfferedCombo)
@@ -292,6 +299,7 @@ export class PriceBooksService {
         portionTier: dto.portionTier,
         deliveryMode: dto.deliveryMode,
         daysPerWeek: dto.daysPerWeek,
+        priceGroup: dto.priceGroup ?? 'STANDARD',
       };
       const vatRatePercent = dto.vatRatePercent ?? book.defaultVatRatePercent.toString();
       await tx.packagePrice.upsert({
@@ -362,6 +370,115 @@ export class PriceBooksService {
     return this.get(id);
   }
 
+  /**
+   * Prices for every combination on offer from costs and a target margin (ADR 038): five calorie
+   * levels multiply the combinations beyond what anyone would type in. Each stays editable, and
+   * none goes below the kitchen's minimum margin. Combinations without known costs are left out.
+   */
+  async fill(id: string, dto: FillPricesDto, actorId: string, req: Request) {
+    const book = await this.draft(this.prisma, id);
+    const [ctx, shapes, packages, durations] = await Promise.all([
+      this.margins.context(book.cityId, new Date()),
+      this.packageShapes(this.prisma),
+      this.prisma.packageTemplate.findMany({ where: { status: 'ACTIVE' } }),
+      this.prisma.planDuration.findMany({ where: { isActive: true } }),
+    ]);
+    const invalid = (field: string, message: string) =>
+      new AppException('VALIDATION_FAILED', HttpStatus.UNPROCESSABLE_ENTITY, undefined, {
+        [field]: [message],
+      });
+    if (!ctx.assumptions) {
+      throw invalid('targetMarginPercent', 'Kuhinja nema pretpostavke troškova.');
+    }
+    const minimum = ctx.assumptions.minContributionMarginPercent;
+    const target = dec(dto.targetMarginPercent);
+    if (target.lt(minimum)) {
+      throw invalid('targetMarginPercent', `Marža ne može biti ispod ${minimum.toFixed(0)}%.`);
+    }
+    const targetCtx = {
+      reference: ctx.reference,
+      assumptions: { ...ctx.assumptions, minContributionMarginPercent: target },
+    };
+    const discount = dec(dto.longPlanDiscountPercent ?? 0);
+    if (discount.gte(100)) throw invalid('longPlanDiscountPercent', 'Popust mora biti ispod 100%.');
+    const vatRatePercent = dec(book.defaultVatRatePercent);
+    const rows: Prisma.PackagePriceCreateManyInput[] = [];
+    for (const pkg of packages) {
+      const shape = shapes.get(pkg.id)!;
+      for (const duration of durations) {
+        for (const portionTier of CALORIE_TIERS) {
+          for (const deliveryMode of MODE_ORDER) {
+            for (const [daysPerWeek, priceGroup] of OFFERED_DAYS.flatMap((d) =>
+              PRICE_GROUPS.map((g) => [d, g] as const),
+            )) {
+              const durationDays = mealDays(duration, daysPerWeek);
+              const price = { vatRatePercent, portionTier, priceGroup, durationDays };
+              const counts = this.margins.counts(
+                shape,
+                { durationDays, daysPerWeek, deliveryMode },
+                ctx,
+              );
+              const list = this.margins.minGross(shape, price, counts, targetCtx);
+              const floor = this.margins.minGross(shape, price, counts, ctx);
+              if (!floor) continue;
+              if (!list) throw invalid('targetMarginPercent', 'Tolika marža nije moguća uz PDV.');
+              const wanted =
+                (duration.weeks ?? 0) >= 3 ? list.times(dec(100).minus(discount)).div(100) : list;
+              rows.push({
+                priceBookId: id,
+                packageTemplateId: pkg.id,
+                durationId: duration.id,
+                portionTier,
+                deliveryMode,
+                daysPerWeek,
+                priceGroup,
+                grossAmount: (wanted.gt(floor) ? wanted : floor)
+                  .div(10)
+                  .ceil()
+                  .times(10)
+                  .toFixed(2),
+                vatRatePercent: vatRatePercent.toFixed(2),
+              });
+            }
+          }
+        }
+      }
+    }
+    if (rows.length === 0) {
+      throw new AppException(
+        'CONFLICT',
+        HttpStatus.CONFLICT,
+        'Nema poznatih troškova: svaka vrsta obroka mora imati odobren recept sa porcijama po kalorijama.',
+      );
+    }
+    await this.prisma.$transaction(async (tx) => {
+      await this.draft(tx, id);
+      if (dto.overwrite) {
+        await tx.packagePrice.deleteMany({
+          where: {
+            priceBookId: id,
+            packageTemplateId: { in: packages.map((p) => p.id) },
+            durationId: { in: durations.map((d) => d.id) },
+            portionTier: { in: [...CALORIE_TIERS] },
+          },
+        });
+      }
+      const created = await tx.packagePrice.createMany({ data: rows, skipDuplicates: true });
+      await this.audit.record(
+        {
+          action: 'price_book.fill',
+          entityType: 'PriceBook',
+          entityId: id,
+          actorUserId: actorId,
+          after: { ...dto, prices: created.count },
+          request: req,
+        },
+        tx,
+      );
+    });
+    return this.get(id);
+  }
+
   /** Margin of a price before saving it (instant feedback in the editor). */
   async preview(id: string, dto: PackagePriceInputDto): Promise<MarginDto> {
     const book = await this.prisma.priceBook.findUnique({ where: { id } });
@@ -378,6 +495,7 @@ export class PriceBooksService {
         grossAmount: dto.grossAmount,
         vatRatePercent: dto.vatRatePercent ?? book.defaultVatRatePercent.toString(),
         portionTier: dto.portionTier,
+        priceGroup: dto.priceGroup ?? 'STANDARD',
         durationDays: mealDays(duration, dto.daysPerWeek),
         daysPerWeek: dto.daysPerWeek,
         deliveryMode: dto.deliveryMode,

@@ -34,7 +34,7 @@ export const STATUS_TONES = {
   RETIRED: 'neutral',
 } as const;
 
-export const TIER_LABELS = { STANDARD: 'Standardna', LARGE: 'Velika' } as const;
+export { PORTION_TIER_LABELS as TIER_LABELS } from '@fitpack/contracts';
 export const BASIS_LABELS = {
   PER_100G: 'na 100 g',
   PER_100ML: 'na 100 ml',

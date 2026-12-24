@@ -4,6 +4,7 @@ import { dec, roundMoney, type TDec } from '../catalog/calc/decimal.js';
 import type { TIssue } from '../catalog/calc/model.js';
 import { loadRecipeModel } from '../catalog/loader.js';
 import { ceil4, portionRequirements, type TRequirementIssue } from './calc/requirements.js';
+import { type TPortionTier } from '../catalog/calc/calorie-levels.js';
 
 type TDb = Prisma.TransactionClient;
 
@@ -25,7 +26,7 @@ export const needKey = (n: Pick<TNeed, 'ingredientId' | 'packagingSkuId'>) =>
 export const portionNeeds = async (
   db: TDb,
   recipeVersionId: string,
-  tier: 'STANDARD' | 'LARGE',
+  tier: TPortionTier,
   portions: number,
   asOf = new Date(),
 ): Promise<{ needs: TNeed[]; issues: TRequirementIssue[]; estimatedCost: TDec | null }> => {

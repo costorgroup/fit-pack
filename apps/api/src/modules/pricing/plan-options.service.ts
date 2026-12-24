@@ -7,7 +7,9 @@ import type { PlanOptionsDto, PublicPlansDto } from './dto/pricing.dto.js';
 import { isOfferedCombo, MODE_LABELS, MODE_ORDER, windowLabel } from './labels.js';
 import { effectivePriceBook } from './price-books.service.js';
 import { packageInclude, toDurationDto, toPackageDto } from './pricing-admin.service.js';
+import { pricesByGroup } from './calc/price-group.js';
 import { mealDays } from './calc/duration.js';
+import { toProgramDto } from '../menus/program-dto.js';
 
 /**
  * What a customer can choose at their address: active packages with published prices,
@@ -24,14 +26,7 @@ export class PlanOptionsService {
         where: { isActive: true },
         orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
       })
-    ).map(({ id, code, name, description, sortOrder, isActive }) => ({
-      id,
-      code,
-      name,
-      description,
-      sortOrder,
-      isActive,
-    }));
+    ).map(toProgramDto);
 
   async forUser(userId: string, addressId: string | null): Promise<PlanOptionsDto> {
     const empty = (message: string): PlanOptionsDto => ({
@@ -154,7 +149,8 @@ export class PlanOptionsService {
             weekdays: w.weekdays,
           })),
         })),
-      prices: offered.map((p) => ({
+      prices: pricesByGroup(offered).map((p) => ({
+        priceGroup: p.priceGroup,
         packageTemplateId: p.packageTemplateId,
         durationId: p.durationId,
         portionTier: p.portionTier,
@@ -208,15 +204,17 @@ export class PlanOptionsService {
           const dto = toPackageDto(p);
           return {
             code: dto.code,
+            kind: dto.kind,
             name: dto.name,
             description: dto.description,
             slots: dto.slots,
-            prices: prices
+            prices: pricesByGroup(prices)
               .filter(
                 (x) =>
                   x.packageTemplateId === p.id && enabled.has(x.deliveryMode) && isOfferedCombo(x),
               )
               .map((x) => ({
+                priceGroup: x.priceGroup,
                 durationLabel: x.duration.label,
                 consumptionDays: mealDays(x.duration, x.daysPerWeek),
                 portionTier: x.portionTier,

@@ -22,6 +22,7 @@ import {
   loadCustomerSafetyProfile,
   loadKitchenControls,
 } from '../menus/safety-data.js';
+import { priceForGroup } from './calc/price-group.js';
 import { computeQuoteAmounts, type TQuoteWarning } from './calc/quote.js';
 import { consumptionDates, firstConsumptionDate, groupDrops } from './calc/schedule.js';
 import type {
@@ -30,10 +31,12 @@ import type {
   QuoteMessageDto,
   QuoteValidationDto,
 } from './dto/pricing.dto.js';
-import { MODE_LABELS, TIER_LABELS, WEEKDAY_NAMES, windowLabel } from './labels.js';
+import { MODE_LABELS, tierLabel, WEEKDAY_NAMES, windowLabel } from './labels.js';
 import { MarginService, toAssumptions } from './margin.service.js';
 import { effectivePriceBook } from './price-books.service.js';
 import { mealDays } from './calc/duration.js';
+import { type TPortionTier } from '../catalog/calc/calorie-levels.js';
+import { plannedNutrition } from './calc/planned-nutrition.js';
 
 export const QUOTE_CALC_VERSION = 1;
 const QUOTE_TTL_MS = 2 * 60 * 60 * 1000;
@@ -151,25 +154,25 @@ export class QuotesService {
     if (duration.isTrial && (await trialUsed(this.prisma, userId, address))) {
       throw fail(
         'TRIAL_ALREADY_USED',
-        'Probni dan je moguć jednom po kupcu i adresi. Izaberite paket od 7 ili 21 dan.',
+        'Test dan je moguć jednom po kupcu i adresi. Izaberite paket od 7 ili 21 dan.',
         'durationId',
       );
     }
     if (input.programId && (!program || !program.isActive)) {
       throw new AppException('NOT_FOUND', HttpStatus.NOT_FOUND, 'Program ishrane ne postoji.');
     }
-    const price = await this.prisma.packagePrice.findUnique({
+    const priceGroup = program?.priceGroup ?? 'STANDARD';
+    const cells = await this.prisma.packagePrice.findMany({
       where: {
-        combo: {
-          priceBookId: book.id,
-          packageTemplateId: pkg.id,
-          durationId: duration.id,
-          portionTier: input.portionTier,
-          deliveryMode: input.deliveryMode,
-          daysPerWeek: input.daysPerWeek,
-        },
+        priceBookId: book.id,
+        packageTemplateId: pkg.id,
+        durationId: duration.id,
+        portionTier: input.portionTier,
+        deliveryMode: input.deliveryMode,
+        daysPerWeek: input.daysPerWeek,
       },
     });
+    const price = priceForGroup(cells, priceGroup);
     if (!price) throw fail('PRICE_NOT_AVAILABLE');
 
     // ── Delivery mode, periods and windows ────────────────────────────────────
@@ -281,6 +284,7 @@ export class QuotesService {
         {
           vatRatePercent: dec(price.vatRatePercent),
           portionTier: input.portionTier,
+          priceGroup,
           durationDays: days,
         },
         { mealCount, dropCount: drops.length },
@@ -361,10 +365,11 @@ export class QuotesService {
     );
     warnings.push(...coverage);
 
+    const portionLabel = tierLabel(input.portionTier, pkg.kind);
     const lines = [
       {
         code: 'PACKAGE',
-        label: `${pkg.name} · ${duration.label} · ${TIER_LABELS[input.portionTier]}`,
+        label: `${pkg.name} · ${duration.label} · ${portionLabel}`,
         amount: amounts.packageAmount.toFixed(2),
       },
       ...(amounts.deliverySurcharge.gt(0)
@@ -394,6 +399,12 @@ export class QuotesService {
       durationLabel: duration.label,
       isTrial: duration.isTrial,
       portionTier: input.portionTier,
+      portionLabel,
+      dailyNutrition: plannedNutrition(
+        input.portionTier,
+        pkg.slots.map((s) => ({ category: s.mealSlot.mealCategory, quantity: s.quantity })),
+        program,
+      ),
       deliveryMode: input.deliveryMode,
       deliveryModeLabel: MODE_LABELS[input.deliveryMode],
       daysPerWeek: input.daysPerWeek,
@@ -460,7 +471,7 @@ export class QuotesService {
     kitchenId: string,
     dates: TLocalDate[],
     slots: { id: string; label: string }[],
-    tier: 'STANDARD' | 'LARGE',
+    tier: TPortionTier,
     programId: string | null,
     minHoldingHours: number,
   ): Promise<QuoteMessageDto[]> {
@@ -484,16 +495,23 @@ export class QuotesService {
       });
     }
     const gaps: string[] = [];
+    const outside: string[] = [];
     for (const date of published) {
       const day = byDate.get(date)!;
       for (const slot of slots) {
-        const safe = day.slots
-          .find((s) => s.slotId === slot.id)
-          ?.options.some(
-            (o) => o.eligibility?.status === 'ELIGIBLE' && o.portionTiers.includes(tier),
-          );
-        if (!safe) gaps.push(`${slot.label} ${date.slice(8, 10)}.${date.slice(5, 7)}.`);
+        const suitable = (day.slots.find((s) => s.slotId === slot.id)?.options ?? []).filter(
+          (o) => o.eligibility?.status === 'ELIGIBLE' && o.portionTiers.includes(tier),
+        );
+        const label = `${slot.label} ${date.slice(8, 10)}.${date.slice(5, 7)}.`;
+        if (suitable.length === 0) gaps.push(label);
+        else if (view.strictProgram && !suitable.some((o) => o.inProgram)) outside.push(label);
       }
+    }
+    if (outside.length) {
+      warnings.push({
+        code: 'NO_PROGRAM_OPTION',
+        message: `Za neke obroke u meniju još nema jela iz vašeg programa ishrane (${outside.slice(0, 6).join(', ')}${outside.length > 6 ? ' …' : ''}). Njih birate sami u kalendaru.`,
+      });
     }
     if (gaps.length) {
       warnings.push({

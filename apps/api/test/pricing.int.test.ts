@@ -80,12 +80,12 @@ describe('quote (Phase 3 exit check)', () => {
     expect(asWeb.lines).toEqual(asMobile.lines);
     expect(asWeb.deliveries).toEqual(asMobile.deliveries);
 
-    // Amounts come from the published price: TRIO, 10 days, 5 days/week, DAILY, STANDARD.
+    // Amounts come from the published price: PART_BL, 15 days, 5 days/week, DAILY, KCAL_2000.
     const price = await prisma.packagePrice.findFirstOrThrow({
       where: {
         packageTemplateId: config.packageTemplateId,
         durationId: config.durationId,
-        portionTier: 'STANDARD',
+        portionTier: 'KCAL_2000',
         deliveryMode: 'DAILY',
         daysPerWeek: 5,
         priceBook: { status: 'PUBLISHED', effectiveTo: null, city: { slug: 'kragujevac' } },
@@ -128,7 +128,7 @@ describe('quote (Phase 3 exit check)', () => {
 
   it('groups two consecutive days per drop only in the every-two-days mode', async () => {
     const c = await customer();
-    await configure(c, { mode: 'EVERY_TWO_DAYS', pkg: 'LUNCH' });
+    await configure(c, { mode: 'EVERY_TWO_DAYS', pkg: 'PART_LD' });
     const quote = (await c.post('/v1/me/onboarding/quote').expect(201)).body;
     // 15 weekdays (21-day plan): two consecutive days share a box (Mon+Tue, Wed+Thu); Friday and
     // Monday never do. The exact count depends on the starting weekday (9 from a Monday).
@@ -172,6 +172,7 @@ describe('quote (Phase 3 exit check)', () => {
     const unknown = await c
       .put('/v1/me/onboarding/steps/package', {
         durationId: (await prisma.planDuration.findUniqueOrThrow({ where: { code: 'W3' } })).id,
+        daysPerWeek: 5,
         promoCode: 'NE-POSTOJI',
       })
       .expect(422);
@@ -191,14 +192,14 @@ describe('quote (Phase 3 exit check)', () => {
 describe('weekly plans and the trial day (ADR 029)', () => {
   it('7 days give 5 or 7 days with meals; 21 days give 15', async () => {
     const weekdays = await customer();
-    await configure(weekdays, { pkg: 'LUNCH', durationCode: 'W1', daysPerWeek: 5 });
+    await configure(weekdays, { pkg: 'PART_LD', durationCode: 'W1', daysPerWeek: 5 });
     const a = (await weekdays.post('/v1/me/onboarding/quote').expect(201)).body;
-    expect(a).toMatchObject({ durationLabel: '7 dana', consumptionDays: 5, mealCount: 5 });
+    expect(a).toMatchObject({ durationLabel: '7 dana', consumptionDays: 5, mealCount: 15 });
 
     const everyDay = await customer();
-    await configure(everyDay, { pkg: 'LUNCH', durationCode: 'W1', daysPerWeek: 7 });
+    await configure(everyDay, { pkg: 'PART_LD', durationCode: 'W1', daysPerWeek: 7 });
     const b = (await everyDay.post('/v1/me/onboarding/quote').expect(201)).body;
-    expect(b).toMatchObject({ consumptionDays: 7, mealCount: 7 });
+    expect(b).toMatchObject({ consumptionDays: 7, mealCount: 21 });
     // Every day includes the weekend: two of the seven dates are a Saturday and a Sunday.
     const weekend = b.deliveries
       .flatMap((d: { consumptionDates: string[] }) => d.consumptionDates)
@@ -222,9 +223,9 @@ describe('weekly plans and the trial day (ADR 029)', () => {
     // A street of its own: the test database keeps trial orders between runs.
     const street = `Probna ${randomUUID().slice(0, 8)}`;
     await prisma.customerAddress.update({ where: { id: first.addressId }, data: { street } });
-    await configure(first, { pkg: 'LUNCH', durationCode: 'TRIAL1' });
+    await configure(first, { pkg: 'PART_LD', durationCode: 'TRIAL1' });
     const quote = (await first.post('/v1/me/onboarding/quote').expect(201)).body;
-    expect(quote).toMatchObject({ durationLabel: 'Probni dan', consumptionDays: 1, mealCount: 1 });
+    expect(quote).toMatchObject({ durationLabel: 'Test dan', consumptionDays: 1, mealCount: 3 });
     await first
       .post('/v1/checkouts', {
         quoteId: quote.id,
@@ -245,10 +246,14 @@ describe('weekly plans and the trial day (ADR 029)', () => {
       data: { street: street.toUpperCase() },
     });
     // A 7-day plan is open to them; choosing the trial is refused already in the wizard step.
-    await configure(neighbour, { pkg: 'LUNCH', durationCode: 'W1' });
+    await configure(neighbour, { pkg: 'PART_LD', durationCode: 'W1' });
     const trial = await prisma.planDuration.findUniqueOrThrow({ where: { code: 'TRIAL1' } });
     const refused = await neighbour
-      .put('/v1/me/onboarding/steps/package', { durationId: trial.id, promoCode: null })
+      .put('/v1/me/onboarding/steps/package', {
+        durationId: trial.id,
+        daysPerWeek: 5,
+        promoCode: null,
+      })
       .expect(422);
     expect(refused.body.code).toBe('TRIAL_ALREADY_USED');
     await neighbour.post('/v1/me/onboarding/quote').expect(201);
@@ -371,7 +376,7 @@ describe('meal eligibility and allergen safety', () => {
       .query({ city: 'kragujevac' })
       .expect(200);
     expect(plans.body.plans.map((p: { code: string }) => p.code)).toEqual(
-      expect.arrayContaining(['LUNCH', 'TRIO']),
+      expect.arrayContaining(['COMPLETE', 'PART_BD', 'PART_BL', 'PART_LD']),
     );
   });
 });
@@ -419,7 +424,7 @@ describe('price book publishing guardrails', () => {
         minContributionMarginPercent: '25.00',
       })
       .expect(201);
-    const pkg = await prisma.packageTemplate.findUniqueOrThrow({ where: { code: 'LUNCH' } });
+    const pkg = await prisma.packageTemplate.findUniqueOrThrow({ where: { code: 'PART_LD' } });
     const duration = await prisma.planDuration.findUniqueOrThrow({ where: { code: 'W1' } });
     const book = (
       await finance
@@ -430,7 +435,7 @@ describe('price book publishing guardrails', () => {
     const priceInput = {
       packageTemplateId: pkg.id,
       durationId: duration.id,
-      portionTier: 'STANDARD',
+      portionTier: 'KCAL_2000',
       deliveryMode: 'DAILY',
       daysPerWeek: 5,
       grossAmount: '500.00',
@@ -673,6 +678,65 @@ describe('menu publishing and kitchen safety', () => {
     expect(served.holdingHours).toBe(48);
   });
 
+  it('hides a meal from the public menu once its recipe has no approved version', async () => {
+    const { city, kitchen } = await isolatedCity();
+    const lunch = await prisma.mealSlot.findUniqueOrThrow({ where: { code: 'LUNCH' } });
+    const program = await prisma.dietProgram.findUniqueOrThrow({ where: { code: 'VEGAN' } });
+    const approved = async (recipeId: string, version: number) => {
+      const { id } = await prisma.recipeVersion.create({
+        data: { recipeId, version, plannedServingCount: 1, yieldFactor: '1' },
+      });
+      await prisma.recipeVersion.update({ where: { id }, data: { status: 'IN_REVIEW' } });
+      await prisma.recipeVersion.update({ where: { id }, data: { status: 'APPROVED' } });
+      return id;
+    };
+    const retire = (id: string) =>
+      prisma.recipeVersion.update({ where: { id }, data: { status: 'RETIRED' } });
+    const tag = randomUUID().slice(0, 6);
+    const recipe = await prisma.recipe.create({
+      data: { slug: `it-povuceno-${tag}`, name: `Test jelo ${tag}`, mealCategory: 'LUNCH' },
+    });
+    const first = await approved(recipe.id, 1);
+    const cycle = await prisma.menuCycle.create({
+      data: {
+        kitchenId: kitchen.id,
+        name: 'Test',
+        days: {
+          create: {
+            kitchenId: kitchen.id,
+            dayIndex: 1,
+            options: {
+              create: {
+                mealSlotId: lunch.id,
+                portionTiers: ['STANDARD'],
+                items: { create: { recipeVersionId: first } },
+                programs: { create: { programId: program.id } },
+              },
+            },
+          },
+        },
+      },
+    });
+    await prisma.menuCycle.update({
+      where: { id: cycle.id },
+      data: { status: 'PUBLISHED', startDate: new Date('2027-03-01'), publishedAt: new Date() },
+    });
+    const days = async () =>
+      (
+        await request(server())
+          .get('/v1/public/menus')
+          .query({ city: city.slug, from: '2027-03-01', to: '2027-03-01' })
+          .expect(200)
+      ).body.days;
+    expect((await days())[0].slots[0].options[0].programIds).toEqual([program.id]);
+    // A newer version replaces the first one: the meal is still offered.
+    await retire(first);
+    const second = await approved(recipe.id, 2);
+    expect(await days()).toHaveLength(1);
+    await retire(second);
+    expect(await days()).toEqual([]);
+  });
+
   it('only lets allergen reviewers change the cross-contact matrix, with an audit entry', async () => {
     const { kitchen } = await isolatedCity();
     await finance
@@ -732,24 +796,20 @@ describe('weekdays or every day, daily or every-two-days delivery (ADR 026)', ()
       new Set([5, 7]),
     );
     const pkg = options.packages[0];
+    // Only the calorie levels are on sale; the old portion sizes are history (ADR 038).
     await c
-      .put('/v1/me/onboarding/steps/meals', {
-        packageTemplateId: pkg.id,
-        portionTier: 'STANDARD',
-        daysPerWeek: 6,
-      })
+      .put('/v1/me/onboarding/steps/meals', { packageTemplateId: pkg.id, portionTier: 'STANDARD' })
       .expect(422);
     await c
-      .put('/v1/me/onboarding/steps/meals', {
-        packageTemplateId: pkg.id,
-        portionTier: 'STANDARD',
-        daysPerWeek: 7,
-      })
+      .put('/v1/me/onboarding/steps/meals', { packageTemplateId: pkg.id, portionTier: 'KCAL_2000' })
       .expect(200);
     await c
       .put('/v1/me/onboarding/steps/delivery-mode', { deliveryMode: 'MULTIPLE_DAILY' })
       .expect(422);
     const config = await configure(c);
+    await c
+      .put('/v1/me/onboarding/steps/package', { durationId: config.durationId, daysPerWeek: 6 })
+      .expect(422);
     await c.post('/v1/quotes', { ...config, daysPerWeek: 6 }).expect(422);
     await c.post('/v1/quotes', { ...config, deliveryMode: 'MULTIPLE_DAILY' }).expect(422);
     const weekend = (await c.post('/v1/quotes', { ...config, daysPerWeek: 7 }).expect(201)).body;

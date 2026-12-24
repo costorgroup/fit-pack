@@ -10,7 +10,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'unit',
-          include: ['src/**/*.test.ts', 'test/**/*.e2e.test.ts'],
+          include: ['src/**/*.test.ts', 'prisma/**/*.test.ts', 'test/**/*.e2e.test.ts'],
         },
       },
       {

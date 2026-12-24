@@ -2,6 +2,7 @@ import 'server-only';
 import {
   createApiClient,
   type TCity,
+  type TProgram,
   type TPublicMenu,
   type TPublicPlans,
 } from '@fitpack/api-client';
@@ -29,6 +30,16 @@ export const getPublicMenu = async (city = siteEnv.defaultCity): Promise<TPublic
     return data ?? null;
   } catch {
     return null;
+  }
+};
+
+/** Diets on offer, in display order (for the menu switch). */
+export const getPublicPrograms = async (): Promise<TProgram[]> => {
+  try {
+    const { data } = await client.GET('/v1/public/programs');
+    return data ?? [];
+  } catch {
+    return [];
   }
 };
 

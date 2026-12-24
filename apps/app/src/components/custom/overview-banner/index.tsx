@@ -31,7 +31,7 @@ export const OverviewBanner = () => {
       {data.renewal && (
         <Alert
           tone="info"
-          title={data.renewal.trial ? 'Kako vam se dopao probni dan?' : 'Paket se uskoro završava'}
+          title={data.renewal.trial ? 'Kako vam se dopao test dan?' : 'Paket se uskoro završava'}
           action={
             <ButtonLink href={`/renew?subscription=${data.renewal.subscriptionId}`}>
               {data.renewal.trial ? 'Izaberi paket' : 'Obnovi'}

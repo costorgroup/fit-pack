@@ -184,7 +184,7 @@ export const ProductionPlanner = ({ mode = 'plan' }: TProductionPlannerProps) =>
                 {p.lines.map((l) => (
                   <tr key={`${l.recipeVersionId}-${l.portionTier}`}>
                     <td>{l.recipeName}</td>
-                    <td>{TIER_LABELS[l.portionTier as 'STANDARD' | 'LARGE']}</td>
+                    <td>{TIER_LABELS[l.portionTier as keyof typeof TIER_LABELS]}</td>
                     <td>{l.slots.join(', ')}</td>
                     <td>
                       <SNum>{l.portions}</SNum>

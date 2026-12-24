@@ -1,0 +1,548 @@
+{
+  "tofu-saksuka": {
+    "file": "tofu-saksuka.jpg",
+    "credit": "Andrea Schaffer from Sydney, Australia / Wikimedia Commons, CC BY 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Dinner_at_Sumiyoshi_ryokan_(3809701299).jpg",
+    "license": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "proteinska-saksuka": {
+    "file": "proteinska-saksuka.jpg",
+    "credit": "Simply Aviation / Wikimedia Commons, CC BY 4.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:12-FEB-2024_-_OS201_VIE-FRA_(OE-LBO_-_A320)_(04).jpg",
+    "license": "https://creativecommons.org/licenses/by/4.0"
+  },
+  "zelena-saksuka": {
+    "file": "zelena-saksuka.jpg",
+    "credit": "Andy Li / Wikimedia Commons, CC0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:SHAKSHUKA_%26_FETA_-_The_Meeting_Place_2025-06-28.jpg",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+  },
+  "kajgana-spanac": {
+    "file": "kajgana-spanac.jpg",
+    "credit": "cogdogblog / Wikimedia Commons, CC BY 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:2014-365-67_Special_Omelette_Randall_House_(13005188685).jpg",
+    "license": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "kajgana-avokado": {
+    "file": "kajgana-avokado.jpg",
+    "credit": "Kolforn (Kolforn) I'd appreciate if you could mail me (Kolforn@gmail.com) if you / Wikimedia Commons, CC BY-SA 4.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:-2019-08-09_Courgette,_spring_onion_and_cheese_melt_fritter,_Cromer.JPG",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "omlet-rolnice-pastrmka": {
+    "file": "omlet-rolnice-pastrmka.jpg",
+    "credit": "Ewan Munro from London, UK / Wikimedia Commons, CC BY-SA 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Cafe_Meze,_Fitzrovia,_London_(5955502015).jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  "curetina-jaja-avokado": {
+    "file": "curetina-jaja-avokado.jpg",
+    "credit": "Nowforever / Wikimedia Commons, CC BY-SA 4.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Avocado_salad.jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "avokado-tost-pastrmka": {
+    "file": "avokado-tost-pastrmka.jpg",
+    "credit": "Benny's Chop House / Wikimedia Commons, CC BY-SA 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Bristol_Bay_Salmon_Tartare_0440_(7564711524).jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  "avokado-tost-ceri": {
+    "file": "avokado-tost-ceri.jpg",
+    "credit": "Missvain / Wikimedia Commons, CC BY 4.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Avocado_tomato_toast_-_Kenwood_Restaurant_-_Sarah_Stierch.jpg",
+    "license": "https://creativecommons.org/licenses/by/4.0"
+  },
+  "tofu-kajgana": {
+    "file": "tofu-kajgana.jpg",
+    "credit": "Raghav Reddy / Wikimedia Commons, CC BY-SA 4.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Paneer_Tamatar.jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "ovsena-bobice-med": {
+    "file": "ovsena-bobice-med.jpg",
+    "credit": "Markus Kuhn at en.wikipedia / Wikimedia Commons, Public domain, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Fresh-muesli.jpg",
+    "license": "Public domain"
+  },
+  "ovsena-kikiriki-kokos": {
+    "file": "ovsena-kikiriki-kokos.jpg",
+    "credit": "Original description was: I, VirtualSteve took this photograph on February 19, 2 / Wikimedia Commons, CC BY-SA 2.5, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Muesli.jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/2.5"
+  },
+  "cizkejk-ovas-malina": {
+    "file": "cizkejk-ovas-malina.jpg",
+    "credit": "Personal Creations / Wikimedia Commons, CC BY 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Yogurt_layers_with_fruit_in_tall_personalized_glasses_raspberries_blueberries_strawberries_in_bowls_on_table_(16380437271).jpg",
+    "license": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "pink-smuti-cinija": {
+    "file": "pink-smuti-cinija.jpg",
+    "credit": "Ella Olsson from Stockholm, Sweden / Wikimedia Commons, CC BY 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Acai_bowl_(43110767814).jpg",
+    "license": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "proteinske-palacinke": {
+    "file": "proteinske-palacinke.jpg",
+    "credit": "TheCulinaryGeek from Chicago, USA / Wikimedia Commons, CC BY 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Silver_Dollar_Pancakes_with_Blueberry_(5076901336).jpg",
+    "license": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "cia-cinija-mango-kokos": {
+    "file": "cia-cinija-mango-kokos.jpg",
+    "credit": "T.Tseng / Wikimedia Commons, CC BY 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Acai_bowl,_fresh_fruit_(42965870152).jpg",
+    "license": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "cia-malina-badem-keto": {
+    "file": "cia-malina-badem-keto.jpg",
+    "credit": "Daniela Eftimova / Wikimedia Commons, CC BY-SA 4.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:%D0%A7%D0%B8%D0%B0_%D0%BF%D1%83%D0%B4%D0%B8%D0%BD%D0%B3_%D1%81%D0%BE_%D0%BE%D0%B2%D0%BE%D1%88%D1%98%D0%B5.jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "jogurt-keto-granola": {
+    "file": "jogurt-keto-granola.jpg",
+    "credit": "Another Believer / Wikimedia Commons, CC BY-SA 4.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Seattle_in_July_2024_-_08.jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "terijaki-piletina": {
+    "file": "terijaki-piletina.jpg",
+    "credit": "David Pursehouse from Kawasaki, Japan / Wikimedia Commons, CC BY 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Teriyaki_Chicken_(2225347101).jpg",
+    "license": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "pasta-pesto-piletina": {
+    "file": "pasta-pesto-piletina.jpg",
+    "credit": "Khaled / Wikimedia Commons, CC BY-SA 4.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:DSC04547ddddd.jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "burito-piletina": {
+    "file": "burito-piletina.jpg",
+    "credit": "Missvain / Wikimedia Commons, CC BY 4.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Steak_burrito_bowl_at_La_Casa_Restaurant_in_Sonoma,_California_-_Sarah_Stierch_03.jpg",
+    "license": "https://creativecommons.org/licenses/by/4.0"
+  },
+  "junetina-brokoli": {
+    "file": "junetina-brokoli.jpg",
+    "credit": "Jon Sullivan / Wikimedia Commons, Public domain, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Szechwan_beef_broccoli_food_dinner.jpg",
+    "license": "Public domain"
+  },
+  "cureca-cufte-bulgur": {
+    "file": "cureca-cufte-bulgur.jpg",
+    "credit": "Willis Lam / Wikimedia Commons, CC BY-SA 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Cal_Mart_Meatballs_in_Sauce_(32510211624).jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  "pilece-pesto-karfiol": {
+    "file": "pilece-pesto-karfiol.jpg",
+    "credit": "Missvain / Wikimedia Commons, CC BY 4.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Cafe_La_Haye_-_2019_August_-_Sarah_Stierch_04.jpg",
+    "license": "https://creativecommons.org/licenses/by/4.0"
+  },
+  "punjene-tikvice": {
+    "file": "punjene-tikvice.jpg",
+    "credit": "MOs810 / Wikimedia Commons, CC BY 4.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Zucchini_stuffed_with_vegetables.jpg",
+    "license": "https://creativecommons.org/licenses/by/4.0"
+  },
+  "losos-poke": {
+    "file": "losos-poke.jpg",
+    "credit": "Jose Nicdao / Wikimedia Commons, CC BY 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Poke-Nomics_dishes_08.jpg",
+    "license": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "tuna-nisoaz": {
+    "file": "tuna-nisoaz.jpg",
+    "credit": "cyclonebill / Wikimedia Commons, CC BY-SA 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Flickr_-_cyclonebill_-_Salade_ni%C3%A7oise.jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  "riblji-takos": {
+    "file": "riblji-takos.jpg",
+    "credit": "Wheeler Cowperthwaite / Wikimedia Commons, CC BY 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Fish_tacos_6-13-2016_(24_of_32).jpg",
+    "license": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "kari-gambori": {
+    "file": "kari-gambori.jpg",
+    "credit": "Takeaway / Wikimedia Commons, CC BY-SA 3.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Kaeng_khua_het_fang.jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "losos-toskana": {
+    "file": "losos-toskana.jpg",
+    "credit": "Prayitno / Thank you for (12 millions +) view from Los Angeles, USA / Wikimedia Commons, CC BY 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Grilled_Fresh_Salmon_(15874762512).jpg",
+    "license": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "pastrmka-pesto": {
+    "file": "pastrmka-pesto.jpg",
+    "credit": "Prayitno / Thank you for (12 millions +) view from Los Angeles, USA / Wikimedia Commons, CC BY 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Grilled_Salmon_(15950616571).jpg",
+    "license": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "avokado-tuna": {
+    "file": "avokado-tuna.jpg",
+    "credit": "Katrin Gilger / Wikimedia Commons, CC BY-SA 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Salat_(4228278270).jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  "falafel-cinija": {
+    "file": "falafel-cinija.jpg",
+    "credit": "morbuto / Janek Mann / Wikimedia Commons, CC BY 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:As_du_falafel_Paris_Le_Marais.jpg",
+    "license": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "vegan-bolonjeze": {
+    "file": "vegan-bolonjeze.jpg",
+    "credit": "Lee Haywood from Wollaton, Nottingham, England / Wikimedia Commons, CC BY-SA 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Dinner!_(4494986858).jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  "buda-cinija-tofu": {
+    "file": "buda-cinija-tofu.jpg",
+    "credit": "PizzaMan / Wikimedia Commons, CC BY-SA 4.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:BuddhaBowlLot.jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "kari-leblebije": {
+    "file": "kari-leblebije.jpg",
+    "credit": "Simon Law (sfllaw) from Montréal, QC, Canada / Wikimedia Commons, CC BY-SA 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Chana_masala.jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  "burito-pasulj": {
+    "file": "burito-pasulj.jpg",
+    "credit": "Thraddax / Wikimedia Commons, CC BY-SA 4.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Frijoles_Negros,_26_Nov_2020.jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "pad-taj-tofu": {
+    "file": "pad-taj-tofu.jpg",
+    "credit": "Chris Olszewski / Wikimedia Commons, CC BY-SA 4.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Chicken_Pad_Thai_dish_served_at_Indooroopilly_Shopping_Centre,_Brisbane.jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "cvekla-kinoa-sir": {
+    "file": "cvekla-kinoa-sir.jpg",
+    "credit": "OcikaUouil / Wikimedia Commons, CC BY-SA 4.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:MC_%E6%BE%B3%E9%96%80_Macau_JW_Marriott_%E8%90%AC%E8%B1%AA%E9%85%92%E5%BA%97_hotel_restaurant_%E8%87%AA%E5%8A%A9%E9%A4%90%E5%BB%B3_buffet_food_Lunch_January_2019_SSG_28.jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "curetina-batat": {
+    "file": "curetina-batat.jpg",
+    "credit": "cédric Icower from Paris, France / Wikimedia Commons, CC BY 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Pal%C3%A9o_-_Patates_douces_crues_avec_g%C3%A9siers_de_volaille_(15780545826).jpg",
+    "license": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "piletina-limun-heljda": {
+    "file": "piletina-limun-heljda.jpg",
+    "credit": "재연 / Wikimedia Commons, CC BY 2.0 kr, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:%ED%94%84%EB%A0%88%ED%8D%BC%EC%8A%A4_%EB%8B%A4%EC%9D%B4%EC%96%B4%ED%8A%B8_%ED%91%B8%EB%93%9C_%EC%84%B1%EC%8B%A0%EC%97%AC%EB%8C%80%EC%A0%90_%EC%B9%98%ED%82%A8_%ED%94%8C%EB%A0%88%EC%9D%B4%ED%8A%B8_3.jpg",
+    "license": "https://creativecommons.org/licenses/by/2.0/kr/deed.en"
+  },
+  "cezar-tortilja": {
+    "file": "cezar-tortilja.jpg",
+    "credit": "Lorentzo / Wikimedia Commons, CC BY-SA 3.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Avocado_Salad_Roll.JPG",
+    "license": "http://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "tika-piletina": {
+    "file": "tika-piletina.jpg",
+    "credit": "Miansari66 / Wikimedia Commons, CC0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Chicken_Tikka_Masala_with_Saffron_Rice.JPG",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+  },
+  "taljata-avokado": {
+    "file": "taljata-avokado.jpg",
+    "credit": "Ewan Munro from London, UK / Wikimedia Commons, CC BY-SA 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:My_Lunch_(3927456388).jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  "piletina-kapreze": {
+    "file": "piletina-kapreze.jpg",
+    "credit": "Daderot / Wikimedia Commons, CC0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Chicken_breast_-_Coimbra,_Portugal_-_DSC09840.jpg",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+  },
+  "oslic-mediteran": {
+    "file": "oslic-mediteran.jpg",
+    "credit": "Valeva1010 / Wikimedia Commons, CC BY-SA 4.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Tomato_Thyme_Cod.png",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "pastrmka-kinoa": {
+    "file": "pastrmka-kinoa.jpg",
+    "credit": "naotakem / Wikimedia Commons, CC BY 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Pan_roasted_Mahi_Mahi,_quinoa_risotto_with_vegetables,_and_quick_seared_shishito_peppers_%E3%83%9E%E3%83%92%E3%83%9E%E3%83%92%E3%81%AE%E3%83%AD%E3%83%BC%E3%82%B9%E3%83%88%E3%80%81%E6%9C%89%E6%A9%9F%E9%87%8E%E8%8F%9C%E5%85%A5%E3%82%8A%E9%A1%94%E3%82%AD%E3%83%8C%E3%82%A2%E3%81%AE%E3%83%AA%E3%82%BE%E3%83%83%E3%83%88%E3%80%81%E3%81%95%E3%81%A3%E3%81%A8%E7%84%BC%E3%81%84%E3%81%9F%E3%81%97%E3%81%97%E3%81%A8%E3%81%86.jpg",
+    "license": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "lignje-bulgur": {
+    "file": "lignje-bulgur.jpg",
+    "credit": "Eximiousincorp / Wikimedia Commons, CC BY-SA 4.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Flavorful_Grilled_Squid.jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "gambori-mango": {
+    "file": "gambori-mango.jpg",
+    "credit": "cyclonebill from Copenhagen, Denmark / Wikimedia Commons, CC BY-SA 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Salat_med_laks_og_tigerrejer_(6453304427).jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  "pastrmka-avokado-salsa": {
+    "file": "pastrmka-avokado-salsa.jpg",
+    "credit": "Prayitno / Thank you for (12 millions +) view from Los Angeles, USA / Wikimedia Commons, CC BY 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:GRILLED_SALMON_%26_CAESAR_SALAD_(26607665093).jpg",
+    "license": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "gambori-tikvice": {
+    "file": "gambori-tikvice.jpg",
+    "credit": "Ana Segota / Wikimedia Commons, CC0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Ana-segota-418568.jpg",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+  },
+  "oslic-puter-kapar": {
+    "file": "oslic-puter-kapar.jpg",
+    "credit": "Prayitno / Thank you for (12 millions +) view from Los Angeles, USA / Wikimedia Commons, CC BY 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Ling_Cod_with_Baked_Potato_(15988408872).jpg",
+    "license": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "tofu-susam": {
+    "file": "tofu-susam.jpg",
+    "credit": "Erica Johnson / Flickr user: catsgalore / Wikimedia Commons, CC BY 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Lemon_pepper.jpg",
+    "license": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "krem-supa-bundeva": {
+    "file": "krem-supa-bundeva.jpg",
+    "credit": "Laia Gil / Wikimedia Commons, CC BY 3.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Crema_de_calabaza.JPG",
+    "license": "https://creativecommons.org/licenses/by/3.0"
+  },
+  "falafel-tortilja": {
+    "file": "falafel-tortilja.jpg",
+    "credit": "Alex Dugger / Wikimedia Commons, CC BY 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Falafel_-_Mondays_at_Il_Forno.jpg",
+    "license": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "miso-patlidzan": {
+    "file": "miso-patlidzan.jpg",
+    "credit": "pelican from Tokyo, Japan / Wikimedia Commons, CC BY-SA 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Fried_egg_plant_with_Japanese_basil_(9291002707).jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  "salata-socivo": {
+    "file": "salata-socivo.jpg",
+    "credit": "Ella Olsson from Stockholm, Sweden / Wikimedia Commons, CC BY 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Kabocha_Lentil_Salad_(45603480082).jpg",
+    "license": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "grcka-cinija": {
+    "file": "grcka-cinija.jpg",
+    "credit": "cyclonebill / Wikimedia Commons, CC BY-SA 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Flickr_-_cyclonebill_-_Gr%C3%A6sk_salat.jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  "proteinska-fritata": {
+    "file": "proteinska-fritata.jpg",
+    "credit": "Kolforn (Kolforn) I'd appreciate if you could mail me (Kolforn@gmail.com) if you / Wikimedia Commons, CC BY-SA 4.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:-2019-01-14_Bacon_and_Mushroom_Frittata,_Cromer.JPG",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "cia-jagoda-kokos": {
+    "file": "cia-jagoda-kokos.jpg",
+    "credit": "Gordana Adzieva / Wikimedia Commons, CC BY 4.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:%D0%A7%D0%B8%D1%98%D0%B0_%D0%BF%D1%83%D0%B4%D0%B8%D0%BD%D0%B3_%D1%81%D0%BE_%D0%BE%D0%B2%D0%BE%D1%88%D1%98%D0%B5_%D0%B8_%D0%BF%D1%80%D0%B5%D0%BB%D0%B8%D0%B2.jpg",
+    "license": "https://creativecommons.org/licenses/by/4.0"
+  },
+  "cia-mango": {
+    "file": "cia-mango.jpg",
+    "credit": "Irma Sakul / Wikimedia Commons, CC BY-SA 4.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Mango_Banana_Smoothie.jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "cia-proteinski-kapucino": {
+    "file": "cia-proteinski-kapucino.jpg",
+    "credit": "Gogerr / Wikimedia Commons, CC BY-SA 4.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Chia_Pudding.jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "cia-snikers": {
+    "file": "cia-snikers.jpg",
+    "credit": "Gordana Adzieva / Wikimedia Commons, CC BY 4.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:%D0%A7%D0%B8%D1%98%D0%B0_%D0%BF%D1%83%D0%B4%D0%B8%D0%BD%D0%B3_%D1%81%D0%BE_%D0%BE%D0%B2%D0%BE%D1%88%D1%98%D0%B5_%D0%B8_%D1%98%D0%BE%D0%B3%D1%83%D1%80%D1%82.jpg",
+    "license": "https://creativecommons.org/licenses/by/4.0"
+  },
+  "cia-pita-jabuka": {
+    "file": "cia-pita-jabuka.jpg",
+    "credit": "Chaojoker / Wikimedia Commons, CC BY-SA 3.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:%D4%B5%D5%B2%D5%A5%D5%BD%D5%BA%D5%A1%D5%AF_2.jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "cia-keto-badem": {
+    "file": "cia-keto-badem.jpg",
+    "credit": "ParentingPatch / Wikimedia Commons, CC BY-SA 3.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Cup_of_Chia_Seed_Pudding.jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "kuglice-lesnik-kakao": {
+    "file": "kuglice-lesnik-kakao.jpg",
+    "credit": "M0tty / Wikimedia Commons, CC BY-SA 3.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Chocolate_truffle_-_Delacre.jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "keto-kuglice": {
+    "file": "keto-kuglice.jpg",
+    "credit": "M0tty / Wikimedia Commons, CC BY-SA 3.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Chocolate_truffle_-_Godiva_01.jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "jogurt-med-orah": {
+    "file": "jogurt-med-orah.jpg",
+    "credit": "Missvain / Wikimedia Commons, CC BY 4.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Parfaits_at_Harvest_Table_-_February_2023_-_Sarah_Stierch.jpg",
+    "license": "https://creativecommons.org/licenses/by/4.0"
+  },
+  "jogurt-malina-protein": {
+    "file": "jogurt-malina-protein.jpg",
+    "credit": "Schwäbin / Wikimedia Commons, CC BY-SA 3.0 de, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Obstjoghurt01.jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en"
+  },
+  "tiramisu-casa": {
+    "file": "tiramisu-casa.jpg",
+    "credit": "Benoît Prieur / Wikimedia Commons, CC0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Le_Napolitain_(Lyon)_-_tiramisu_(1).jpg",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+  },
+  "humus-povrce": {
+    "file": "humus-povrce.jpg",
+    "credit": "Janine from Mililani, Hawaii, United States / Wikimedia Commons, CC BY 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Light_lunch.jpg",
+    "license": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "edamame-susam": {
+    "file": "edamame-susam.jpg",
+    "credit": "jark / Wikimedia Commons, CC BY-SA 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Edamame_by_jark.jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  "pastrmka-krastavac": {
+    "file": "pastrmka-krastavac.jpg",
+    "credit": "Avicentegil / Wikimedia Commons, CC BY-SA 4.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Canap%C3%A9s_de_salm%C3%B3n.jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "gvakamole-povrce": {
+    "file": "gvakamole-povrce.jpg",
+    "credit": "Nikodem Nijaki / Wikimedia Commons, CC BY-SA 3.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Guacamole_IMGP1271.jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "zrnasti-sir-ceri": {
+    "file": "zrnasti-sir-ceri.jpg",
+    "credit": "FASTILY (TALK) / Wikimedia Commons, CC BY-SA 3.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Cottagecheese200px.jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "kapreze-raznjici": {
+    "file": "kapreze-raznjici.jpg",
+    "credit": "spurekar / Wikimedia Commons, CC BY 2.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Caprese_(48083738858).jpg",
+    "license": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "cizkejk-casa-malina": {
+    "file": "cizkejk-casa-malina.jpg",
+    "credit": "Benoît Prieur / Wikimedia Commons, CC0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Tiramisu_aux_fruits_rouges_(Auberge_Rouge,_juin_2018).JPG",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+  },
+  "punjena-jaja-pastrmka": {
+    "file": "punjena-jaja-pastrmka.jpg",
+    "credit": "Rbreidbrown / Wikimedia Commons, CC BY-SA 4.0, isečeno",
+    "source": "https://commons.wikimedia.org/wiki/File:Assortment_of_Homemade_Contemporary_Deviled_Eggs.jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "curetina-tost": {
+    "file": "bez-fotografije.jpg",
+    "credit": null,
+    "source": null,
+    "license": null
+  },
+  "burger-cinija": {
+    "file": "bez-fotografije.jpg",
+    "credit": null,
+    "source": null,
+    "license": null
+  },
+  "pasta-gambori": {
+    "file": "bez-fotografije.jpg",
+    "credit": null,
+    "source": null,
+    "license": null
+  },
+  "pene-rikota-spanac": {
+    "file": "bez-fotografije.jpg",
+    "credit": null,
+    "source": null,
+    "license": null
+  },
+  "juneca-taljata-krompir": {
+    "file": "bez-fotografije.jpg",
+    "credit": null,
+    "source": null,
+    "license": null
+  },
+  "curetina-pecurke": {
+    "file": "bez-fotografije.jpg",
+    "credit": null,
+    "source": null,
+    "license": null
+  },
+  "tuna-tortilja": {
+    "file": "bez-fotografije.jpg",
+    "credit": null,
+    "source": null,
+    "license": null
+  },
+  "punjeni-batat": {
+    "file": "bez-fotografije.jpg",
+    "credit": null,
+    "source": null,
+    "license": null
+  },
+  "kuglice-kokos-limun": {
+    "file": "bez-fotografije.jpg",
+    "credit": null,
+    "source": null,
+    "license": null
+  },
+  "kuglice-kikiriki": {
+    "file": "bez-fotografije.jpg",
+    "credit": null,
+    "source": null,
+    "license": null
+  },
+  "proteinske-kuglice": {
+    "file": "bez-fotografije.jpg",
+    "credit": null,
+    "source": null,
+    "license": null
+  },
+  "curece-rolnice": {
+    "file": "bez-fotografije.jpg",
+    "credit": null,
+    "source": null,
+    "license": null
+  },
+  "jagode-cokolada": {
+    "file": "bez-fotografije.jpg",
+    "credit": null,
+    "source": null,
+    "license": null
+  }
+}

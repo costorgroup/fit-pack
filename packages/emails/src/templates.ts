@@ -208,13 +208,13 @@ export const renewalReminderEmail = (
   renderEmailLayout({
     ...brand,
     title: input.trial
-      ? 'Nastavite posle probnog dana'
+      ? 'Nastavite posle test dana'
       : input.lastCall
         ? 'Poslednji dan za obnovu bez pauze'
         : 'Vaš paket se uskoro završava',
     paragraphs: [
       input.trial
-        ? `Vaš probni dan (${input.packageName}) je ${input.lastDate}. Ako želite da nastavite, izaberite paket od 7 ili 21 dan.`
+        ? `Vaš test dan (${input.packageName}) je ${input.lastDate}. Ako želite da nastavite, izaberite paket od 7 ili 21 dan.`
         : `Vaš paket ${input.packageName} traje do ${input.lastDate}.`,
       input.orderBy
         ? `Da obroci stižu bez pauze, poručite do ${input.orderBy}.`

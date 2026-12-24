@@ -34,5 +34,5 @@ export const ALLERGEN_RELATIONS = ['CONTAINS', 'MAY_CONTAIN', 'CROSS_CONTACT_RIS
 export const NUTRITION_BASES = ['PER_100G', 'PER_100ML', 'PER_PIECE'] as const;
 export const MEAL_CATEGORIES = ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK', 'COMPONENT'] as const;
 export const VERSION_STATUSES = ['DRAFT', 'IN_REVIEW', 'APPROVED', 'RETIRED'] as const;
-export const PORTION_TIERS = ['STANDARD', 'LARGE'] as const;
+export { CALORIE_TIERS, PORTION_TIERS } from '../calc/calorie-levels.js';
 export const EXCLUSION_REASONS = ['DISLIKE', 'DIET_CHOICE', 'OTHER'] as const;

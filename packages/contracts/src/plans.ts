@@ -5,6 +5,9 @@
  */
 import type { TDeliveryMode } from './index';
 
+export * from './calorie-levels';
+export * from './plan-choices';
+
 export const DELIVERY_MODE_LABELS: Record<TDeliveryMode, string> = {
   MULTIPLE_DAILY: 'Dostava po obroku (ukinuto)',
   DAILY: 'Jedna dostava dnevno',
@@ -16,9 +19,6 @@ export const DELIVERY_MODE_HINTS: Record<TDeliveryMode, string> = {
   DAILY: 'Svi obroci za jedan dan u jednoj dostavi.',
   EVERY_TWO_DAYS: 'Jedna dostava za dva dana — samo obroci odobreni za čuvanje dva dana.',
 };
-
-export const PORTION_TIER_LABELS = { STANDARD: 'Standardna', LARGE: 'Velika' } as const;
-export type TPortionTier = keyof typeof PORTION_TIER_LABELS;
 
 /** Short labels for compact controls; the full ones below say which weekdays. */
 /** 6 days only appears on plans bought before ADR 026. */

@@ -2,15 +2,11 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import type { Request } from 'express';
 import { AppException } from '../../common/exceptions/app.exception.js';
 import { Clock } from '../../common/time/clock.js';
-import { addDays, fromDbDate, localDateOf, toDbDate } from '../../common/time/local-date.js';
+import { fromDbDate, localDateOf, toDbDate } from '../../common/time/local-date.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
-import { kitchenForCustomer } from '../menus/safety-data.js';
-import { menuDaysByDate } from '../menus/rotation-data.js';
-import { loadPlanDraft } from '../onboarding/plan-draft.js';
-import { PlanOptionsService } from '../pricing/plan-options.service.js';
-import { fitPackages, slotKey } from './calc/recommend.js';
-import { ageOn, estimateTargets } from './calc/targets.js';
+import { fitLevels } from './calc/levels.js';
+import { ageOn, estimateTargets, type TGoal, type TSex } from './calc/targets.js';
 import {
   type AddMeasurementDto,
   NUTRITION_CONSENT_VERSION,
@@ -21,7 +17,6 @@ import {
 } from './dto/nutrition.dto.js';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-const MENU_DAYS = 14;
 const invalid = (field: string, message: string) =>
   new AppException('VALIDATION_FAILED', HttpStatus.UNPROCESSABLE_ENTITY, undefined, {
     [field]: [message],
@@ -36,7 +31,6 @@ export class NutritionService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
-    private readonly planOptions: PlanOptionsService,
     private readonly clock: Clock,
   ) {}
 
@@ -232,103 +226,34 @@ export class NutritionService {
     return this.get(userId);
   }
 
-  /**
-   * Which package and portion size fits the daily target, from the real calories of the
-   * published menu at the customer's kitchen (next two weeks, average per meal slot).
-   */
+  /** What each calorie level does for this person, and the one that fits their goal. */
   async recommendation(userId: string): Promise<NutritionRecommendationDto> {
-    const none = (message: string, targetKcal: number | null = null) => ({
-      available: false,
-      message,
-      targetKcal,
-      options: [],
-      recommended: null,
-      basedOnDays: 0,
-    });
     const nutrition = await this.get(userId);
-    if (!nutrition.targets) {
-      return none(
-        nutrition.targetsStatus === 'UNDER_18'
-          ? 'Preporuku kalorija dajemo samo punoletnim osobama.'
-          : 'Unesite podatke o sebi da bismo predložili paket.',
-      );
+    if (!nutrition.targets || !nutrition.profile) {
+      return {
+        available: false,
+        message:
+          nutrition.targetsStatus === 'UNDER_18'
+            ? 'Preporuku kalorija dajemo samo punoletnim osobama.'
+            : 'Unesite podatke o sebi da bismo predložili paket.',
+        targetKcal: null,
+        maintenanceKcal: null,
+        levels: [],
+        recommendedTier: null,
+      };
     }
-    const target = nutrition.targets.targetKcal;
-    const draft = await loadPlanDraft(this.prisma, userId);
-    const options = await this.planOptions.forUser(userId, draft.addressId);
-    if (!options.available) return none(options.message ?? 'Ponuda nije dostupna.', target);
-    const address = await this.prisma.customerAddress.findFirst({
-      where: { userId, deletedAt: null, ...(draft.addressId ? { id: draft.addressId } : {}) },
-      orderBy: [{ isDefault: 'desc' }, { createdAt: 'asc' }],
+    const fit = fitLevels(nutrition.profile.sex as TSex, {
+      ...nutrition.targets,
+      status: 'OK',
+      appliedGoal: nutrition.targets.appliedGoal as TGoal,
     });
-    const kitchen = address?.serviceAreaId
-      ? await kitchenForCustomer(this.prisma, userId, address.serviceAreaId)
-      : null;
-    if (!kitchen) return none('Za vašu adresu trenutno nema aktivne kuhinje.', target);
-
-    const today = localDateOf(this.clock.now());
-    // Rotation days served on the next MENU_DAYS dates (ADR 025); a combined meal counts
-    // the energy of all its recipes.
-    const menu = await menuDaysByDate(
-      this.prisma,
-      kitchen.id,
-      today,
-      addDays(today, MENU_DAYS - 1),
-    );
-    const slotCodes = new Map(
-      (await this.prisma.mealSlot.findMany({ select: { id: true, code: true } })).map((m) => [
-        m.id,
-        m.code,
-      ]),
-    );
-    const sums = new Map<string, { total: number; count: number }>();
-    const days = new Set<string>();
-    for (const [date, day] of menu) {
-      days.add(date);
-      for (const option of day.options) {
-        for (const tier of option.portionTiers) {
-          let kcal = 0;
-          for (const item of option.items) {
-            const portion = item.recipeVersion.portions.find((p) => p.tier === tier);
-            const value = Number(
-              (portion?.nutritionSnapshots[0]?.values as Record<string, string> | undefined)
-                ?.ENERGY_KCAL,
-            );
-            if (!Number.isFinite(value) || value <= 0) {
-              kcal = Number.NaN;
-              break;
-            }
-            kcal += value;
-          }
-          if (!Number.isFinite(kcal) || kcal <= 0) continue;
-          const key = slotKey(slotCodes.get(option.mealSlotId) ?? '', tier);
-          const sum = sums.get(key) ?? { total: 0, count: 0 };
-          sums.set(key, { total: sum.total + kcal, count: sum.count + 1 });
-        }
-      }
-    }
-    const averages = new Map([...sums].map(([k, v]) => [k, v.total / v.count]));
-    const fit = fitPackages(
-      options.packages.map((p) => ({
-        id: p.id,
-        name: p.name,
-        slots: p.slots.map((s) => ({ code: s.code, quantity: s.quantity })),
-        tiers: (['STANDARD', 'LARGE'] as const).filter((tier) =>
-          options.prices.some((x) => x.packageTemplateId === p.id && x.portionTier === tier),
-        ),
-      })),
-      averages,
-      target,
-    );
-    if (fit.options.length === 0)
-      return none('Meni za naredne dane još nema nutritivne podatke za preporuku.', target);
     return {
       available: true,
       message: null,
-      targetKcal: target,
-      options: fit.options,
-      recommended: fit.recommended,
-      basedOnDays: days.size,
+      targetKcal: nutrition.targets.targetKcal,
+      maintenanceKcal: nutrition.targets.maintenanceKcal,
+      levels: fit.levels,
+      recommendedTier: fit.recommended,
     };
   }
 }

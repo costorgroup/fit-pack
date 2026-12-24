@@ -20,6 +20,14 @@ export const SHeader = styled.header`
   }
 `;
 
+export const SFilters = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: ${({ theme }) => theme.spacing[3]};
+  max-width: 100%;
+  overflow-x: auto;
+`;
+
 export const SPlans = styled.ul`
   list-style: none;
   padding: 0;

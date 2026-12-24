@@ -6,13 +6,16 @@ import { analyzeRecipeVersion } from '../catalog/recipe-analysis.js';
 import { evaluateMargin, minGrossForMargin, type TCostAssumptions } from './calc/margin.js';
 import { referenceDropCount, type TDaysPerWeek, type TDeliveryMode } from './calc/schedule.js';
 import type { CostBasisDto, MarginDto } from './dto/pricing.dto.js';
+import { PRICE_GROUPS, type TPriceGroup } from './calc/price-group.js';
+import { CALORIE_TIERS, type TPortionTier } from '../catalog/calc/calorie-levels.js';
 
 type TDb = Prisma.TransactionClient;
-type TTier = 'STANDARD' | 'LARGE';
+type TTier = TPortionTier;
 type TCategory = 'BREAKFAST' | 'LUNCH' | 'DINNER' | 'SNACK' | 'COMPONENT';
 
-/** Worst-case (highest) material cost per meal category and portion tier. */
-export type TReferenceCosts = Map<TCategory, Map<TTier, { max: TDec; count: number }>>;
+/** Average material cost per meal category and portion tier, for each price group of diets. */
+type TGroupCosts = Map<TCategory, Map<TTier, { cost: TDec; count: number }>>;
+export type TReferenceCosts = Record<TPriceGroup, TGroupCosts>;
 
 export type TPackageShape = {
   id: string;
@@ -58,39 +61,68 @@ export const toAssumptions = (row: {
 export class MarginService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * What a meal costs on average: customers rotate through the menu, so the mean of the meals a
+   * price group can get is the cost of a plan (ADR 040). Counted are the approved recipes on a
+   * menu with a diet of the group; a kind of meal with none there uses every approved recipe.
+   */
   async referenceCosts(asOf: Date, db: TDb = this.prisma): Promise<TReferenceCosts> {
-    const versions = await db.recipeVersion.findMany({
-      where: { status: 'APPROVED', recipe: { mealCategory: { not: 'COMPONENT' } } },
-      select: { id: true, recipe: { select: { mealCategory: true } } },
-    });
-    const result: TReferenceCosts = new Map();
+    const [versions, served] = await Promise.all([
+      db.recipeVersion.findMany({
+        where: { status: 'APPROVED', recipe: { mealCategory: { not: 'COMPONENT' } } },
+        select: { id: true, recipe: { select: { mealCategory: true } } },
+      }),
+      db.$queryRaw<{ recipeVersionId: string; priceGroup: TPriceGroup }[]>`
+        SELECT DISTINCT i."recipeVersionId", p."priceGroup"::text AS "priceGroup"
+        FROM menu_option_item i
+        JOIN menu_option_program mp ON mp."menuOptionId" = i."menuOptionId"
+        JOIN diet_program p ON p.id = mp."programId"
+        JOIN menu_option o ON o.id = i."menuOptionId"
+        JOIN menu_day d ON d.id = o."menuDayId"
+        JOIN menu_cycle c ON c.id = d."menuCycleId" AND c.status = 'PUBLISHED'`,
+    ]);
+    const onMenu = new Set(served.map((s) => `${s.priceGroup}:${s.recipeVersionId}`));
+    const costs: {
+      id: string;
+      category: TCategory;
+      portions: { tier: TTier; materialCost: string | null }[];
+    }[] = [];
     for (const v of versions) {
       const analysis = await analyzeRecipeVersion(db, v.id, asOf);
-      for (const portion of analysis.portions) {
-        if (!portion.materialCost) continue;
-        const byTier = result.get(v.recipe.mealCategory) ?? new Map();
-        const current = byTier.get(portion.tier);
-        const cost = dec(portion.materialCost);
-        byTier.set(portion.tier, {
-          max: current && current.max.gt(cost) ? current.max : cost,
-          count: (current?.count ?? 0) + 1,
-        });
-        result.set(v.recipe.mealCategory, byTier);
-      }
+      costs.push({ id: v.id, category: v.recipe.mealCategory, portions: analysis.portions });
     }
-    return result;
+    const forGroup = (group: TPriceGroup): TGroupCosts => {
+      const result: TGroupCosts = new Map();
+      for (const category of new Set(costs.map((c) => c.category))) {
+        const all = costs.filter((c) => c.category === category);
+        const own = all.filter((c) => onMenu.has(`${group}:${c.id}`));
+        const byTier = new Map<TTier, { cost: TDec; count: number }>();
+        for (const { portions } of own.length ? own : all)
+          for (const { tier, materialCost } of portions) {
+            if (!materialCost) continue;
+            const { cost: sum, count } = byTier.get(tier) ?? { cost: dec(0), count: 0 };
+            byTier.set(tier, { cost: sum.plus(materialCost), count: count + 1 });
+          }
+        for (const [tier, { cost, count }] of byTier)
+          byTier.set(tier, { cost: cost.div(count), count });
+        result.set(category, byTier);
+      }
+      return result;
+    };
+    return { STANDARD: forGroup('STANDARD'), PLUS: forGroup('PLUS') };
   }
 
   /** Food + packaging for every meal of the package; null if any slot has no known cost. */
   materialCost = (
     pkg: TPackageShape,
     tier: TTier,
+    group: TPriceGroup,
     consumptionDays: number,
     reference: TReferenceCosts,
   ): TDec | null => {
     let perDay = dec(0);
     for (const slot of pkg.slots) {
-      const cost = reference.get(slot.mealCategory)?.get(tier)?.max;
+      const cost = reference[group].get(slot.mealCategory)?.get(tier)?.cost;
       if (!cost) return null;
       perDay = perDay.plus(cost.times(slot.quantity));
     }
@@ -163,6 +195,7 @@ export class MarginService {
       grossAmount: string;
       vatRatePercent: string;
       portionTier: TTier;
+      priceGroup: TPriceGroup;
       durationDays: number;
       daysPerWeek: number;
       deliveryMode: string;
@@ -174,7 +207,13 @@ export class MarginService {
       gross: dec(price.grossAmount),
       vatRatePercent: dec(price.vatRatePercent),
       ...counts,
-      materialCost: this.materialCost(pkg, price.portionTier, price.durationDays, ctx.reference),
+      materialCost: this.materialCost(
+        pkg,
+        price.portionTier,
+        price.priceGroup,
+        price.durationDays,
+        ctx.reference,
+      ),
       assumptions: ctx.assumptions,
     });
     return { ...result, ...counts };
@@ -183,14 +222,25 @@ export class MarginService {
   /** Lowest total gross that keeps the minimum margin (quote promotion floor). */
   minGross(
     pkg: TPackageShape,
-    price: { vatRatePercent: TDec; portionTier: TTier; durationDays: number },
+    price: {
+      vatRatePercent: TDec;
+      portionTier: TTier;
+      priceGroup: TPriceGroup;
+      durationDays: number;
+    },
     counts: { mealCount: number; dropCount: number },
     ctx: Pick<TMarginContext, 'reference' | 'assumptions'>,
   ): TDec | null {
     return minGrossForMargin({
       vatRatePercent: price.vatRatePercent,
       ...counts,
-      materialCost: this.materialCost(pkg, price.portionTier, price.durationDays, ctx.reference),
+      materialCost: this.materialCost(
+        pkg,
+        price.portionTier,
+        price.priceGroup,
+        price.durationDays,
+        ctx.reference,
+      ),
       assumptions: ctx.assumptions,
     });
   }
@@ -205,16 +255,19 @@ export class MarginService {
       assumptionsEffectiveFrom: ctx.assumptionsEffectiveFrom?.toISOString() ?? null,
       asOf: ctx.asOf.toISOString(),
       referenceCosts: slots.flatMap((slot) =>
-        (['STANDARD', 'LARGE'] as const).map((tier) => {
-          const entry = ctx.reference.get(slot.mealCategory)?.get(tier);
-          return {
-            slotCode: slot.code,
-            slotLabel: slot.label,
-            tier,
-            cost: entry ? entry.max.toFixed(2) : null,
-            recipeCount: entry?.count ?? 0,
-          };
-        }),
+        PRICE_GROUPS.flatMap((priceGroup) =>
+          CALORIE_TIERS.map((tier) => {
+            const entry = ctx.reference[priceGroup].get(slot.mealCategory)?.get(tier);
+            return {
+              priceGroup,
+              slotCode: slot.code,
+              slotLabel: slot.label,
+              tier,
+              cost: entry ? entry.cost.toFixed(2) : null,
+              recipeCount: entry?.count ?? 0,
+            };
+          }),
+        ),
       ),
     };
   };

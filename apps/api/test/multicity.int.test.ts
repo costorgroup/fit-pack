@@ -150,7 +150,7 @@ const prepareKitchen = async (kitchenId: string, tag: string) => {
         menuDayId: cycle.days[0].id,
         mealSlotId: lunch.id,
         recipeVersionIds: [r.id],
-        portionTiers: ['STANDARD'],
+        portionTiers: ['STANDARD', 'KCAL_1300', 'KCAL_1600', 'KCAL_2000', 'KCAL_2600', 'KCAL_3000'],
         defaultPriority: (i + 1) * 10,
       })
       .expect(201);
@@ -176,7 +176,7 @@ const wizardAt = async (lat: number, lng: number, complete = true) => {
   }).expect(201);
   await put('/v1/me/onboarding/steps/address', { addressId: address.body.id }).expect(200);
   const c = { ...c0, get, post, put, addressId: address.body.id as string };
-  if (complete) await configure(c, { pkg: 'LUNCH', durationCode: 'W1' });
+  if (complete) await configure(c, { pkg: 'PART_LD', durationCode: 'W1' });
   return c;
 };
 
@@ -282,7 +282,7 @@ describe('second city through admin settings (Phase 8 exit check)', () => {
           lat,
           lng,
           isActive: true,
-          dailyCapacityPortions: 1,
+          dailyCapacityPortions: 3,
         })
         .expect(201)
     ).body;
@@ -413,7 +413,7 @@ describe('second city through admin settings (Phase 8 exit check)', () => {
     expect(first.sub.days.every((d) => d.kitchenId === kitchenA.id)).toBe(true);
     const firstDate = fromDbDate(first.sub.days[0]!.localDate);
 
-    // 7. A second kitchen joins the area; kitchen A is full (1 meal/day), so the next plan
+    // 7. A second kitchen joins the area; kitchen A is full (3 meals/day), so the next plan
     //    goes to kitchen B.
     geo = (
       await admin
@@ -458,11 +458,11 @@ describe('second city through admin settings (Phase 8 exit check)', () => {
       .body as { kitchenId: string; days: { meals: number; utilisation: number | null }[] }[];
     expect(load.find((l) => l.kitchenId === kitchenA.id)!.days[0]).toEqual({
       date: firstDate,
-      meals: 1,
+      meals: 3,
       utilisation: 1,
     });
     expect(load.find((l) => l.kitchenId === kitchenB.id)!.days[0]).toMatchObject({
-      meals: 1,
+      meals: 3,
       utilisation: null,
     });
 
@@ -474,14 +474,18 @@ describe('second city through admin settings (Phase 8 exit check)', () => {
         lat: lat + 0.02,
         lng,
         isActive: true,
-        dailyCapacityPortions: 1,
+        dailyCapacityPortions: 3,
       })
       .expect(200);
     const third = await wizardAt(lat, lng, false);
-    await expect(configure(third, { pkg: 'LUNCH', durationCode: 'W1' })).rejects.toThrow('422');
+    await expect(configure(third, { pkg: 'PART_LD', durationCode: 'W1' })).rejects.toThrow('422');
     const d5 = await prisma.planDuration.findUniqueOrThrow({ where: { code: 'W1' } });
     const refused = await third
-      .put('/v1/me/onboarding/steps/package', { durationId: d5.id, promoCode: null })
+      .put('/v1/me/onboarding/steps/package', {
+        durationId: d5.id,
+        daysPerWeek: 5,
+        promoCode: null,
+      })
       .expect(422);
     expect(refused.body.code).toBe('KITCHEN_UNAVAILABLE');
 

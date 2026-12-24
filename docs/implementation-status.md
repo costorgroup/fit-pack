@@ -1074,3 +1074,51 @@ Decisions are in ADR 034 (no migration, no code change in the SMTP adapter).
   centred in its hover ring.
 - **Verified:** measured in a browser (avatar 0 px off centre; one request for a typed word; input
   and button bottoms equal); the whole desktop e2e suite passes (36 tests, one worker).
+
+## Diet programs, calorie packages, partial package, five plan lengths ✅ (2026-12-23)
+
+Decisions are in ADR 038 (migrations `20261223090000_calorie_portion_tiers` and
+`20261223090100_diet_programs_calorie_packages`).
+
+- **Programs:** Raznovrsno, Visokoproteinsko, Riblje, Vegansko, Vegetarijansko, Keto, each with a
+  protein/carbs/fat split; the last four never default to a meal from outside the program.
+- **Packages:** 1600–3000 kcal for men and 1300–2600 kcal for women, marked for losing, keeping or
+  gaining weight from the customer's own data, with one recommended; full day or partial (two
+  meals of three and a snack).
+- **Lengths:** test day, one week and three weeks, the last two without or with weekends.
+- **Admin:** calorie portions of a recipe in one click, "Popuni cene" in a draft price book, macros
+  and strictness of a program, kind of a package.
+- **Verified:** unit and integration tests; e2e of the whole wizard to a paid plan (desktop and
+  phone size); the upgrade with demo data on a copy of the development database.
+- **Not verified:** the mobile app on a device or simulator (types, lint and unit tests only).
+
+## The real menu: 91 recipes, market prices, meal photos ✅ (2026-12-23)
+
+Decisions are in ADR 039 (migration `20261224090000_recipe_photo`; `pnpm db:menu` installs it).
+
+- **Menu:** 19 breakfasts, 24 lunches, 24 dinners and 24 snacks in a repeating 14-day rotation; at
+  least two choices per diet for every meal of every day, fish or meat for the mixed diet.
+- **Photos:** 78 free pictures with their authors; 13 meals use a placeholder.
+- **Demo menu:** its recipes are retired and its ingredients hidden; past orders keep them.
+- **Verified:** unit tests of the menu; installation on a copy of the development database, on an
+  empty one and twice in a row; the browser suite on desktop and phone size.
+- **Open:** suppliers' declarations, holding
+  times, test cooking, the kitchens' allergen procedures; the mobile app on a device.
+
+## Price groups, price list for Kragujevac, `pnpm dev` ✅ (2026-12-24)
+
+- **Prices (ADR 040, migration `20261224100000_price_groups`):** two price groups of diets in the
+  price book, quotes, renewals, website, apps and admin; the approved list is published for
+  Kragujevac with `pnpm db:prices`. Kraljevo is switched off.
+- **`pnpm dev`** starts the local database when it is not running and says when dev servers from an
+  earlier run are still there; `pnpm dev:stop` stops those.
+- **Verified:** unit and integration tests, the browser suite on desktop and phone size, a cold
+  start of `pnpm dev`. The mobile app was not tried on a device.
+
+## Weekly menu page, snacks as one choice ✅ (2026-12-24)
+
+- **Website:** one day of one diet at a time (diet pills, day select), compact cards per meal.
+- **Snacks (ADR 041):** both snacks are chosen from one list, on the website, in the customer app
+  and in the mobile app; no migration.
+- **Verified:** unit and integration tests; the purchase and the snack choice in a browser on
+  desktop and phone size. The mobile app was not tried on a device.

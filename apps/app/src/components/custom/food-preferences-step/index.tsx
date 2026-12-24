@@ -15,7 +15,6 @@ import { OptionCards } from '../option-cards';
 import { WizardStep } from '../wizard-step';
 import { SSearch, SSummary } from './styles';
 
-const NO_PROGRAM = 'NONE';
 /** 1 namirnica · 2–4 namirnice · 5+ namirnica (21 namirnica, 22 namirnice). */
 const foodsWord = (n: number) =>
   n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'namirnice' : 'namirnica';
@@ -57,7 +56,9 @@ const PreferencesFlow = ({
     queryKey: ['public', 'programs'],
     queryFn: () => unwrap(api.GET('/v1/public/programs')),
   });
-  const [programId, setProgramId] = useState(onboarding.plan.programId ?? NO_PROGRAM);
+  const [picked, setPicked] = useState(onboarding.plan.programId);
+  // The first program (varied) is the default, also when the saved one is no longer offered.
+  const programId = (programs.data?.find((p) => p.id === picked) ?? programs.data?.[0])?.id ?? '';
   // Every exclusion is an ingredient id; tiles are just the pictured ones.
   const [excluded, setExcluded] = useState<Map<string, string>>(() => new Map(initial));
   const tileIds = new Set(tiles.map((t) => t.id));
@@ -84,7 +85,7 @@ const PreferencesFlow = ({
       unwrap(
         api.PUT('/v1/me/onboarding/steps/preferences', {
           body: {
-            programId: programId === NO_PROGRAM ? null : programId,
+            programId: programId || null,
             excludedIngredients: [...excluded.keys()].map((ingredientId) => ({
               ingredientId,
               reason: 'DISLIKE' as const,
@@ -100,9 +101,9 @@ const PreferencesFlow = ({
       <WizardStep
         screenKey="program"
         eyebrow="Ishrana"
-        title="Kakav stil ishrane vam prija?"
-        hint="Program bira obroke koji vam se podrazumevano šalju; uvek možete izabrati bilo koji obrok iz menija. Nije medicinska preporuka."
-        illustration="salad"
+        title="Koju ishranu želite?"
+        hint="Po ovome biramo obroke koje vam šaljemo; uvek možete izabrati bilo koji obrok iz menija. Nije medicinska preporuka."
+        submitDisabled={!programId}
         onBack={screens.back}
         onSubmit={(event) => {
           event.preventDefault();
@@ -112,21 +113,13 @@ const PreferencesFlow = ({
         <OptionCards
           legend="Program ishrane"
           value={programId}
-          onChange={setProgramId}
-          options={[
-            ...(programs.data ?? []).map((p) => ({
-              value: p.id,
-              label: p.name,
-              description: p.description,
-              illustration: programIllustration(p.name),
-            })),
-            {
-              value: NO_PROGRAM,
-              label: 'Bez posebnog programa',
-              description: 'Birate iz celog menija.',
-              illustration: 'bowl' as const,
-            },
-          ]}
+          onChange={setPicked}
+          options={(programs.data ?? []).map((p) => ({
+            value: p.id,
+            label: p.name,
+            description: p.description,
+            illustration: programIllustration(p.name),
+          }))}
         />
       </WizardStep>
     );

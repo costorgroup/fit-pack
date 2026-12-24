@@ -23,7 +23,6 @@ export type TNutrition = TSchemas['NutritionDto'];
 export type TNutritionTargets = TSchemas['NutritionTargetsDto'];
 export type TSaveNutritionProfile = TSchemas['SaveNutritionProfileDto'];
 export type TNutritionRecommendation = TSchemas['NutritionRecommendationDto'];
-export type TPackageFit = TSchemas['PackageFitDto'];
 export type THousehold = TSchemas['HouseholdDto'];
 export type THouseholdPerson = TSchemas['HouseholdPersonDto'];
 export type THouseholdClaimInfo = TSchemas['HouseholdClaimInfoDto'];

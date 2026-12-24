@@ -1,7 +1,8 @@
 'use client';
 
 import { unwrap } from '@fitpack/api-client';
-import { Input } from '@fitpack/ui-web';
+import { pricesForProgram, planChoices } from '@fitpack/contracts';
+import { Alert, Input } from '@fitpack/ui-web';
 import { formatRsd } from '@fitpack/utils';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -16,49 +17,40 @@ import { SPromo, SPromoToggle } from './styles';
 const SCREENS = ['duration'] as const;
 
 /**
- * Plan length (ADR 029): 7 or 21 days (weekdays only or every day, chosen earlier) or a one-day
- * trial, and an optional promo code. Prices hold for this period only.
+ * How long (ADR 038): a test day, or a weekly or three-week subscription without or with
+ * weekends, and an optional promo code. Prices hold for this period only.
  */
 export const PlanDurationStep = (props: TStepProps) => {
   const { onboarding, onDone } = props;
   const screens = useScreens(SCREENS, props);
   const options = usePlanOptions();
   const plan = onboarding.plan;
-  const [durationId, setDurationId] = useState(plan.durationId ?? '');
+  const [picked, setPicked] = useState(`${plan.durationId}:${plan.daysPerWeek}`);
   const [promo, setPromo] = useState(plan.promoCode ?? '');
   const [promoOpen, setPromoOpen] = useState(!!plan.promoCode);
+  const groups = planChoices(
+    options.data?.durations ?? [],
+    pricesForProgram(options.data, plan.programId),
+    plan,
+  );
+  const choices = groups.flatMap((g) => g.choices);
+  // The test day has one choice, whatever the saved number of days per week.
+  const choice =
+    choices.find((c) => c.key === picked) ??
+    choices.find((c) => c.durationId === picked.split(':')[0] && c.label === '1 dan');
   const save = useMutation({
     mutationFn: () =>
       unwrap(
         api.PUT('/v1/me/onboarding/steps/package', {
-          body: { durationId, promoCode: promo.trim() || null },
+          body: {
+            durationId: choice!.durationId,
+            daysPerWeek: choice!.daysPerWeek,
+            promoCode: promo.trim() || null,
+          },
         }),
       ),
     onSuccess: onDone,
   });
-  const cellFor = (id: string) =>
-    options.data?.prices.find(
-      (p) =>
-        p.durationId === id &&
-        p.packageTemplateId === plan.packageTemplateId &&
-        p.portionTier === plan.portionTier &&
-        p.daysPerWeek === plan.daysPerWeek &&
-        p.deliveryMode === plan.deliveryMode,
-    );
-  const priceFor = (id: string) => cellFor(id)?.grossAmount;
-  const daysFor = (id: string) => cellFor(id)?.mealDays ?? 0;
-  const durations = (options.data?.durations ?? []).filter((d) => priceFor(d.id));
-  // Badge only a real fact: the lowest price per meal day (comparison only, never shown).
-  const perDay = (d: (typeof durations)[number]) => Number(priceFor(d.id)) / daysFor(d.id);
-  const describe = (d: (typeof durations)[number]) => {
-    if (d.isTrial) return 'Jedan dan sa obrocima, bez pretplate. Jednom po kupcu.';
-    const days = daysFor(d.id);
-    return plan.daysPerWeek === 7
-      ? `${days} dana sa obrocima, i vikendom`
-      : `${days} dana sa obrocima, radnim danima`;
-  };
-  const cheapest = durations.length > 1 ? Math.min(...durations.map(perDay)) : null;
-  const cheapestCount = durations.filter((d) => perDay(d) === cheapest).length;
 
   return (
     <WizardStep
@@ -68,7 +60,7 @@ export const PlanDurationStep = (props: TStepProps) => {
       hint="Cena važi za ovaj period; sledeći se plaća po ceni važećoj u trenutku obnove. Pauza pre roka ne troši dan."
       error={save.isError ? apiErrorText(save.error) : null}
       submitting={save.isPending}
-      submitDisabled={!durationId}
+      submitDisabled={!choice}
       submitLabel="Izračunaj ponudu"
       onBack={screens.back}
       onSubmit={(e) => {
@@ -76,22 +68,26 @@ export const PlanDurationStep = (props: TStepProps) => {
         save.mutate();
       }}
     >
-      <OptionCards
-        legend="Trajanje"
-        value={durationId}
-        onChange={setDurationId}
-        options={durations.map((d) => ({
-          value: d.id,
-          label: d.label,
-          description: describe(d),
-          meta: formatRsd(priceFor(d.id)!),
-          illustration: d.isTrial ? ('gift' as const) : ('calendar' as const),
-          badge:
-            cheapest !== null && cheapestCount === 1 && perDay(d) === cheapest
-              ? 'Najpovoljnije po danu'
-              : undefined,
-        }))}
-      />
+      {options.data && groups.length === 0 && (
+        <Alert tone="info">Za izabrani paket trenutno nema cena.</Alert>
+      )}
+      {groups.map((g) => (
+        <OptionCards
+          key={g.key}
+          legend={g.hint ? `${g.title} — ${g.hint}` : g.title}
+          hideLegend={false}
+          value={choice?.key ?? ''}
+          onChange={setPicked}
+          options={g.choices.map((c) => ({
+            value: c.key,
+            label: c.label,
+            description: c.description,
+            meta: formatRsd(c.amount),
+            illustration: g.isTrial ? 'gift' : 'calendar',
+            badge: c.bestPerDay ? 'Najpovoljnije po danu' : undefined,
+          }))}
+        />
+      ))}
       <SPromo>
         {promoOpen ? (
           <Input

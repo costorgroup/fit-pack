@@ -61,7 +61,7 @@ const RenewScreen = () => {
   return (
     <Screen>
       <STitle accessibilityRole="header">
-        {data.trial ? 'Nastavite posle probnog dana' : 'Obnova paketa'}
+        {data.trial ? 'Nastavite posle test dana' : 'Obnova paketa'}
       </STitle>
       <SLead>
         {data.packageName}

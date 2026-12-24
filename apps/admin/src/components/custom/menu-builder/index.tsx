@@ -8,6 +8,7 @@ import {
   type TMenuOptionAdmin,
   unwrap,
 } from '@fitpack/api-client';
+import { CALORIE_TIERS } from '@fitpack/contracts';
 import {
   Alert,
   Badge,
@@ -514,9 +515,11 @@ export const MenuBuilder = ({ id }: { id: string }) => {
                           {i === 0 && options.length > 1 && (
                             <Badge tone="accent">Podrazumevani</Badge>
                           )}
-                          {o.portionTiers.map((t) => (
-                            <Badge key={t}>{TIER_LABELS[t as keyof typeof TIER_LABELS]}</Badge>
-                          ))}
+                          {CALORIE_TIERS.every((t) => o.portionTiers.includes(t)) ? (
+                            <Badge>1300–3000 kcal</Badge>
+                          ) : (
+                            o.portionTiers.map((t) => <Badge key={t}>{TIER_LABELS[t]}</Badge>)
+                          )}
                           {o.priceSupplement !== '0.00' && (
                             <Badge tone="highlight">+{formatRsd(o.priceSupplement)}</Badge>
                           )}

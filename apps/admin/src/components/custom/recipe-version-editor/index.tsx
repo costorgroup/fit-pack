@@ -2,6 +2,7 @@
 
 import type { Route } from 'next';
 import { type TRecipeVersion, unwrap } from '@fitpack/api-client';
+import { CALORIE_TIERS, calorieMultiplier, type TPortionTier } from '@fitpack/contracts';
 import { Alert, Badge, Button, Card, FoodGroupPicture, IconButton } from '@fitpack/ui-web';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
@@ -83,12 +84,12 @@ type TDialog =
   | { kind: 'line'; index: number | null }
   | { kind: 'step'; index: number | null }
   | { kind: 'batch' }
-  | { kind: 'portion'; tier: 'STANDARD' | 'LARGE' };
+  | { kind: 'portion'; tier: TPortionTier };
 
 type TDelete =
   | { kind: 'line'; index: number }
   | { kind: 'step'; index: number }
-  | { kind: 'large' }
+  | { kind: 'portion'; tier: TPortionTier }
   | { kind: 'discard' };
 
 const lineName = (l: TRecipeVersion['lines'][number]) =>
@@ -181,8 +182,8 @@ const Builder = ({
             ? draft.steps.filter((_, i) => i !== deleting.index)
             : draft.steps,
         portions:
-          deleting.kind === 'large'
-            ? draft.portions.filter((p) => p.tier !== 'LARGE')
+          deleting.kind === 'portion'
+            ? draft.portions.filter((p) => p.tier !== deleting.tier)
             : draft.portions,
       }),
       { onSuccess: () => setDeleting(null) },
@@ -197,11 +198,48 @@ const Builder = ({
       ? { title: `Ukloniti „${lineName(v.lines[deleting.index]!)}“ iz recepta?`, confirm: 'Ukloni' }
       : deleting.kind === 'step'
         ? { title: `Ukloniti korak ${deleting.index + 1}?`, confirm: 'Ukloni' }
-        : deleting.kind === 'large'
-          ? { title: 'Ukloniti veliku porciju?', confirm: 'Ukloni' }
+        : deleting.kind === 'portion'
+          ? { title: `Ukloniti porciju „${TIER_LABELS[deleting.tier]}“?`, confirm: 'Ukloni' }
           : { title: `Odbaciti nacrt v${v.version}?`, confirm: 'Odbaci nacrt' };
 
-  const large = v.portions.find((p) => p.tier === 'LARGE');
+  // Calorie portions follow from the standard serving's energy (ADR 038).
+  const analysis = useQuery({
+    queryKey: CATALOG_KEYS.analysis(v.id),
+    queryFn: () =>
+      unwrap(
+        api.GET('/v1/admin/recipe-versions/{id}/analysis', { params: { path: { id: v.id } } }),
+      ),
+  });
+  const standardId = v.portions.find((p) => p.tier === 'STANDARD')?.id;
+  const standardKcal = Number(
+    analysis.data?.portions
+      .find((p) => p.portionId === standardId)
+      ?.nutrition.find((n) => n.code === 'ENERGY_KCAL')?.amount ?? 0,
+  );
+  const canSize = calorieMultiplier('KCAL_2000', v.mealCategory, standardKcal) !== null;
+  const addCaloriePortions = () =>
+    save.mutate((draft) => {
+      const standard = draft.portions.find((p) => p.tier === 'STANDARD')!;
+      return {
+        ...draft,
+        portions: [
+          ...draft.portions.filter((p) => !(CALORIE_TIERS as readonly string[]).includes(p.tier)),
+          ...CALORIE_TIERS.map((tier) => {
+            const multiplier = calorieMultiplier(tier, v.mealCategory, standardKcal)!;
+            // Packaging of an already adjusted portion stays as it was.
+            const own = draft.portions.find((p) => p.tier === tier);
+            return {
+              tier,
+              multiplier: multiplier.toFixed(4),
+              finishedWeightGrams: standard.finishedWeightGrams
+                ? (Number(standard.finishedWeightGrams) * multiplier).toFixed(0)
+                : null,
+              packaging: (own ?? standard).packaging,
+            };
+          }),
+        ],
+      };
+    });
   const servings = `${v.plannedServingCount} ${plural(v.plannedServingCount, 'porciju', 'porcije', 'porcija')}`;
 
   return (
@@ -420,14 +458,16 @@ const Builder = ({
             <SSectionHeader>
               <div>
                 <SSectionTitle id="portions-title">Porcije i ambalaža</SSectionTitle>
-                <p>Množilac je u odnosu na jednu standardnu porciju.</p>
+                <p>
+                  Množilac je u odnosu na jednu standardnu porciju. Kupci biraju porcije po
+                  kalorijama; računamo ih iz energije standardne porcije.
+                </p>
               </div>
-              {editable && !large && (
-                <Button
-                  variant="secondary"
-                  onClick={() => setDialog({ kind: 'portion', tier: 'LARGE' })}
-                >
-                  Dodaj veliku porciju
+              {editable && canSize && (
+                <Button variant="secondary" onClick={addCaloriePortions} loading={save.isPending}>
+                  {v.portions.some((p) => p.tier === 'KCAL_2000')
+                    ? 'Preračunaj po kalorijama'
+                    : 'Porcije po kalorijama'}
                 </Button>
               )}
             </SSectionHeader>
@@ -456,11 +496,11 @@ const Builder = ({
                       >
                         Izmeni
                       </Button>
-                      {p.tier === 'LARGE' && (
+                      {p.tier !== 'STANDARD' && (
                         <Button
                           size="sm"
                           variant="danger-soft"
-                          onClick={() => setDeleting({ kind: 'large' })}
+                          onClick={() => setDeleting({ kind: 'portion', tier: p.tier })}
                         >
                           Ukloni
                         </Button>

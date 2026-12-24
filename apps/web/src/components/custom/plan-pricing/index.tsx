@@ -1,9 +1,28 @@
 'use client';
 
-import { DELIVERY_MODE_LABELS, type TDeliveryMode } from '@fitpack/contracts';
-import { Alert, ButtonLink } from '@fitpack/ui-web';
+import { useState } from 'react';
+import {
+  CALORIE_TIERS,
+  type TPriceGroup,
+  DELIVERY_MODE_LABELS,
+  PORTION_TIER_LABELS,
+  type TCalorieTier,
+  type TDeliveryMode,
+} from '@fitpack/contracts';
+import { Alert, ButtonLink, SegmentedControl } from '@fitpack/ui-web';
 import { formatRsd } from '@fitpack/utils';
-import { SFrom, SHeader, SModes, SMuted, SPlan, SPlanName, SPlans, STable, SWrap } from './styles';
+import {
+  SFilters,
+  SFrom,
+  SHeader,
+  SModes,
+  SMuted,
+  SPlan,
+  SPlanName,
+  SPlans,
+  STable,
+  SWrap,
+} from './styles';
 import type { TPlanPricingProps } from './types';
 
 const MODE_ORDER: TDeliveryMode[] = ['DAILY', 'EVERY_TWO_DAYS'];
@@ -11,10 +30,13 @@ const lowest = (amounts: string[]) =>
   amounts.sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))[0];
 
 /**
- * Published gross prices (VAT included) for the standard portion and five days a week.
+ * Published gross prices (VAT included) by calorie level, without or with weekends (ADR 038).
  * The binding amount for an address comes from the quote in the app.
  */
 export const PlanPricing = ({ plans, registerUrl }: TPlanPricingProps) => {
+  const [picked, setPicked] = useState<TCalorieTier>('KCAL_2000');
+  const [days, setDays] = useState<'5' | '7'>('5');
+  const [group, setGroup] = useState<TPriceGroup>('STANDARD');
   if (!plans || plans.plans.length === 0) {
     return (
       <SWrap>
@@ -25,25 +47,57 @@ export const PlanPricing = ({ plans, registerUrl }: TPlanPricingProps) => {
       </SWrap>
     );
   }
+  const tiers = CALORIE_TIERS.filter((t) =>
+    plans.plans.some((p) => p.prices.some((r) => r.portionTier === t)),
+  );
+  const tier = tiers.includes(picked) ? picked : (tiers[0] ?? picked);
   const modes = MODE_ORDER.filter((m) => plans.modes.some((x) => x.mode === m));
   return (
     <SWrap>
       <SHeader>
         <h1>Cene paketa — {plans.cityName}</h1>
         <p>
-          Sve cene su u dinarima, sa uključenim PDV-om, za standardnu porciju i obroke radnim danima
-          (pon–pet). Obroke i vikendom birate pri poručivanju. Tačan iznos za vašu adresu (dodatak
-          za zonu, promo kod) vidite pre plaćanja. Cena važi za kupljeni period; sledeći period
-          plaća se po ceni važećoj u trenutku obnove.
+          Sve cene su u dinarima, sa uključenim PDV-om, i zavise od ishrane, kalorija, trajanja i
+          broja dana. Muškarcima nudimo od 1600 do 3000 kcal, a ženama od 1300 do 2600 kcal; pri
+          poručivanju vam na osnovu visine, težine i godina predlažemo paket. Tačan iznos za vašu
+          adresu (dodatak za zonu, promo kod) vidite pre plaćanja. Cena važi za kupljeni period;
+          sledeći period plaća se po ceni važećoj u trenutku obnove.
         </p>
       </SHeader>
+      <SFilters>
+        <SegmentedControl
+          legend="Ishrana"
+          options={[
+            { value: 'STANDARD', label: 'Raznovrsno, vegansko, vegetarijansko' },
+            { value: 'PLUS', label: 'Visokoproteinsko, riblje, keto' },
+          ]}
+          value={group}
+          onChange={setGroup}
+        />
+        <SegmentedControl
+          legend="Kalorije dnevno"
+          options={tiers.map((t) => ({ value: t, label: PORTION_TIER_LABELS[t] }))}
+          value={tier}
+          onChange={setPicked}
+        />
+        <SegmentedControl
+          legend="Dani sa obrocima"
+          options={[
+            { value: '5', label: 'Bez vikenda' },
+            { value: '7', label: 'Sa vikendom' },
+          ]}
+          value={days}
+          onChange={setDays}
+        />
+      </SFilters>
       <SPlans>
         {plans.plans.map((plan) => {
           const rows = plan.prices.filter(
-            (p) => p.portionTier === 'STANDARD' && p.daysPerWeek === 5,
+            (p) =>
+              p.priceGroup === group && p.portionTier === tier && p.daysPerWeek === Number(days),
           );
           const durations = [...new Map(rows.map((r) => [r.durationLabel, r.consumptionDays]))];
-          const from = lowest(plan.prices.map((p) => p.perDay));
+          const from = lowest(rows.map((p) => p.perDay));
           return (
             <SPlan key={plan.code}>
               <div>

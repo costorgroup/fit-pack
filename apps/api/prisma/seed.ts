@@ -162,8 +162,12 @@ const main = async () => {
   await seedRbac();
   await seedGeography();
   await seedUsers();
-  await seedCatalog(prisma);
-  await seedPricing(prisma);
+  // `pnpm db:menu` replaces the demo recipes, menu and prices (ADR 039); do not bring them back.
+  const realMenu = await prisma.recipe.findUnique({ where: { slug: 'tofu-saksuka' } });
+  if (!realMenu) {
+    await seedCatalog(prisma);
+    await seedPricing(prisma);
+  }
   await seedCheckout(prisma);
   await seedKitchen(prisma);
   await seedDelivery(prisma);

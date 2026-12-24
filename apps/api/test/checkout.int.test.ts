@@ -238,7 +238,7 @@ describe('online payment (development adapter)', () => {
 
 describe('cash on delivery and method rules', () => {
   it('needs explicit acceptance and activates without online payment', async () => {
-    const { c, quote } = await quoted({ pkg: 'LUNCH', durationCode: 'W1' });
+    const { c, quote } = await quoted({ pkg: 'PART_LD', durationCode: 'W1' });
     const body = { quoteId: quote.id, paymentMethod: 'COD', acceptTerms: true };
     const refused = await checkout(c, body).expect(422);
     expect(refused.body.fieldErrors.acceptCashOnDelivery).toBeDefined();
@@ -268,7 +268,7 @@ describe('cash on delivery and method rules', () => {
         .expect(200);
     try {
       await update(false);
-      const { c, quote } = await quoted({ pkg: 'LUNCH', durationCode: 'W1' });
+      const { c, quote } = await quoted({ pkg: 'PART_LD', durationCode: 'W1' });
       const methods = (await c.get(`/v1/me/payment-methods?quoteId=${quote.id}`).expect(200)).body;
       expect(methods.map((m: { method: string }) => m.method)).not.toContain('COD');
       const res = await checkout(c, {
@@ -304,7 +304,7 @@ describe('cash on delivery and method rules', () => {
   });
 
   it('refuses a full delivery window', async () => {
-    const a = await quoted({ pkg: 'LUNCH', durationCode: 'W1' });
+    const a = await quoted({ pkg: 'PART_LD', durationCode: 'W1' });
     const order = (
       await checkout(a.c, {
         quoteId: a.quote.id,
@@ -332,7 +332,7 @@ describe('cash on delivery and method rules', () => {
       data: { maxStops: used },
     });
     try {
-      const b = await quoted({ pkg: 'LUNCH', durationCode: 'W1' });
+      const b = await quoted({ pkg: 'PART_LD', durationCode: 'W1' });
       const res = await checkout(b.c, {
         quoteId: b.quote.id,
         paymentMethod: 'COD',
@@ -368,7 +368,7 @@ describe('cash on delivery and method rules', () => {
       })
       .expect(201);
     const c = await customer();
-    await configure(c, { pkg: 'LUNCH', durationCode: 'W1', promoCode: code });
+    await configure(c, { pkg: 'PART_LD', durationCode: 'W1', promoCode: code });
     const quote = (await c.post('/v1/me/onboarding/quote').expect(201)).body;
     expect(quote.discountAmount).toBe('50.00');
     await checkout(c, {
@@ -384,7 +384,7 @@ describe('cash on delivery and method rules', () => {
 
 /** Activated (cash on delivery) customer for calendar tests. */
 const activated = async (
-  options: Parameters<typeof configure>[1] = { pkg: 'TRIO', durationCode: 'W1' },
+  options: Parameters<typeof configure>[1] = { pkg: 'PART_BL', durationCode: 'W1' },
 ) => {
   const { c, quote } = await quoted(options);
   const res = (
@@ -438,6 +438,70 @@ describe('calendar, selections and cutoffs', { timeout: 30_000 }, () => {
       })
       .expect(409);
     expect(stale.body.code).toBe('VERSION_CONFLICT');
+  });
+
+  it('serves two different snacks, each from either list of the day (ADR 041)', async () => {
+    const c = await customer();
+    // A street of its own: the trial day is once per address and the database keeps old orders.
+    await prisma.customerAddress.update({
+      where: { id: c.addressId },
+      data: { street: `Probna ${randomUUID().slice(0, 8)}` },
+    });
+    await configure(c, { pkg: 'COMPLETE', durationCode: 'TRIAL1' });
+    const quote = (await c.post('/v1/me/onboarding/quote').expect(201)).body;
+    await checkout(c, {
+      quoteId: quote.id,
+      paymentMethod: 'COD',
+      acceptTerms: true,
+      acceptCashOnDelivery: true,
+    }).expect(201);
+    const day = (await c.get('/v1/me/calendar').expect(200)).body.days[0];
+    type TSlot = {
+      slotCode: string;
+      mealCategory: string;
+      selectedOptionId: string;
+      selectionVersion: number;
+      options: { optionId: string; items: { recipeSlug: string }[] }[];
+    };
+    const load = async () =>
+      (
+        (await c.get(`/v1/me/consumption-days/${day.id}/options`).expect(200)).body.slots as TSlot[]
+      ).filter((s) => s.mealCategory === 'SNACK');
+    const dish = (s: TSlot, id = s.selectedOptionId) =>
+      s.options
+        .find((o) => o.optionId === id)!
+        .items.map((i) => i.recipeSlug)
+        .join('+');
+    const [first, second] = (await load()) as [TSlot, TSlot];
+    const ids = (s: TSlot) => s.options.map((o) => o.optionId).sort();
+    expect(ids(first)).toEqual(ids(second));
+    expect(dish(first)).not.toBe(dish(second));
+    const put = (s: TSlot, menuOptionId: string) =>
+      c.put(`/v1/me/meal-selections/${day.id}/${s.slotCode}`, {
+        menuOptionId,
+        expectedVersion: s.selectionVersion,
+      });
+    // The other snack's dish cannot be taken twice; any third one can, also from the other list.
+    const twice = await put(first, second.selectedOptionId).expect(422);
+    expect(twice.body.message).toContain('druga užina');
+    const own = new Set(
+      (
+        await prisma.menuOption.findMany({
+          where: { id: { in: ids(first) }, mealSlot: { code: first.slotCode } },
+        })
+      ).map((o) => o.id),
+    );
+    const third = first.options.find(
+      (o) => !own.has(o.optionId) && dish(first, o.optionId) !== dish(second),
+    )!;
+    await put(first, third.optionId).expect(200);
+    expect((await load())[0]!.selectedOptionId).toBe(third.optionId);
+    // The check that runs before the kitchen locks the day keeps the choice.
+    await c.get('/v1/me/calendar').expect(200);
+    const row = await prisma.mealSelection.findFirstOrThrow({
+      where: { consumptionDayId: day.id, mealSlot: { code: first.slotCode }, component: 0 },
+    });
+    expect(row).toMatchObject({ status: 'SELECTED', menuOptionId: third.optionId });
   });
 
   it('a combined meal is one choice for the customer and one row per recipe for the kitchen', async () => {

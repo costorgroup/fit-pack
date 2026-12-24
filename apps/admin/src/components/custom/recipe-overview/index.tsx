@@ -1,12 +1,14 @@
 'use client';
 
 import type { Route } from 'next';
+import { mealPhotoUrl } from '@fitpack/contracts';
 import { type TRecipeDetail, unwrap } from '@fitpack/api-client';
 import { Alert, Badge, Button, Card, FoodGroupPicture, Table } from '@fitpack/ui-web';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { api } from '@/lib/api';
+import { publicEnv } from '@/lib/env';
 import {
   CATALOG_KEYS,
   errorMessage,
@@ -75,6 +77,7 @@ export const RecipeOverview = ({ recipeId }: TRecipeOverviewProps) => {
             <FoodGroupPicture
               illustration={recipe.illustration}
               svgMarkup={recipe.svgMarkup}
+              photoUrl={mealPhotoUrl(publicEnv.apiUrl, recipe.photoPath)}
               size={48}
             />
             {recipe.name}

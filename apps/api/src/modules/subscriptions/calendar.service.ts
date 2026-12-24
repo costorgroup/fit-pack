@@ -217,6 +217,7 @@ export class CalendarService {
       userId,
       plan.programId,
       await this.schedule.modeMinHolding(this.prisma, plan.deliveryZoneId, plan.deliveryMode),
+      plan.portionTier,
     );
     const view = await this.menus.publishedMenu(plan.kitchenId, date, date, context);
     const labels = new Map(
@@ -235,6 +236,7 @@ export class CalendarService {
       slots: selections.map((s) => ({
         slotCode: s.mealSlot.code,
         slotLabel: s.mealSlot.label,
+        mealCategory: s.mealSlot.mealCategory,
         selectionId: s.id,
         selectionVersion: s.version,
         selectedOptionId: s.status === 'SELECTED' ? s.menuOptionId : null,
@@ -278,10 +280,15 @@ export class CalendarService {
       );
       // The option must be on the menu served that date (rotation day, ADR 025).
       const view = await this.menus.publishedMenu(plan.kitchenId, date, date, context, tx);
+      const chosen = await tx.mealSelection.findMany({
+        where: { consumptionDayId: dayId, component: 0, status: 'SELECTED' },
+        select: { mealSlotId: true, menuOptionId: true },
+      });
       const candidate = ScheduleService.candidates(
         view,
         date,
         selection.mealSlotId,
+        new Map(chosen.map((s) => [s.mealSlotId, s.menuOptionId])),
       ).candidates.find((c) => c.optionId === menuOptionId);
       if (!candidate) {
         throw new AppException(

@@ -30,7 +30,6 @@ export {
   type TNutritionTargets,
   type TSaveNutritionProfile,
   type TNutritionRecommendation,
-  type TPackageFit,
   type THousehold,
   type THouseholdPerson,
   type THouseholdClaimInfo,

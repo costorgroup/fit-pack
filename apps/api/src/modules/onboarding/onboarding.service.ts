@@ -244,13 +244,10 @@ export class OnboardingService {
     }
     if (
       !options.prices.some(
-        (p) =>
-          p.packageTemplateId === dto.packageTemplateId &&
-          p.portionTier === dto.portionTier &&
-          p.daysPerWeek === dto.daysPerWeek,
+        (p) => p.packageTemplateId === dto.packageTemplateId && p.portionTier === dto.portionTier,
       )
     ) {
-      throw invalid('daysPerWeek', 'Za ovu kombinaciju porcije i broja dana nema ponude.');
+      throw invalid('portionTier', 'Ovaj paket nije u ponudi za izabrani broj kalorija.');
     }
     return this.save(userId, 'MEAL_PREFERENCES', { ...dto });
   }
@@ -267,7 +264,6 @@ export class OnboardingService {
         (p) =>
           p.packageTemplateId === draft.packageTemplateId &&
           p.portionTier === draft.portionTier &&
-          p.daysPerWeek === draft.daysPerWeek &&
           p.deliveryMode === dto.deliveryMode,
       )
     ) {
@@ -311,7 +307,7 @@ export class OnboardingService {
       !draft.deliveryMode ||
       !draft.durationId
     ) {
-      throw conflict('Plan još nije potpuno podešen.');
+      throw conflict('Plan još nije potpuno podešen. Izaberite paket, kalorije i trajanje.');
     }
     return {
       addressId: draft.addressId,
@@ -334,9 +330,18 @@ export class OnboardingService {
     await this.quotes.compute(
       userId,
       emailVerified,
-      this.quoteInput({ ...draft, durationId: dto.durationId, promoCode }),
+      this.quoteInput({
+        ...draft,
+        durationId: dto.durationId,
+        daysPerWeek: dto.daysPerWeek,
+        promoCode,
+      }),
     );
-    return this.save(userId, 'PACKAGE_SELECTION', { durationId: dto.durationId, promoCode });
+    return this.save(userId, 'PACKAGE_SELECTION', {
+      durationId: dto.durationId,
+      daysPerWeek: dto.daysPerWeek,
+      promoCode,
+    });
   }
 
   /** Persists a quote for the saved draft (review step). */

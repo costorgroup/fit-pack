@@ -1,5 +1,6 @@
 'use client';
 
+import { PORTION_TIERS } from '@fitpack/contracts';
 import {
   type TMenuCycleDetail,
   type TMenuOptionAdmin,
@@ -94,9 +95,7 @@ export const OptionModal = ({
       programIds: option.programIds,
     });
   }, [option]);
-  const available = (['STANDARD', 'LARGE'] as const).filter((t) =>
-    form.items.every((i) => i.tiers.includes(t)),
-  );
+  const available = PORTION_TIERS.filter((t) => form.items.every((i) => i.tiers.includes(t)));
   const save = useMutation({
     mutationFn: () =>
       unwrap(
@@ -105,10 +104,7 @@ export const OptionModal = ({
           body: {
             name: form.name.trim() || null,
             recipeVersionIds: form.items.map((i) => i.recipeVersionId),
-            portionTiers: form.tiers.filter((t) => available.includes(t as 'STANDARD')) as (
-              | 'STANDARD'
-              | 'LARGE'
-            )[],
+            portionTiers: available.filter((t) => form.tiers.includes(t)),
             priceSupplement: toDecimal(form.supplement) ?? '0',
             programIds: form.programIds,
           },
@@ -186,7 +182,7 @@ export const OptionModal = ({
           <div>
             <SMuted>Veličine porcije</SMuted>
             <SRow>
-              {(['STANDARD', 'LARGE'] as const).map((t) => (
+              {PORTION_TIERS.map((t) => (
                 <Checkbox
                   key={t}
                   label={TIER_LABELS[t]}
@@ -201,8 +197,8 @@ export const OptionModal = ({
                 />
               ))}
             </SRow>
-            {!available.includes('LARGE') && (
-              <SMuted>Velika porcija: svaki recept u obroku mora je imati.</SMuted>
+            {available.length < PORTION_TIERS.length && (
+              <SMuted>Dostupne su samo veličine koje ima svaki recept u obroku.</SMuted>
             )}
           </div>
           <Input

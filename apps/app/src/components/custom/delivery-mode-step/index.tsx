@@ -2,6 +2,7 @@
 
 import { unwrap } from '@fitpack/api-client';
 import {
+  pricesForProgram,
   DELIVERY_MODE_HINTS,
   type TDeliveryMode,
   type TOfferedDeliveryMode,
@@ -36,11 +37,10 @@ export const DeliveryModeStep = (props: TStepProps) => {
   });
   const data = options.data;
   const forPlan = (m: string) =>
-    (data?.prices ?? []).filter(
+    pricesForProgram(data, plan.programId).filter(
       (p) =>
         p.packageTemplateId === plan.packageTemplateId &&
         p.portionTier === plan.portionTier &&
-        p.daysPerWeek === plan.daysPerWeek &&
         p.deliveryMode === m,
     );
   const lowest = (m: string) =>

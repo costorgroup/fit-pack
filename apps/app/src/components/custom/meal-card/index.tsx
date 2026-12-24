@@ -1,10 +1,16 @@
 'use client';
 
-import { OPTION_STATUS_LABELS, OPTION_STATUS_TONES, type TOptionStatus } from '@fitpack/contracts';
+import {
+  mealPhotoUrl,
+  OPTION_STATUS_LABELS,
+  OPTION_STATUS_TONES,
+  type TOptionStatus,
+} from '@fitpack/contracts';
 import { Badge } from '@fitpack/ui-web';
 import { formatRsd } from '@fitpack/utils';
+import { publicEnv } from '@/lib/env';
 import { CARD_NUTRIENTS, NUTRIENT_SHORT } from './data';
-import { SBadges, SCard, SHead, SName, SNutrition, SReasons, SText } from './styles';
+import { SBadges, SCard, SHead, SName, SNutrition, SPhoto, SReasons, SText } from './styles';
 import type { TMealCardProps } from './types';
 
 /** One menu option with allergens, nutrition estimate and (for customers) eligibility. */
@@ -32,8 +38,16 @@ export const MealCard = ({ option, compact = false }: TMealCardProps) => {
     value: option.nutrition.find((n) => n.code === code),
   })).filter((n) => n.value);
 
+  const photo = compact ? null : mealPhotoUrl(publicEnv.apiUrl, option.photoPath);
+
   return (
     <SCard $muted={!!status && status !== 'ELIGIBLE'} aria-label={option.name}>
+      {photo && (
+        <SPhoto>
+          {/* eslint-disable-next-line @next/next/no-img-element -- already sized, served by the API */}
+          <img src={photo} alt="" loading="lazy" width={480} height={320} />
+        </SPhoto>
+      )}
       <SHead>
         <SName>{option.name}</SName>
         {status && <Badge tone={OPTION_STATUS_TONES[status]}>{OPTION_STATUS_LABELS[status]}</Badge>}
@@ -73,7 +87,6 @@ export const MealCard = ({ option, compact = false }: TMealCardProps) => {
         {option.priceSupplement !== '0.00' && (
           <Badge tone="highlight">+{formatRsd(option.priceSupplement)}</Badge>
         )}
-        {option.portionTiers.includes('LARGE') && <Badge tone="info">i velika porcija</Badge>}
       </SBadges>
       {!compact && (option.finishedWeightGrams || option.reheatingInstructions) && (
         <SText>

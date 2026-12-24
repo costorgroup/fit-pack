@@ -107,4 +107,6 @@ export * from './onboarding-ui';
 export * from './household-ui';
 export * from './settings-ui';
 export * from './legal';
+export * from './meal-photo';
 export * from './cookie-consent';
+export * from './meal-choice';

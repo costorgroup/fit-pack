@@ -63,7 +63,7 @@ export const opsHelpers = (getApp: () => INestApplication) => {
   ) => {
     const c = await customer();
     await configure(c, {
-      pkg: options.pkg ?? 'LUNCH',
+      pkg: options.pkg ?? 'PART_LD',
       durationCode: options.durationCode ?? 'W1',
       mode: options.mode,
       allergens,

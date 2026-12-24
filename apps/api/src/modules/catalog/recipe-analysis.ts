@@ -5,6 +5,7 @@ import { dec, HUNDRED, roundMoney, type TDec } from './calc/decimal.js';
 import type { TIssue } from './calc/model.js';
 import { batchNutrition, portionNutrition, roundNutrient } from './calc/nutrition.js';
 import { loadRecipeModel } from './loader.js';
+import { type TPortionTier } from './calc/calorie-levels.js';
 
 type TDb = Prisma.TransactionClient;
 
@@ -12,7 +13,7 @@ export type TNutrientValue = { code: string; label: string; unit: string; amount
 
 export type TPortionAnalysis = {
   portionId: string;
-  tier: 'STANDARD' | 'LARGE';
+  tier: TPortionTier;
   multiplier: string;
   finishedWeightGrams: string | null;
   foodCost: string | null;

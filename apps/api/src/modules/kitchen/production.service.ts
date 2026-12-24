@@ -32,9 +32,10 @@ import type {
 import { issueLabel } from './calc/requirements.js';
 import { needKey, portionNeeds, type TNeed } from './needs.js';
 import { StockService } from './stock.service.js';
+import { type TPortionTier } from '../catalog/calc/calorie-levels.js';
 
 type TDb = Prisma.TransactionClient;
-type TTier = 'STANDARD' | 'LARGE';
+type TTier = TPortionTier;
 
 const notFound = () => new AppException('NOT_FOUND', HttpStatus.NOT_FOUND);
 const TX = { timeout: 60_000, maxWait: 10_000 } as const;

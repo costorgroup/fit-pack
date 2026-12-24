@@ -20,6 +20,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import {
+  CALORIE_TIERS,
   DecimalField,
   MONEY,
   OptionalDecimalField,
@@ -31,8 +32,10 @@ import {
   OFFERED_DELIVERY_MODES,
   ProgramDto,
 } from '../../menus/dto/menu.dto.js';
+import { PRICE_GROUPS, type TPriceGroup } from '../calc/price-group.js';
 
 export const PACKAGE_STATUSES = ['DRAFT', 'ACTIVE', 'ARCHIVED'] as const;
+export const PACKAGE_KINDS = ['FULL_DAY', 'PARTIAL'] as const;
 export const PRICE_BOOK_STATUSES = ['DRAFT', 'PUBLISHED', 'ARCHIVED'] as const;
 export const PROMOTION_KINDS = ['PERCENT', 'FIXED'] as const;
 export const MARGIN_STATUSES = ['OK', 'BELOW_MIN', 'LOSS', 'COST_UNKNOWN'] as const;
@@ -40,7 +43,7 @@ const PERCENT = /^\d{1,3}(\.\d{1,2})?$/;
 const DAYS_PER_WEEK = OFFERED_DAYS_PER_WEEK;
 
 type TOffered = (typeof OFFERED_DELIVERY_MODES)[number];
-type TTier = (typeof PORTION_TIERS)[number];
+type TCalorieTier = (typeof CALORIE_TIERS)[number];
 
 // ── Packages and durations ───────────────────────────────────────────────────
 
@@ -54,6 +57,7 @@ export class SavePackageDto {
   @IsString() @MinLength(2) @MaxLength(80) @ApiProperty() name: string;
   @IsString() @MaxLength(500) @ApiProperty() description: string;
   @IsIn(PACKAGE_STATUSES) @ApiProperty({ enum: PACKAGE_STATUSES }) status: string;
+  @IsIn(PACKAGE_KINDS) @ApiProperty({ enum: PACKAGE_KINDS }) kind: (typeof PACKAGE_KINDS)[number];
   @IsInt() @Min(0) @Max(1000) @ApiProperty() displayRank: number;
   @IsArray()
   @ArrayMinSize(1)
@@ -77,6 +81,7 @@ export class PackageDto {
   @ApiProperty() name: string;
   @ApiProperty() description: string;
   @ApiProperty({ enum: PACKAGE_STATUSES }) status: string;
+  @ApiProperty({ enum: PACKAGE_KINDS }) kind: (typeof PACKAGE_KINDS)[number];
   @ApiProperty() displayRank: number;
   @ApiProperty({ type: [PackageSlotDto] }) slots: PackageSlotDto[];
   @ApiProperty({ description: 'Meals per consumption day' }) mealsPerDay: number;
@@ -261,6 +266,7 @@ export class MarginDto {
 }
 
 export class PackagePriceDto {
+  @ApiProperty({ enum: PRICE_GROUPS }) priceGroup: TPriceGroup;
   @ApiProperty() id: string;
   @ApiProperty() packageTemplateId: string;
   @ApiProperty() packageName: string;
@@ -282,10 +288,15 @@ export class ZoneSurchargeDto {
 }
 
 export class ReferenceCostDto {
+  @ApiProperty({ enum: PRICE_GROUPS }) priceGroup: TPriceGroup;
   @ApiProperty() slotCode: string;
   @ApiProperty() slotLabel: string;
   @ApiProperty({ enum: PORTION_TIERS }) tier: string;
-  @ApiProperty({ type: String, nullable: true, description: 'Highest material cost (worst case)' })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Average material cost of the meals on the menu',
+  })
   cost: string | null;
   @ApiProperty() recipeCount: number;
 }
@@ -347,13 +358,27 @@ export class UpdatePriceBookDto {
 export class PackagePriceInputDto {
   @IsUUID() @ApiProperty() packageTemplateId: string;
   @IsUUID() @ApiProperty() durationId: string;
-  @IsIn(PORTION_TIERS) @ApiProperty({ enum: PORTION_TIERS }) portionTier: TTier;
+  @IsIn(CALORIE_TIERS) @ApiProperty({ enum: CALORIE_TIERS }) portionTier: TCalorieTier;
   @IsIn(OFFERED_DELIVERY_MODES)
   @ApiProperty({ enum: OFFERED_DELIVERY_MODES })
   deliveryMode: TOffered;
   @IsIn(DAYS_PER_WEEK) @ApiProperty({ enum: DAYS_PER_WEEK }) daysPerWeek: 5 | 7;
+  @IsOptional()
+  @IsIn(PRICE_GROUPS)
+  @ApiPropertyOptional({ enum: PRICE_GROUPS, description: 'Defaults to STANDARD' })
+  priceGroup?: TPriceGroup;
   @DecimalField(MONEY, '8990.00', 'Gross RSD for the whole package') grossAmount: string;
   @OptionalDecimalField(PERCENT, '20.00', 'Defaults to the book VAT rate') vatRatePercent?: string;
+}
+
+export class FillPricesDto {
+  @DecimalField(PERCENT, '35.00', 'Contribution margin; never below the kitchen minimum')
+  targetMarginPercent: string;
+  @OptionalDecimalField(PERCENT, '5.00', 'Off plans of three weeks or longer')
+  longPlanDiscountPercent?: string;
+  @IsBoolean()
+  @ApiProperty({ description: 'Also replace prices already in the book' })
+  overwrite: boolean;
 }
 
 export class SetZoneSurchargeDto {
@@ -442,6 +467,7 @@ export class PlanPeriodDto {
 }
 
 export class PriceCellDto {
+  @ApiProperty({ enum: PRICE_GROUPS }) priceGroup: TPriceGroup;
   @ApiProperty() packageTemplateId: string;
   @ApiProperty() durationId: string;
   @ApiProperty({ enum: PORTION_TIERS }) portionTier: string;
@@ -466,6 +492,7 @@ export class PlanOptionsDto {
 }
 
 export class PublicPlanPriceDto {
+  @ApiProperty({ enum: PRICE_GROUPS }) priceGroup: TPriceGroup;
   @ApiProperty() durationLabel: string;
   @ApiProperty() consumptionDays: number;
   @ApiProperty({ enum: PORTION_TIERS }) portionTier: string;
@@ -476,6 +503,7 @@ export class PublicPlanPriceDto {
 }
 
 export class PublicPlanDto {
+  @ApiProperty({ enum: PACKAGE_KINDS }) kind: (typeof PACKAGE_KINDS)[number];
   @ApiProperty() code: string;
   @ApiProperty() name: string;
   @ApiProperty() description: string;
@@ -496,7 +524,7 @@ export class CreateQuoteDto {
   @IsUUID() @ApiProperty() addressId: string;
   @IsUUID() @ApiProperty() packageTemplateId: string;
   @IsUUID() @ApiProperty() durationId: string;
-  @IsIn(PORTION_TIERS) @ApiProperty({ enum: PORTION_TIERS }) portionTier: TTier;
+  @IsIn(CALORIE_TIERS) @ApiProperty({ enum: CALORIE_TIERS }) portionTier: TCalorieTier;
   @IsIn(OFFERED_DELIVERY_MODES)
   @ApiProperty({ enum: OFFERED_DELIVERY_MODES })
   deliveryMode: TOffered;
@@ -543,6 +571,13 @@ export class QuoteMessageDto {
   @ApiProperty() message: string;
 }
 
+export class QuoteNutritionDto {
+  @ApiProperty({ description: 'Planned energy of the package per day' }) kcal: number;
+  @ApiProperty() proteinG: number;
+  @ApiProperty() carbsG: number;
+  @ApiProperty() fatG: number;
+}
+
 export class QuoteDto {
   @ApiProperty() id: string;
   @ApiProperty() createdAt: string;
@@ -553,6 +588,9 @@ export class QuoteDto {
   @ApiProperty() durationLabel: string;
   @ApiPropertyOptional({ description: 'One-day trial (ADR 029): not renewed' }) isTrial?: boolean;
   @ApiProperty({ enum: PORTION_TIERS }) portionTier: string;
+  @ApiPropertyOptional({ description: 'Portion size in words (absent on quotes before ADR 038)' })
+  portionLabel?: string;
+  @ApiPropertyOptional({ type: QuoteNutritionDto }) dailyNutrition?: QuoteNutritionDto;
   @ApiProperty({ enum: DELIVERY_MODES }) deliveryMode: string;
   @ApiProperty() deliveryModeLabel: string;
   @ApiProperty() daysPerWeek: number;

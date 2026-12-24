@@ -141,12 +141,14 @@ export const foodsWord = (n: number) =>
   n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'namirnice' : 'namirnica';
 
 /** Diet programs are admin-defined; pick a picture from the name, plate otherwise. */
-export const programIllustration = (name: string) =>
-  /vegan|vegetar|biljn/i.test(name)
-    ? 'salad'
-    : /protein|sport|mišić/i.test(name)
-      ? 'protein'
-      : 'plate';
+export const programIllustration = (name: string) => {
+  if (/rib|morsk/i.test(name)) return 'fish';
+  if (/keto/i.test(name)) return 'avocado';
+  if (/vegan|biljn/i.test(name)) return 'broccoli';
+  if (/vegetar/i.test(name)) return 'salad';
+  if (/protein|sport|mišić/i.test(name)) return 'protein';
+  return 'plate';
+};
 
 export const SLOT_ILLUSTRATIONS: Record<string, string> = {
   BREAKFAST: 'coffee',
@@ -182,19 +184,8 @@ export const ALLERGEN_DECLARATION_HINTS = {
   },
 } as const;
 
-export const PORTION_DESCRIPTIONS = {
-  STANDARD: 'Uravnotežena porcija za većinu dana.',
-  LARGE: 'Oko trećinu više hrane po obroku.',
-} as const;
-
 export const WEEKDAY_RANGE: Record<5 | 6 | 7, string> = {
   5: 'Ponedeljak – petak, vikendom ne',
   6: 'Ponedeljak – subota',
   7: 'Svakog dana, i subotom i nedeljom',
 };
-
-/** "≈ 1.830 kcal dnevno, 89% vaše procene" */
-export const fitText = (fit: { estimatedKcal: number; coveragePercent: number } | undefined) =>
-  fit
-    ? `≈ ${fit.estimatedKcal.toLocaleString('sr-RS')} kcal dnevno, ${fit.coveragePercent}% vaše procene`
-    : null;

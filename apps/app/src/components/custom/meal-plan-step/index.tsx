@@ -1,38 +1,77 @@
 'use client';
 
 import { unwrap } from '@fitpack/api-client';
-import { DAYS_PER_WEEK_SHORT, PORTION_TIER_LABELS, type TPortionTier } from '@fitpack/contracts';
+import {
+  pricesForProgram,
+  levelCards,
+  LEVELS_BY_SEX,
+  macrosText,
+  PARTIAL_MEAL_LABELS,
+  PARTIAL_MEALS,
+  partialMealsOf,
+  partialPackageFor,
+  plannedNutrition,
+  type TCalorieTier,
+  type TLevelSex,
+  type TPartialMeal,
+} from '@fitpack/contracts';
 import { Alert, FoodGroupPicture, FoodIllustration } from '@fitpack/ui-web';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import { api } from '@/lib/api';
 import { apiErrorText } from '@/lib/form-errors';
 import { RECOMMENDATION_KEY, useNutrition } from '@/lib/nutrition';
 import { priceFrom, type TStepProps, usePlanOptions } from '@/lib/plan';
 import { useScreens } from '@/lib/wizard';
+import { ChoiceTiles } from '../choice-tiles';
 import { SLOT_ILLUSTRATIONS } from '../onboarding-flow/illustration-map';
 import { OptionCards } from '../option-cards';
 import { WizardStep } from '../wizard-step';
-import { SMeals, SNote, SWeek } from './styles';
+import { SMeals, SNote } from './styles';
 
-type TDays = 5 | 7;
-/** Weekdays only, or every day (ADR 026). */
-const DAYS: TDays[] = [5, 7];
-const SCREENS = ['package', 'portion', 'days'] as const;
-const WEEKDAYS: Record<TDays, string> = {
-  5: 'Ponedeljak – petak, vikendom ne',
-  7: 'Svakog dana, i subotom i nedeljom',
+type TKind = 'FULL_DAY' | 'PARTIAL';
+const SCREENS_FULL = ['package', 'level'] as const;
+const SCREENS_PARTIAL = ['package', 'meals', 'level'] as const;
+const lowest = (amounts: string[]) =>
+  [...amounts].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))[0];
+
+/** Waits for the offer, so the saved package opens on the right screens. */
+export const MealPlanStep = (props: TStepProps) => {
+  const options = usePlanOptions();
+  const nutrition = useNutrition();
+  const saved = options.data?.packages.find(
+    (p) => p.id === props.onboarding.plan.packageTemplateId,
+  );
+  return (
+    <MealPlanFlow
+      key={options.isPending || nutrition.isPending ? 'loading' : 'ready'}
+      {...props}
+      savedKind={(saved?.kind as TKind | undefined) ?? null}
+      savedMeals={partialMealsOf(saved)}
+      profileSex={nutrition.data?.profile?.sex ?? null}
+    />
+  );
 };
 
-/** Meal pattern (package), then portion size, then days per week, one question each. */
-export const MealPlanStep = (props: TStepProps) => {
+/** Full day or two meals and a snack, which two, then the calorie level (ADR 038). */
+const MealPlanFlow = ({
+  savedKind,
+  savedMeals,
+  profileSex,
+  ...props
+}: TStepProps & {
+  savedKind: TKind | null;
+  savedMeals: TPartialMeal[];
+  profileSex: string | null;
+}) => {
   const { onboarding, onDone } = props;
-  const screens = useScreens(SCREENS, props);
+  const [kind, setKind] = useState<TKind | null>(savedKind);
+  const [meals, setMeals] = useState<TPartialMeal[]>(savedMeals);
+  const screens = useScreens<'package' | 'meals' | 'level'>(
+    kind === 'PARTIAL' ? SCREENS_PARTIAL : SCREENS_FULL,
+    props,
+  );
   const options = usePlanOptions();
-  const [packageId, setPackageId] = useState(onboarding.plan.packageTemplateId ?? '');
-  const [tier, setTier] = useState<TPortionTier>(onboarding.plan.portionTier ?? 'STANDARD');
-  const [days, setDays] = useState<TDays>((onboarding.plan.daysPerWeek as TDays | null) ?? 5);
-  // Fit to the customer's estimated daily need (only when they shared body data).
   const nutrition = useNutrition();
   const recommendation = useQuery({
     queryKey: RECOMMENDATION_KEY,
@@ -40,55 +79,78 @@ export const MealPlanStep = (props: TStepProps) => {
     enabled: !!nutrition.data?.targets,
   });
   const fit = recommendation.data?.available ? recommendation.data : null;
-  const fitFor = (pkg: string, t: TPortionTier) =>
-    fit?.options.find((o) => o.packageTemplateId === pkg && o.portionTier === t);
-  const fitText = (pkg: string, t: TPortionTier) => {
-    const f = fitFor(pkg, t);
-    return f
-      ? `≈ ${f.estimatedKcal.toLocaleString('sr-RS')} kcal dnevno, ${f.coveragePercent}% vaše procene`
-      : null;
-  };
-  const recommended = fit?.recommended ?? null;
-  useEffect(() => {
-    // Preselect the fit once, unless the customer already chose a package.
-    if (!recommended || onboarding.plan.packageTemplateId) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setPackageId((current) => current || recommended.packageTemplateId);
-    setTier(recommended.portionTier as TPortionTier);
-  }, [recommended, onboarding.plan.packageTemplateId]);
+  const knownSex: TLevelSex | null =
+    profileSex === 'MALE' || profileSex === 'FEMALE' ? profileSex : null;
+  const savedTier = onboarding.plan.portionTier;
+  // Without a stated sex the customer picks a list here; it is not stored anywhere.
+  const [listSex, setListSex] = useState<TLevelSex>(
+    savedTier && !LEVELS_BY_SEX.FEMALE.includes(savedTier) ? 'MALE' : 'FEMALE',
+  );
+  const sex = knownSex ?? listSex;
+  const [picked, setPicked] = useState<TCalorieTier | null>(savedTier);
+
+  const data = options.data;
+  const pkg =
+    kind === 'PARTIAL'
+      ? partialPackageFor(data?.packages ?? [], meals)
+      : data?.packages.find((p) => p.kind === kind);
+  const prices = pricesForProgram(data, onboarding.plan.programId).filter(
+    (p) => p.packageTemplateId === pkg?.id,
+  );
+  const cards = levelCards(sex, fit).map((l) => ({
+    ...l,
+    price: lowest(prices.filter((p) => p.portionTier === l.tier).map((p) => p.grossAmount)),
+  }));
+  // The recommended level is preselected until the customer picks one from this list.
+  const tier =
+    cards.find((l) => l.tier === picked && l.price)?.tier ??
+    cards.find((l) => l.recommended && l.price)?.tier ??
+    null;
+  const selected = cards.find((l) => l.tier === tier);
+  const program = data?.programs.find((p) => p.id === onboarding.plan.programId);
+
   const save = useMutation({
     mutationFn: () =>
       unwrap(
         api.PUT('/v1/me/onboarding/steps/meals', {
-          body: { packageTemplateId: packageId, portionTier: tier, daysPerWeek: days },
+          body: { packageTemplateId: pkg!.id, portionTier: tier! },
         }),
       ),
     onSuccess: onDone,
   });
-  const data = options.data;
-  const prices = (data?.prices ?? []).filter((p) => p.packageTemplateId === packageId);
-  const hasTier = (t: TPortionTier) => prices.some((p) => p.portionTier === t);
-  const hasDays = (d: TDays) => prices.some((p) => p.portionTier === tier && p.daysPerWeek === d);
-  const unavailable = data && !data.available ? data.message : null;
-  const loadError = options.isError ? apiErrorText(options.error) : null;
   const next = (event: FormEvent) => {
     event.preventDefault();
     screens.next();
   };
+  const kindPrice = (k: TKind) =>
+    priceFrom(
+      lowest(
+        (data?.packages ?? []).flatMap((p) => (p.kind === k && p.fromPrice ? [p.fromPrice] : [])),
+      ),
+    );
+  const picture = (illustration: string, count: number) => (
+    <SMeals>
+      <FoodGroupPicture illustration={illustration} size={44} />
+      <span>{count}×</span>
+    </SMeals>
+  );
 
   if (screens.key === 'package') {
+    const kinds = new Set(data?.packages.map((p) => p.kind));
     return (
       <WizardStep
         screenKey="package"
         eyebrow="Obroci"
-        title="Koje obroke želite svakog dana?"
-        hint={
-          fit?.targetKcal
-            ? `Vaša dnevna procena je ${fit.targetKcal.toLocaleString('sr-RS')} kcal; označili smo paket koji joj najbolje odgovara.`
-            : 'Tačnu cenu računamo na kraju, za vašu adresu.'
+        title="Koliko obroka želite dnevno?"
+        hint="Kalorije birate na sledećem ekranu, a trajanje na kraju."
+        error={
+          data && !data.available
+            ? data.message
+            : options.isError
+              ? apiErrorText(options.error)
+              : null
         }
-        error={unavailable ?? loadError}
-        submitDisabled={!packageId}
+        submitDisabled={!kind || !kinds.has(kind)}
         onBack={screens.back}
         onSubmit={next}
       >
@@ -96,74 +158,56 @@ export const MealPlanStep = (props: TStepProps) => {
         {data?.available && (
           <OptionCards
             legend="Paket"
-            value={packageId}
-            onChange={(id) => {
-              setPackageId(id);
-              const forPackage = data.prices.filter((p) => p.packageTemplateId === id);
-              if (!forPackage.some((p) => p.portionTier === tier)) setTier('STANDARD');
-            }}
-            options={data.packages.map((p) => ({
-              value: p.id,
-              label: p.name,
-              badge: recommended?.packageTemplateId === p.id ? 'Preporuka za vas' : undefined,
-              description: [p.slots.map((s) => s.label).join(' · '), fitText(p.id, 'STANDARD')]
-                .filter(Boolean)
-                .join(' — '),
-              meta: priceFrom(p.fromPrice),
-              visual: (
-                <SMeals>
-                  <FoodGroupPicture
-                    illustration={
-                      p.slots.length === 1
-                        ? (SLOT_ILLUSTRATIONS[p.slots[0]!.code] ?? 'bowl')
-                        : 'plate'
-                    }
-                    size={44}
-                  />
-                  <span>{p.slots.length}×</span>
-                </SMeals>
-              ),
-            }))}
+            value={kind ?? ''}
+            onChange={(v) => setKind(v as TKind)}
+            options={[
+              {
+                value: 'FULL_DAY',
+                label: 'Celodnevni paket',
+                description: 'Doručak, ručak, večera i dve užine.',
+                meta: kindPrice('FULL_DAY'),
+                visual: picture('plate', 5),
+              },
+              {
+                value: 'PARTIAL',
+                label: 'Parcijalni paket',
+                description: 'Dva obroka po izboru i jedna užina.',
+                meta: kindPrice('PARTIAL'),
+                visual: picture('bowl', 3),
+              },
+            ].filter((o) => kinds.has(o.value as TKind))}
           />
         )}
       </WizardStep>
     );
   }
 
-  if (screens.key === 'portion') {
+  if (screens.key === 'meals') {
     return (
       <WizardStep
-        screenKey="portion"
-        title="Kolika porcija vam odgovara?"
-        hint="Velika porcija ima više svega, za aktivnije dane i veći apetit."
-        submitDisabled={!hasTier(tier)}
+        screenKey="meals"
+        title="Koja dva obroka želite?"
+        hint="Izaberite dva od tri; užina je uključena."
+        error={meals.length === 2 && !pkg ? 'Ova kombinacija trenutno nije u ponudi.' : null}
+        submitDisabled={!pkg}
         onBack={screens.back}
         onSubmit={next}
       >
-        <OptionCards
-          legend="Veličina porcije"
-          value={tier}
-          onChange={(v) => setTier(v as TPortionTier)}
-          options={(['STANDARD', 'LARGE'] as const).map((t) => ({
-            value: t,
-            label: PORTION_TIER_LABELS[t],
-            badge:
-              recommended?.packageTemplateId === packageId && recommended.portionTier === t
-                ? 'Preporuka za vas'
-                : undefined,
-            description: [
-              t === 'STANDARD'
-                ? 'Uravnotežena porcija za većinu dana.'
-                : hasTier('LARGE')
-                  ? 'Oko trećinu više hrane po obroku.'
-                  : 'Za ovaj paket trenutno nije u ponudi.',
-              fitText(packageId, t),
-            ]
-              .filter(Boolean)
-              .join(' '),
-            disabled: !hasTier(t),
-            visual: <FoodIllustration name="bowl" size={t === 'STANDARD' ? 34 : 50} />,
+        <ChoiceTiles
+          legend="Obroci u paketu"
+          size="lg"
+          options={PARTIAL_MEALS.map((m) => ({
+            value: m,
+            label: PARTIAL_MEAL_LABELS[m],
+            illustration: SLOT_ILLUSTRATIONS[m],
           }))}
+          selected={meals}
+          // A third choice replaces the older of the two.
+          onChange={(v) => {
+            const added = v.filter((m) => !meals.includes(m as TPartialMeal));
+            const kept = meals.filter((m) => v.includes(m));
+            setMeals([...kept, ...(added as TPartialMeal[])].slice(-2));
+          }}
         />
       </WizardStep>
     );
@@ -171,44 +215,72 @@ export const MealPlanStep = (props: TStepProps) => {
 
   return (
     <WizardStep
-      screenKey="days"
-      title="Samo radnim danima ili i vikendom?"
-      hint="Kuhinja kuva svakog dana. Izaberite da li obroke primate samo od ponedeljka do petka ili i vikendom."
-      illustration="calendar"
+      screenKey="level"
+      title="Koji paket vam odgovara?"
+      hint={
+        fit?.targetKcal && fit.maintenanceKcal
+          ? `Prema visini, težini i godinama trošite oko ${fit.maintenanceKcal.toLocaleString('sr-RS')} kcal dnevno, a za vaš cilj vam treba oko ${fit.targetKcal.toLocaleString('sr-RS')} kcal.`
+          : 'Unesite visinu, težinu i godine u prvom koraku i označićemo paket koji vam odgovara.'
+      }
       error={save.isError ? apiErrorText(save.error) : null}
       submitting={save.isPending}
-      submitDisabled={!hasDays(days)}
+      submitDisabled={!tier || !pkg}
       onBack={screens.back}
       onSubmit={(event) => {
         event.preventDefault();
         save.mutate();
       }}
     >
-      <OptionCards
-        legend="Dani sa obrocima"
-        value={String(days)}
-        onChange={(v) => setDays(Number(v) as TDays)}
-        options={DAYS.map((d) => ({
-          value: String(d),
-          label: DAYS_PER_WEEK_SHORT[d],
-          description: (
-            <>
-              {WEEKDAYS[d]}
-              <br />
-              <SWeek aria-hidden="true">
-                {Array.from({ length: 7 }, (_, i) => (
-                  <i key={i} data-on={i < d} />
-                ))}
-              </SWeek>
-            </>
-          ),
-          disabled: !hasDays(d),
-        }))}
-      />
-      {!hasDays(days) && (
-        <Alert tone="info">Za izabrani paket i porciju ovaj broj dana nije u ponudi.</Alert>
+      {!knownSex && (
+        <ChoiceTiles
+          legend="Prikaži pakete"
+          multiple={false}
+          options={[
+            { value: 'FEMALE', label: 'Za žene', illustration: 'personFemale' },
+            { value: 'MALE', label: 'Za muškarce', illustration: 'personMale' },
+          ]}
+          selected={[sex]}
+          onChange={([v]) => v && setListSex(v as TLevelSex)}
+        />
       )}
-      <SNote>Pauza ili preskakanje dana pre roka ne troši dan iz paketa.</SNote>
+      <OptionCards
+        legend="Kalorije dnevno"
+        value={tier ?? ''}
+        onChange={(v) => setPicked(v as TCalorieTier)}
+        options={cards.map((l, i) => {
+          const planned = pkg && plannedNutrition(l.tier, pkg.slots, program);
+          return {
+            value: l.tier,
+            label: l.label,
+            badge: l.recommended ? 'Preporuka za vas' : undefined,
+            disabled: !l.price,
+            meta: priceFrom(l.price),
+            visual: <FoodIllustration name="bowl" size={30 + i * 7} />,
+            description: l.price ? (
+              <>
+                {l.effectLabel}
+                {l.difference && ` · ${l.difference}`}
+                {planned && (
+                  <>
+                    <br />
+                    {kind === 'PARTIAL' && `Ovi obroci: oko ${planned.kcal} kcal. `}
+                    {macrosText(planned)}
+                  </>
+                )}
+              </>
+            ) : (
+              'Trenutno nije u ponudi.'
+            ),
+          };
+        })}
+      />
+      {selected?.notAdvised && (
+        <Alert tone="warning" title="Ovaj paket vam ne preporučujemo">
+          Ima manje energije nego što je za vas bezbedno bez nadzora stručnjaka. Izaberite veći
+          paket ili se posavetujte sa lekarom.
+        </Alert>
+      )}
+      <SNote>Vrednosti su procena i nisu medicinski savet. Cena „od“ je za najkraći plan.</SNote>
     </WizardStep>
   );
 };

@@ -4,8 +4,8 @@ import type { TOptionStatus } from '../../menus/calc/eligibility.js';
 /**
  * Meal selection rules (spec §10.1, ADR 010, ADR 025). Defaults only ever pick a meal that is
  * ELIGIBLE for the customer's profile and delivery mode, in their portion size and without a
- * paid supplement — an option tagged with the customer's program first, then by priority; if
- * none exists the slot needs action. Nothing is guessed.
+ * paid supplement — an option tagged with the customer's program first, then by priority (a
+ * strict program accepts only its own), a dish not yet served that day before a repeated one; if none exists the slot needs action. Nothing is guessed.
  */
 export type TCandidate = {
   optionId: string;
@@ -13,6 +13,10 @@ export type TCandidate = {
   recipeVersionIds: string[];
   /** Tagged with the customer's diet program: preferred as the default. */
   inProgram: boolean;
+  /** Listed under this very slot, not under the day's other snack (ADR 041). */
+  own?: boolean;
+  /** The day's other snack is already this dish. */
+  taken?: boolean;
   defaultPriority: number;
   portionTiers: readonly string[];
   priceSupplement: string;
@@ -27,22 +31,31 @@ export type TSlotDecision =
 export const NO_SAFE_OPTION =
   'Nijedan obrok za ovaj dan ne odgovara vašem profilu. Izaberite drugi ili kontaktirajte podršku — ne menjamo ga automatski.';
 
+export const NO_PROGRAM_OPTION =
+  'U meniju za ovaj dan nema obroka iz vašeg programa ishrane. Izaberite drugi obrok — ne biramo ga umesto vas.';
+
 const free = (amount: string) => /^0+(\.0+)?$/.test(amount);
 
 export const decideDefault = (input: {
   menuPublished: boolean;
   candidates: readonly TCandidate[];
   tier: string;
+  /** Vegan, keto …: a meal outside the program is never sent by default (ADR 038). */
+  strictProgram?: boolean;
 }): TSlotDecision => {
   if (!input.menuPublished) {
     return { status: 'PENDING_MENU', reason: 'Meni za ovaj dan još nije objavljen.' };
   }
-  const best = input.candidates
+  const suitable = input.candidates
     .filter((c) => c.status === 'ELIGIBLE' && c.portionTiers.includes(input.tier))
-    .filter((c) => free(c.priceSupplement))
+    .filter((c) => free(c.priceSupplement));
+  const best = suitable
+    .filter((c) => c.inProgram || !input.strictProgram)
     .sort(
       (a, b) =>
+        Number(a.taken ?? false) - Number(b.taken ?? false) ||
         Number(b.inProgram) - Number(a.inProgram) ||
+        Number(b.own ?? true) - Number(a.own ?? true) ||
         a.defaultPriority - b.defaultPriority ||
         a.optionId.localeCompare(b.optionId),
     )[0];
@@ -51,7 +64,11 @@ export const decideDefault = (input: {
     : {
         status: 'ACTION_REQUIRED',
         reason:
-          input.candidates.length === 0 ? 'Za ovaj obrok nema ponude tog dana.' : NO_SAFE_OPTION,
+          input.candidates.length === 0
+            ? 'Za ovaj obrok nema ponude tog dana.'
+            : suitable.length > 0
+              ? NO_PROGRAM_OPTION
+              : NO_SAFE_OPTION,
       };
 };
 
@@ -70,6 +87,12 @@ export const selectionRefusal = (
     return {
       code: 'UNSAFE_DELIVERY_HORIZON',
       message: 'Ovaj obrok nije odobren za vaš način dostave.',
+    };
+  }
+  if (candidate.taken) {
+    return {
+      code: 'VALIDATION_FAILED',
+      message: 'To jelo je već izabrano kao druga užina. Izaberite dve različite.',
     };
   }
   if (!candidate.portionTiers.includes(tier)) {

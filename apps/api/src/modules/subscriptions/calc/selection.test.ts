@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { decideDefault, NO_SAFE_OPTION, selectionRefusal, type TCandidate } from './selection.js';
+import {
+  decideDefault,
+  NO_PROGRAM_OPTION,
+  NO_SAFE_OPTION,
+  selectionRefusal,
+  type TCandidate,
+} from './selection.js';
 
 const c = (over: Partial<TCandidate>): TCandidate => ({
   optionId: 'o',
@@ -13,6 +19,37 @@ const c = (over: Partial<TCandidate>): TCandidate => ({
 });
 
 describe('default selection', () => {
+  it('never leaves a strict program on its own, but a flexible one may (ADR 038)', () => {
+    const input = { menuPublished: true, tier: 'STANDARD', candidates: [c({ optionId: 'meat' })] };
+    expect(decideDefault({ ...input, strictProgram: true })).toEqual({
+      status: 'ACTION_REQUIRED',
+      reason: NO_PROGRAM_OPTION,
+    });
+    expect(decideDefault({ ...input, strictProgram: false }).status).toBe('SELECTED');
+    expect(
+      decideDefault({
+        ...input,
+        strictProgram: true,
+        candidates: [...input.candidates, c({ optionId: 'vegan', inProgram: true })],
+      }),
+    ).toMatchObject({ status: 'SELECTED', optionId: 'vegan' });
+  });
+
+  it('gives a second snack that differs from the first, its own list first (ADR 041)', () => {
+    const input = { menuPublished: true, tier: 'STANDARD' };
+    const same = c({ optionId: 'same', taken: true, inProgram: true });
+    const shared = c({ optionId: 'shared', own: false, defaultPriority: 1 });
+    expect(
+      decideDefault({ ...input, candidates: [same, shared, c({ optionId: 'mine', own: true })] }),
+    ).toMatchObject({ optionId: 'mine' });
+    expect(decideDefault({ ...input, candidates: [same, shared] })).toMatchObject({
+      optionId: 'shared',
+    });
+    // The only safe dish is repeated rather than leaving the customer without a snack.
+    expect(decideDefault({ ...input, candidates: [same] })).toMatchObject({ optionId: 'same' });
+    expect(selectionRefusal(same, 'STANDARD')?.code).toBe('VALIDATION_FAILED');
+  });
+
   it('waits for an unpublished menu', () => {
     expect(decideDefault({ menuPublished: false, candidates: [], tier: 'STANDARD' }).status).toBe(
       'PENDING_MENU',

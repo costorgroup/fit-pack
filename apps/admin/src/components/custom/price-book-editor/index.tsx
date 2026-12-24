@@ -7,15 +7,19 @@ import {
   unwrap,
 } from '@fitpack/api-client';
 import {
+  CALORIE_TIERS,
   DAYS_PER_WEEK_LABELS,
   OFFERED_DAYS_PER_WEEK,
   OFFERED_DELIVERY_MODES,
+  PRICE_GROUP_LABELS,
+  PRICE_GROUPS,
 } from '@fitpack/contracts';
 import {
   Alert,
   Badge,
   Button,
   Card,
+  Checkbox,
   Input,
   Select,
   Skeleton,
@@ -57,9 +61,10 @@ type TInput = Omit<TPackagePriceInput, 'grossAmount'> & { grossAmount: string };
 const EMPTY: TInput = {
   packageTemplateId: '',
   durationId: '',
-  portionTier: 'STANDARD',
+  portionTier: 'KCAL_2000',
   deliveryMode: 'DAILY',
   daysPerWeek: 5,
+  priceGroup: 'STANDARD',
   grossAmount: '',
 };
 
@@ -140,7 +145,9 @@ const PriceEditor = ({
               value={draft.packageTemplateId}
               placeholder="Izaberite"
               onChange={(e) => set('packageTemplateId', e.target.value)}
-              options={(packages.data ?? []).map((p) => ({ value: p.id, label: p.name }))}
+              options={(packages.data ?? [])
+                .filter((p) => p.status !== 'ARCHIVED')
+                .map((p) => ({ value: p.id, label: p.name }))}
             />
             <Select
               label="Trajanje"
@@ -150,10 +157,10 @@ const PriceEditor = ({
               options={(durations.data ?? []).map((d) => ({ value: d.id, label: d.label }))}
             />
             <Select
-              label="Porcija"
+              label="Kalorije dnevno"
               value={draft.portionTier}
               onChange={(e) => set('portionTier', e.target.value as TInput['portionTier'])}
-              options={(['STANDARD', 'LARGE'] as const).map((t) => ({
+              options={CALORIE_TIERS.map((t) => ({
                 value: t,
                 label: TIER_LABELS[t],
               }))}
@@ -175,6 +182,12 @@ const PriceEditor = ({
                 value: String(d),
                 label: DAYS_PER_WEEK_LABELS[d],
               }))}
+            />
+            <Select
+              label="Grupa ishrane"
+              value={draft.priceGroup ?? 'STANDARD'}
+              onChange={(e) => set('priceGroup', e.target.value as TInput['priceGroup'])}
+              options={PRICE_GROUPS.map((g) => ({ value: g, label: PRICE_GROUP_LABELS[g] }))}
             />
             <Input
               label="Bruto cena"
@@ -203,6 +216,87 @@ const PriceEditor = ({
           )}
         </div>
       </SSplit>
+    </Card>
+  );
+};
+
+/** Prices for every combination at once: from meal costs and a target margin (ADR 038). */
+const FillPrices = ({
+  book,
+  onSaved,
+}: {
+  book: TPriceBookDetail;
+  onSaved: (b: TPriceBookDetail) => void;
+}) => {
+  const [margin, setMargin] = useState('30');
+  const [discount, setDiscount] = useState('5');
+  const [overwrite, setOverwrite] = useState(false);
+  const fill = useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.POST('/v1/admin/price-books/{id}/fill', {
+          params: { path: { id: book.id } },
+          body: {
+            targetMarginPercent: toDecimal(margin) ?? '',
+            longPlanDiscountPercent: toDecimal(discount) ?? '0',
+            overwrite,
+          },
+        }),
+      ),
+    onSuccess: onSaved,
+  });
+  return (
+    <Card as="section" padding="lg" aria-labelledby="fill-prices">
+      <SSectionHeader>
+        <div>
+          <SSectionTitle id="fill-prices">Popuni cene</SSectionTitle>
+          <p>
+            Računa cene za sve pakete, kalorije, trajanja i načine dostave iz troškova obroka.
+            Nijedna cena ne ide ispod minimalne marže; svaku posle možete izmeniti.
+          </p>
+        </div>
+      </SSectionHeader>
+      <SStack $gap={4}>
+        {fill.isError && (
+          <Alert tone="danger">
+            {[errorMessage(fill.error), ...errorLines(fill.error)].join(' ')}
+          </Alert>
+        )}
+        {fill.isSuccess && (
+          <Alert tone="success">Cene su popunjene. Proverite ih pre objave.</Alert>
+        )}
+        <SGrid $min={200}>
+          <Input
+            label="Ciljna marža"
+            endAdornment="%"
+            inputMode="decimal"
+            value={margin}
+            onChange={(e) => setMargin(e.target.value)}
+          />
+          <Input
+            label="Popust za tri nedelje i duže"
+            endAdornment="%"
+            inputMode="decimal"
+            value={discount}
+            onChange={(e) => setDiscount(e.target.value)}
+          />
+        </SGrid>
+        <SRow>
+          <Checkbox
+            label="Zameni i postojeće cene"
+            checked={overwrite}
+            onChange={(e) => setOverwrite(e.target.checked)}
+          />
+          <Button
+            variant="secondary"
+            onClick={() => fill.mutate()}
+            loading={fill.isPending}
+            disabled={!toDecimal(margin)}
+          >
+            Popuni cene
+          </Button>
+        </SRow>
+      </SStack>
     </Card>
   );
 };
@@ -325,8 +419,8 @@ export const PriceBookEditor = ({ id }: TPriceBookEditorProps) => {
             <p>
               Kuhinja: {data.costBasis.kitchenName ?? '—'} · pretpostavke od{' '}
               {formatDateTime(data.costBasis.assumptionsEffectiveFrom)} · cene namirnica na dan{' '}
-              {formatDateTime(data.costBasis.asOf)}. Za obrok se uzima najskuplji odobren recept
-              (najgori slučaj).
+              {formatDateTime(data.costBasis.asOf)}. Za obrok se uzima prosek jela sa menija za tu
+              grupu ishrane.
             </p>
           </div>
         </SSectionHeader>
@@ -340,16 +434,18 @@ export const PriceBookEditor = ({ id }: TPriceBookEditorProps) => {
           <thead>
             <tr>
               <th scope="col">Obrok</th>
+              <th scope="col">Grupa</th>
               <th scope="col">Porcija</th>
-              <th scope="col">Najviši trošak materijala</th>
+              <th scope="col">Prosečan trošak materijala</th>
               <th scope="col">Recepata</th>
             </tr>
           </thead>
           <tbody>
             {data.costBasis.referenceCosts.map((r) => (
-              <tr key={`${r.slotCode}-${r.tier}`}>
+              <tr key={`${r.slotCode}-${r.priceGroup}-${r.tier}`}>
                 <th scope="row">{r.slotLabel}</th>
-                <td>{TIER_LABELS[r.tier as 'STANDARD' | 'LARGE']}</td>
+                <td>{PRICE_GROUP_LABELS[r.priceGroup]}</td>
+                <td>{TIER_LABELS[r.tier as keyof typeof TIER_LABELS]}</td>
                 <td>
                   <SNum>{formatRsd(r.cost)}</SNum>
                 </td>
@@ -360,6 +456,7 @@ export const PriceBookEditor = ({ id }: TPriceBookEditorProps) => {
         </Table>
       </Card>
 
+      {editable && <FillPrices book={data} onSaved={onSaved} />}
       {editable && (
         <PriceEditor
           key={selected?.id ?? 'new'}
@@ -378,6 +475,7 @@ export const PriceBookEditor = ({ id }: TPriceBookEditorProps) => {
           <thead>
             <tr>
               <th scope="col">Paket</th>
+              <th scope="col">Grupa</th>
               <th scope="col">Trajanje</th>
               <th scope="col">Porcija</th>
               <th scope="col">Dostava</th>
@@ -393,8 +491,9 @@ export const PriceBookEditor = ({ id }: TPriceBookEditorProps) => {
             {data.prices.map((p) => (
               <tr key={p.id}>
                 <th scope="row">{p.packageName}</th>
+                <td>{PRICE_GROUP_LABELS[p.priceGroup]}</td>
                 <td>{p.durationLabel}</td>
-                <td>{TIER_LABELS[p.portionTier as 'STANDARD' | 'LARGE']}</td>
+                <td>{TIER_LABELS[p.portionTier as keyof typeof TIER_LABELS]}</td>
                 <td>{modeShort(p.deliveryMode)}</td>
                 <td>{p.daysPerWeek}</td>
                 <td>
@@ -423,11 +522,13 @@ export const PriceBookEditor = ({ id }: TPriceBookEditorProps) => {
                           setDraft({
                             packageTemplateId: p.packageTemplateId,
                             durationId: p.durationId,
-                            portionTier: p.portionTier as TInput['portionTier'],
+                            portionTier:
+                              CALORIE_TIERS.find((t) => t === p.portionTier) ?? 'KCAL_2000',
                             // Rows from before ADR 026 open as the nearest offered choice.
                             deliveryMode:
                               p.deliveryMode === 'EVERY_TWO_DAYS' ? 'EVERY_TWO_DAYS' : 'DAILY',
                             daysPerWeek: p.daysPerWeek === 7 ? 7 : 5,
+                            priceGroup: p.priceGroup,
                             grossAmount: p.grossAmount,
                           });
                           window.scrollTo({ top: 0, behavior: 'smooth' });

@@ -293,16 +293,26 @@ export class AdminSubscriptionsService {
         if (cr.category === 'SKIP_DAY') {
           await this.applyStaffSkip(tx, cr.consumptionDayId, reason, actorId, req);
         } else if (cr.category === 'MEAL_SELECTION' && payload.menuOptionId) {
-          const option = await tx.menuOption.findUnique({ where: { id: payload.menuOptionId } });
-          const selection = option
-            ? await tx.mealSelection.findFirst({
+          const option = await tx.menuOption.findUnique({
+            where: { id: payload.menuOptionId },
+            include: { mealSlot: true },
+          });
+          // Any slot of the kind may serve it (ADR 041): the named one, else its own, else another.
+          const rows = option
+            ? await tx.mealSelection.findMany({
                 where: {
                   consumptionDayId: cr.consumptionDayId,
-                  mealSlotId: option.mealSlotId,
+                  mealSlot: { mealCategory: option.mealSlot.mealCategory },
                   component: 0,
                 },
+                include: { mealSlot: true },
+                orderBy: { mealSlot: { sortOrder: 'asc' } },
               })
-            : null;
+            : [];
+          const selection =
+            rows.find((r) => r.mealSlot.code === payload.slotCode) ??
+            rows.find((r) => r.mealSlotId === option?.mealSlotId) ??
+            rows[0];
           if (!selection) throw notFound();
           await this.applyStaffSelection(
             tx,

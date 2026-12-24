@@ -1,7 +1,8 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 import { expect, URLS } from './fixtures';
 
-export const API = 'http://localhost:4000/v1';
+/** The web apps must be built against the same API (NEXT_PUBLIC_API_URL). */
+export const API = process.env.E2E_API_URL ?? 'http://localhost:4000/v1';
 export const SEED_PASSWORD = process.env.SEED_DEV_PASSWORD ?? 'FitPack-dev-2026!';
 export const uniqueEmail = (prefix: string) =>
   `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}@e2e.fitpack.test`;

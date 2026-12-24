@@ -27,3 +27,11 @@ export const SBadges = styled.View(({ theme }) => ({
   flexWrap: 'wrap',
   gap: theme.spacingNumber[1],
 }));
+
+export const SPhoto = styled.View(({ theme }) => ({
+  width: '100%',
+  aspectRatio: 3 / 2,
+  borderRadius: theme.radii.mdNumber,
+  overflow: 'hidden',
+  backgroundColor: theme.colors.surface.secondary,
+}));

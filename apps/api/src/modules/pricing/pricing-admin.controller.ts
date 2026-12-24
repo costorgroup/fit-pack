@@ -26,6 +26,7 @@ import {
   DurationDto,
   MarginDto,
   PackageDto,
+  FillPricesDto,
   PackagePriceInputDto,
   PriceBookDetailDto,
   PriceBookSummaryDto,
@@ -237,6 +238,20 @@ export class PricingAdminController {
     @Req() req: Request,
   ) {
     return this.books.upsertPrice(id, dto, p.userId, req);
+  }
+
+  @Post('price-books/:id/fill')
+  @RequirePermissions('pricing.write')
+  @HttpCode(200)
+  @ApiOperation({ operationId: 'fillPriceBook', summary: 'Prices from costs and a target margin' })
+  @ApiOkResponse({ type: PriceBookDetailDto })
+  fill(
+    @Param('id', uuid) id: string,
+    @Body() dto: FillPricesDto,
+    @CurrentPrincipal() p: TAuthPrincipal,
+    @Req() req: Request,
+  ) {
+    return this.books.fill(id, dto, p.userId, req);
   }
 
   @Post('price-books/:id/preview')

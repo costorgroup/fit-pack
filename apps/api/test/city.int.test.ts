@@ -72,14 +72,14 @@ describe('the customer city (ADR 034)', () => {
     await me.post('/v1/me/addresses', address).expect(201);
 
     // After a plan is bought the city changes only by request.
-    const a = await helpers.activated([], { pkg: 'LUNCH', durationCode: 'W1' });
+    const a = await helpers.activated([], { pkg: 'PART_LD', durationCode: 'W1' });
     const buyer = as(a.c.accessToken);
     expect((await buyer.get('/v1/me/city').expect(200)).body.canChooseFreely).toBe(false);
     await buyer.put('/v1/me/city', { cityId: other.id }).expect(409);
   });
 
   it('ASAP: open days are cancelled for a refund, never rescheduled, and the city changes', async () => {
-    const a = await helpers.activated([], { pkg: 'LUNCH', durationCode: 'W1' });
+    const a = await helpers.activated([], { pkg: 'PART_LD', durationCode: 'W1' });
     const buyer = as(a.c.accessToken);
     const userId = (await buyer.get('/v1/me').expect(200)).body.id as string;
     const asked = (
@@ -131,7 +131,7 @@ describe('the customer city (ADR 034)', () => {
   });
 
   it('staff can move a customer after the plan ends; a request can be rejected or withdrawn', async () => {
-    const a = await helpers.activated([], { pkg: 'LUNCH', durationCode: 'W1' });
+    const a = await helpers.activated([], { pkg: 'PART_LD', durationCode: 'W1' });
     const userId = (await as(a.c.accessToken).get('/v1/me').expect(200)).body.id as string;
     const moved = (
       await ops

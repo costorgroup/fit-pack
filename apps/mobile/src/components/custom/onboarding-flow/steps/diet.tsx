@@ -20,7 +20,6 @@ import { errorMessage } from '@/lib/errors';
 import type { TStepProps } from '../types';
 import { useScreens } from '../use-screens';
 
-const NO_PROGRAM = 'NONE';
 const SNote = styled.Text(({ theme }) => ({
   ...theme.typography.fonts.regular,
   fontSize: theme.typography.sizesNumber.sm,
@@ -69,7 +68,9 @@ const PreferencesFlow = ({
     queryKey: ['public', 'programs'],
     queryFn: () => unwrap(api.GET('/v1/public/programs')),
   });
-  const [programId, setProgramId] = useState(onboarding.plan.programId ?? NO_PROGRAM);
+  const [picked, setPicked] = useState(onboarding.plan.programId);
+  // The first program (varied) is the default, also when the saved one is no longer offered.
+  const programId = (programs.data?.find((p) => p.id === picked) ?? programs.data?.[0])?.id ?? '';
   // Every exclusion is an ingredient id; tiles are just the pictured ones.
   const [excluded, setExcluded] = useState(() => new Map(initial));
   const tileIds = new Set(tiles.map((t) => t.id));
@@ -92,7 +93,7 @@ const PreferencesFlow = ({
       unwrap(
         api.PUT('/v1/me/onboarding/steps/preferences', {
           body: {
-            programId: programId === NO_PROGRAM ? null : programId,
+            programId: programId || null,
             excludedIngredients: [...excluded.keys()].map((ingredientId) => ({
               ingredientId,
               reason: 'DISLIKE' as const,
@@ -108,30 +109,22 @@ const PreferencesFlow = ({
       <WizardStep
         screenKey="program"
         eyebrow="Ishrana"
-        title="Kakav stil ishrane vam prija?"
-        hint="Program bira podrazumevane obroke; uvek možete izabrati bilo koji iz menija. Nije medicinska preporuka."
-        illustration="salad"
+        title="Koju ishranu želite?"
+        hint="Po ovome biramo obroke koje vam šaljemo; uvek možete izabrati bilo koji iz menija. Nije medicinska preporuka."
+        submitDisabled={!programId}
         onBack={screens.back}
         onSubmit={screens.next}
       >
         <OptionCards
           legend="Program ishrane"
           value={programId}
-          onChange={setProgramId}
-          options={[
-            ...(programs.data ?? []).map((p) => ({
-              value: p.id,
-              label: p.name,
-              description: p.description ?? undefined,
-              illustration: programIllustration(p.name),
-            })),
-            {
-              value: NO_PROGRAM,
-              label: 'Bez posebnog programa',
-              description: 'Birate iz celog menija.',
-              illustration: 'bowl',
-            },
-          ]}
+          onChange={setPicked}
+          options={(programs.data ?? []).map((p) => ({
+            value: p.id,
+            label: p.name,
+            description: p.description ?? undefined,
+            illustration: programIllustration(p.name),
+          }))}
         />
       </WizardStep>
     );

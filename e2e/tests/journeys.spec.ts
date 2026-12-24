@@ -6,6 +6,8 @@ test.describe('customer journey', () => {
     page,
     request,
   }) => {
+    // The whole way from registration to a paid plan: more screens than the default time allows.
+    test.slow();
     const email = uniqueEmail('kupac');
     const password = 'e2e-password-123';
 
@@ -66,7 +68,10 @@ test.describe('customer journey', () => {
     await next('Sačuvaj adresu');
 
     // Phase 3: food profile, meal plan, delivery and the server quote.
-    await heading('Kakav stil ishrane vam prija?');
+    await heading('Koju ishranu želite?');
+    for (const name of ['Visokoproteinsko', 'Riblje', 'Vegansko', 'Vegetarijansko', 'Keto'])
+      await expect(page.getByRole('radio', { name: new RegExp(`^${name}`) })).toBeVisible();
+    await expect(page.getByRole('radio', { name: /^Raznovrsno/ })).toBeChecked();
     await next();
     await heading('Ima li nešto što ne jedete?');
     // Picture tiles stand for real catalog ingredients; tapping toggles the exclusion.
@@ -78,14 +83,21 @@ test.describe('customer journey', () => {
     await heading('Imate li alergiju na hranu?');
     await page.getByRole('radio', { name: /Nemam alergije na hranu/ }).check();
     await next();
-    await heading('Koje obroke želite svakog dana?');
-    await page.getByRole('radio', { name: /^Trio/ }).check();
+    // ADR 038: a partial package is two meals of three and a snack; then the calorie level.
+    await heading('Koliko obroka želite dnevno?');
+    await page.getByRole('radio', { name: /^Parcijalni paket/ }).check();
     await next();
-    await heading('Kolika porcija vam odgovara?');
+    await heading('Koja dva obroka želite?');
+    await page.getByRole('checkbox', { name: 'Doručak' }).check();
+    await expect(page.getByRole('button', { name: 'Nastavi', exact: true })).toBeDisabled();
+    await page.getByRole('checkbox', { name: 'Ručak', exact: true }).check();
     await next();
-    await heading('Samo radnim danima ili i vikendom?');
-    await expect(page.getByRole('radio')).toHaveCount(2);
-    await page.getByRole('radio', { name: /^Radnim danima/ }).check();
+    await heading('Koji paket vam odgovara?');
+    await expect(page.getByRole('radio', { name: /^1300 kcal/ })).toBeVisible();
+    await page.getByRole('radio', { name: 'Za muškarce' }).check();
+    await expect(page.getByRole('radio', { name: /^1300 kcal/ })).toHaveCount(0);
+    await expect(page.getByRole('radio', { name: /^3000 kcal.*gojenje/ })).toBeVisible();
+    await page.getByRole('radio', { name: /^2000 kcal.*Proteini/ }).check();
     await next();
     await heading('Kako da vam dostavljamo?');
     await page.getByRole('radio', { name: /Jedna dostava dnevno/ }).check();
@@ -93,12 +105,20 @@ test.describe('customer journey', () => {
     await page.getByRole('radio', { name: /18:00–20:00/ }).check();
     await next();
     await heading('Koliko dugo?');
-    // ADR 029: trial day, 7 or 21 days; with weekdays only, 21 days = 15 days with meals.
-    await expect(page.getByRole('radio', { name: /^Probni dan/ })).toBeVisible();
+    // Five choices in three groups: a test day, one week and three weeks, both ± weekends.
+    await expect(page.getByRole('radio')).toHaveCount(5);
     await expect(
-      page.getByRole('radio', { name: /^7 dana.*5 dana sa obrocima, radnim danima/ }),
+      page.getByRole('group', { name: /^Test obrok/ }).getByRole('radio', { name: /^1 dan/ }),
     ).toBeVisible();
-    await page.getByRole('radio', { name: /^21 dan/ }).check();
+    await expect(
+      page
+        .getByRole('group', { name: /^Nedeljna pretplata/ })
+        .getByRole('radio', { name: /^Sa vikendom/ }),
+    ).toBeVisible();
+    await page
+      .getByRole('group', { name: /^Tronedeljna pretplata/ })
+      .getByRole('radio', { name: /^Bez vikenda/ })
+      .check();
     await next('Izračunaj ponudu');
     await expect(page.getByRole('heading', { name: 'Pregled i cena' })).toBeVisible();
     await expect(page.getByText('Ukupno')).toBeVisible();
@@ -129,7 +149,7 @@ test.describe('customer journey', () => {
     await expect(page.getByRole('heading', { name: 'Kalendar', exact: true })).toBeVisible();
     await expect(page.getByText(/Pred vama 15 dana/)).toBeVisible();
     await page.getByRole('button', { name: 'Izaberi obroke' }).first().click();
-    const lunch = page.getByRole('group', { name: 'Ručak', exact: true });
+    const lunch = page.getByRole('group', { name: /^Ručak · biraš 1 od/ });
     await expect(lunch).toBeVisible();
     // The choice is saved on the server first; the radio then reflects the saved value.
     const other = lunch.getByRole('radio', { checked: false, disabled: false }).first();
@@ -196,6 +216,39 @@ test.describe('nutrition profile', () => {
     await expect(
       page.getByRole('table', { name: 'Istorija merenja' }).getByRole('row'),
     ).toHaveCount(3);
+
+    // ADR 038: the packages for men, with the one for this body and goal marked and preselected.
+    const put = async (step: string, data: object) =>
+      expect(
+        (await page.request.put(`${API}/me/onboarding/steps/${step}`, { headers, data })).ok(),
+      ).toBe(true);
+    const address = await page.request.post(`${API}/me/addresses`, {
+      headers,
+      data: {
+        street: 'Kralja Petra I',
+        houseNumber: '12',
+        locationSource: 'USER_PINNED',
+        lat: 44.0128,
+        lng: 20.9114,
+      },
+    });
+    await put('profile', { displayName: 'Marko' });
+    await put('address', { addressId: (await address.json()).id });
+    await put('preferences', { programId: null, excludedIngredients: [] });
+    await put('allergens', {
+      declaration: 'NONE',
+      allergenCodes: [],
+      acceptAllergenPolicy: false,
+    });
+    await page.goto(`${URLS.app}/onboarding`);
+    await page.getByRole('radio', { name: /^Celodnevni paket/ }).check();
+    await next();
+    await heading('Koji paket vam odgovara?');
+    await expect(page.getByRole('radio')).toHaveCount(4);
+    await expect(
+      page.getByRole('radio', { name: /Preporuka za vas.*Za mršavljenje/ }),
+    ).toBeChecked();
+    await expect(page.getByRole('radio', { name: /^3000 kcal.*Za gojenje/ })).toBeVisible();
   });
 });
 

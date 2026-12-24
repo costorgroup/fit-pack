@@ -19,6 +19,7 @@ import {
   type TCutoffPolicy,
 } from './calc/cutoff.js';
 import { decideDefault, type TCandidate } from './calc/selection.js';
+import { type TPortionTier } from '../catalog/calc/calorie-levels.js';
 
 type TDb = Prisma.TransactionClient;
 
@@ -31,7 +32,7 @@ export type TPlanShape = {
   kitchenId: string;
   deliveryZoneId: string;
   programId: string | null;
-  portionTier: 'STANDARD' | 'LARGE';
+  portionTier: TPortionTier;
   deliveryMode: TDeliveryMode;
   daysPerWeek: number;
   windows: Record<string, string>;
@@ -308,10 +309,24 @@ export class ScheduleService {
       await this.modeMinHolding(db, plan.deliveryZoneId, plan.deliveryMode),
     );
 
-  /** Menu candidates for one day and slot, from a customer-evaluated menu view. */
-  static candidates = (view: TMenuView, date: TLocalDate, slotId: string) => {
+  /**
+   * Menu candidates for one day and slot, from a customer-evaluated menu view. `selected`: option
+   * chosen per slot that day, to recognise the dish of the other snack.
+   */
+  static candidates = (
+    view: TMenuView,
+    date: TLocalDate,
+    slotId: string,
+    selected: ReadonlyMap<string, string | null> = new Map(),
+  ) => {
     const day = view.days.find((d) => d.date === date);
     const slot = day?.slots.find((s) => s.slotId === slotId);
+    const dish = (o: { recipeVersionIds: string[] }) => o.recipeVersionIds.join('+');
+    const taken = new Set(
+      (day?.slots ?? [])
+        .filter((s) => s.slotId !== slotId && s.category === slot?.category)
+        .flatMap((s) => s.options.filter((o) => o.optionId === selected.get(s.slotId)).map(dish)),
+    );
     return {
       published: !!day,
       candidates: (slot?.options ?? []).map(
@@ -319,6 +334,8 @@ export class ScheduleService {
           optionId: o.optionId,
           recipeVersionIds: o.recipeVersionIds,
           inProgram: o.inProgram,
+          own: o.slotId === slotId,
+          taken: taken.has(dish(o)),
           defaultPriority: o.defaultPriority,
           portionTiers: o.portionTiers,
           priceSupplement: o.priceSupplement,
@@ -339,7 +356,7 @@ export class ScheduleService {
       consumptionDayId: string;
       mealSlotId: string;
       quantity: number;
-      portionTier: 'STANDARD' | 'LARGE';
+      portionTier: TPortionTier;
       status: 'SELECTED' | 'PENDING_MENU' | 'ACTION_REQUIRED';
       source: 'DEFAULT' | 'CUSTOMER' | 'STAFF';
       menuOptionId: string | null;
@@ -420,9 +437,19 @@ export class ScheduleService {
     for (const day of days) {
       const date = fromDbDate(day.localDate);
       const locked = day.status !== 'SCHEDULED' || options.final;
+      const selected = new Map(
+        day.selections
+          .filter((s) => s.status === 'SELECTED')
+          .map((s) => [s.mealSlotId, s.menuOptionId]),
+      );
       for (const slot of plan.slots) {
         const existing = day.selections.find((s) => s.mealSlotId === slot.mealSlotId);
-        const { published, candidates } = ScheduleService.candidates(view, date, slot.mealSlotId);
+        const { published, candidates } = ScheduleService.candidates(
+          view,
+          date,
+          slot.mealSlotId,
+          selected,
+        );
         if (existing?.status === 'SELECTED') {
           const current = candidates.find((c) => c.optionId === existing.menuOptionId);
           const unsafe =
@@ -452,6 +479,7 @@ export class ScheduleService {
           menuPublished: published,
           candidates,
           tier: plan.portionTier,
+          strictProgram: view.strictProgram,
         });
         const base = {
           consumptionDayId: day.id,
@@ -461,6 +489,7 @@ export class ScheduleService {
           source: 'DEFAULT' as const,
         };
         if (decision.status === 'SELECTED') {
+          selected.set(slot.mealSlotId, decision.optionId);
           await this.writeSlot(tx, {
             ...base,
             status: 'SELECTED',

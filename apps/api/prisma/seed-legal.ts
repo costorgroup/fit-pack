@@ -125,6 +125,17 @@ const NECESSARY_ENTRIES: TEntry[] = [
     applications: ['APP', 'ADMIN'],
   },
   {
+    name: 'fp-allergen-note',
+    label: 'Zatvorena napomena o alergenima',
+    provider: 'FitPack',
+    technology: 'HTTP_COOKIE',
+    purpose: 'Pamti da ste zatvorili napomenu na nedeljnom meniju, da se ne bi ponovo pojavila.',
+    path: '/',
+    durationUnit: 'MONTHS',
+    durationValue: 12,
+    applications: ['WEBSITE'],
+  },
+  {
     name: 'fp.session.*',
     label: 'Prijava u mobilnoj aplikaciji',
     provider: 'FitPack',

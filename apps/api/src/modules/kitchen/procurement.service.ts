@@ -31,6 +31,7 @@ import type {
 import { issueLabel } from './calc/requirements.js';
 import { needKey, portionNeeds, type TNeed } from './needs.js';
 import { StockService } from './stock.service.js';
+import { type TPortionTier } from '../catalog/calc/calorie-levels.js';
 
 type TDb = Prisma.TransactionClient;
 type TItem = Pick<TNeed, 'ingredientId' | 'packagingSkuId' | 'name' | 'canonicalUnit'>;
@@ -153,7 +154,7 @@ export class ProcurementService {
     );
     const lines = new Map<
       string,
-      { date: TLocalDate; recipeVersionId: string; tier: 'STANDARD' | 'LARGE'; portions: number }
+      { date: TLocalDate; recipeVersionId: string; tier: TPortionTier; portions: number }
     >();
     let meals = 0;
     for (let date = from; date <= to; date = addDays(date, 1)) {

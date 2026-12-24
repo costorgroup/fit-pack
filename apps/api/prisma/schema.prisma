@@ -629,8 +629,21 @@ enum RecipeVersionStatus {
 }
 
 enum PortionTier {
+  /// Base serving of a recipe; portion of plans bought before ADR 038.
   STANDARD
   LARGE
+  /// Calorie levels (ADR 038): this meal's share of a full day of N kcal.
+  KCAL_1300
+  KCAL_1600
+  KCAL_2000
+  KCAL_2600
+  KCAL_3000
+}
+
+/// A full day of meals, or two main meals and a snack (ADR 038).
+enum PackageKind {
+  FULL_DAY
+  PARTIAL
 }
 
 enum ExclusionReason {
@@ -932,6 +945,10 @@ model Recipe {
   /// Built-in picture key, or an uploaded SVG (validated; wins) — shown on menu cards (ADR 024).
   illustration String?      @db.VarChar(40)
   svgMarkup    String?      @db.Text
+  /// File name of the meal's photo, served by the API under /media/meals (ADR 039).
+  photoFile    String?      @db.VarChar(120)
+  /// Author and licence shown with the photo.
+  photoCredit  String?      @db.VarChar(200)
   createdAt    DateTime     @default(now()) @db.Timestamptz(3)
   updatedAt    DateTime     @updatedAt @db.Timestamptz(3)
   createdById  String?      @db.Uuid
@@ -1243,16 +1260,24 @@ model MealSlot {
   @@map("meal_slot")
 }
 
-/// Dietary style (not a medical programme). Filters menu options; not a health claim.
+/// Dietary style (not a medical programme): picks the default meals; not a health claim.
 model DietProgram {
-  id          String   @id @default(uuid()) @db.Uuid
-  code        String   @unique @db.VarChar(40)
-  name        String   @db.VarChar(80)
-  description String   @db.VarChar(500)
-  sortOrder   Int      @default(100)
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+  id             String     @id @default(uuid()) @db.Uuid
+  code           String     @unique @db.VarChar(40)
+  name           String     @db.VarChar(80)
+  description    String     @db.VarChar(500)
+  /// Planned share of energy from each macronutrient, together 100 (ADR 038).
+  proteinPercent Int        @default(25)
+  carbsPercent   Int        @default(45)
+  fatPercent     Int        @default(30)
+  /// Never fill a meal automatically with one that is not tagged with this program.
+  isStrict       Boolean    @default(false)
+  /// Which prices of the price book this diet pays (ADR 040).
+  priceGroup     PriceGroup @default(STANDARD)
+  sortOrder      Int        @default(100)
+  isActive       Boolean    @default(true)
+  createdAt      DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime   @updatedAt @db.Timestamptz(3)
 
   options MenuOptionProgram[]
 
@@ -1363,6 +1388,7 @@ model PackageTemplate {
   name        String        @db.VarChar(80)
   description String        @db.VarChar(500)
   status      PackageStatus @default(DRAFT)
+  kind        PackageKind   @default(FULL_DAY)
   displayRank Int           @default(100)
   createdAt   DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime      @updatedAt @db.Timestamptz(3)
@@ -1541,6 +1567,12 @@ model PriceBook {
   @@map("price_book")
 }
 
+/// Diets of a dearer group cost more (ADR 040).
+enum PriceGroup {
+  STANDARD
+  PLUS
+}
+
 /// Gross RSD price of a whole package configuration (VAT included).
 model PackagePrice {
   id                String       @id @default(uuid()) @db.Uuid
@@ -1550,6 +1582,7 @@ model PackagePrice {
   portionTier       PortionTier
   deliveryMode      DeliveryMode
   daysPerWeek       Int
+  priceGroup        PriceGroup   @default(STANDARD)
   grossAmount       Decimal      @db.Decimal(14, 2)
   vatRatePercent    Decimal      @db.Decimal(5, 2)
 
@@ -1558,7 +1591,7 @@ model PackagePrice {
   duration        PlanDuration    @relation(fields: [durationId], references: [id], onDelete: Restrict)
   quotes          Quote[]
 
-  @@unique([priceBookId, packageTemplateId, durationId, portionTier, deliveryMode, daysPerWeek], name: "combo", map: "package_price_combo_key")
+  @@unique([priceBookId, packageTemplateId, durationId, portionTier, deliveryMode, daysPerWeek, priceGroup], name: "combo", map: "package_price_combo_key")
   @@map("package_price")
 }
 

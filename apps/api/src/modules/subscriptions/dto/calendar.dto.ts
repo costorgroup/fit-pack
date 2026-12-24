@@ -142,6 +142,8 @@ export class OverviewDto {
 export class DaySlotOptionsDto {
   @ApiProperty() slotCode: string;
   @ApiProperty() slotLabel: string;
+  @ApiProperty({ description: 'Slots of one kind share their dishes (both snacks, ADR 041)' })
+  mealCategory: string;
   @ApiProperty() selectionId: string;
   @ApiProperty() selectionVersion: number;
   @ApiProperty({ type: String, nullable: true }) selectedOptionId: string | null;

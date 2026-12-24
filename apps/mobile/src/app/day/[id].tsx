@@ -1,6 +1,13 @@
-import { unwrap } from '@fitpack/api-client';
-import { OPTION_STATUS_LABELS, type TOptionStatus } from '@fitpack/contracts';
-import { Alert, RadioGroup } from '@fitpack/ui-native';
+import { useState } from 'react';
+import { type TDaySlotOptions, unwrap } from '@fitpack/api-client';
+import {
+  choiceHint,
+  choiceState,
+  mealChoices,
+  OPTION_STATUS_LABELS,
+  type TOptionStatus,
+} from '@fitpack/contracts';
+import { Alert, CheckboxGroup, RadioGroup } from '@fitpack/ui-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { SLead } from '@/components/custom/form-layout';
@@ -10,10 +17,31 @@ import { errorMessage } from '@/lib/errors';
 
 const BLOCKING = new Set(['NOT_ELIGIBLE', 'REQUIRES_MANUAL_REVIEW', 'MODE_INCOMPATIBLE']);
 
+const toOption = (o: TDaySlotOptions['options'][number]) => {
+  const kcal = o.nutrition.find((n) => n.code === 'ENERGY_KCAL');
+  const status = o.eligibility?.status as TOptionStatus | undefined;
+  return {
+    value: o.optionId,
+    label: o.name,
+    description: [
+      kcal ? `≈ ${kcal.amount.split('.')[0]} kcal` : null,
+      o.contains.length
+        ? `sadrži: ${o.contains.map((a) => a.label.toLowerCase()).join(', ')}`
+        : null,
+      status && status !== 'ELIGIBLE' ? OPTION_STATUS_LABELS[status] : null,
+    ]
+      .filter(Boolean)
+      .join(' · '),
+    disabled: !status || BLOCKING.has(status),
+  };
+};
+
 /** Meal choice for one editable day; the server re-checks safety, cutoff and version. */
 const DayScreen = () => {
   const { id } = useLocalSearchParams<{ id: string }>();
   const queryClient = useQueryClient();
+  /** Snack slots the customer unticked and has not filled again yet. */
+  const [released, setReleased] = useState<ReadonlySet<string>>(new Set());
   const key = ['me', 'day-options', id];
   const options = useQuery({
     queryKey: key,
@@ -28,8 +56,9 @@ const DayScreen = () => {
           body: { menuOptionId: input.menuOptionId, expectedVersion: input.expectedVersion },
         }),
       ),
-    onSuccess: (data) => {
+    onSuccess: (data, input) => {
       queryClient.setQueryData(key, data);
+      setReleased((now) => new Set([...now].filter((code) => code !== input.slotCode)));
       void queryClient.invalidateQueries({ queryKey: ['me', 'calendar'] });
     },
     onError: () => void options.refetch(),
@@ -45,39 +74,72 @@ const DayScreen = () => {
       {data ? (
         <SLead>Izbor se čuva odmah. Obroke koji nisu bezbedni za vas ne nudimo.</SLead>
       ) : null}
-      {data?.slots.map((slot) => (
-        <RadioGroup
-          key={slot.slotCode}
-          legend={slot.slotLabel}
-          variant="cards"
-          value={slot.selectedOptionId}
-          onChange={(menuOptionId) =>
-            select.mutate({
-              slotCode: slot.slotCode,
-              menuOptionId,
-              expectedVersion: slot.selectionVersion,
-            })
-          }
-          options={slot.options.map((o) => {
-            const kcal = o.nutrition.find((n) => n.code === 'ENERGY_KCAL');
-            const status = o.eligibility?.status as TOptionStatus | undefined;
-            return {
-              value: o.optionId,
-              label: o.name,
-              description: [
-                kcal ? `≈ ${kcal.amount.split('.')[0]} kcal` : null,
-                o.contains.length
-                  ? `sadrži: ${o.contains.map((a) => a.label.toLowerCase()).join(', ')}`
-                  : null,
-                status && status !== 'ELIGIBLE' ? OPTION_STATUS_LABELS[status] : null,
-              ]
-                .filter(Boolean)
-                .join(' · '),
-              disabled: !status || BLOCKING.has(status) || select.isPending,
-            };
-          })}
-        />
-      ))}
+      {mealChoices(data?.slots ?? []).map((choice) => {
+        const legend = `${choice.label} · ${choiceHint(choice.slots.length, choice.options.length)}`;
+        const [slot] = choice.slots;
+        if (choice.slots.length === 1 && slot) {
+          return (
+            <RadioGroup
+              key={choice.key}
+              legend={legend}
+              variant="cards"
+              value={slot.selectedOptionId}
+              onChange={(menuOptionId) =>
+                select.mutate({
+                  slotCode: slot.slotCode,
+                  menuOptionId,
+                  expectedVersion: slot.selectionVersion,
+                })
+              }
+              options={choice.options.map((o) => {
+                const option = toOption(o);
+                return { ...option, disabled: option.disabled || select.isPending };
+              })}
+            />
+          );
+        }
+        const state = choiceState(choice, released);
+        return (
+          <CheckboxGroup
+            key={choice.key}
+            legend={legend}
+            value={state.checked}
+            hint={
+              state.open.length
+                ? `Izaberi još ${state.open.length}. Dok ne izabereš, važi prethodni izbor.`
+                : 'Za drugo jelo prvo skloni jedno od izabranih.'
+            }
+            onToggle={(optionId, checked) => {
+              const current = state.slotOf(optionId);
+              if (!checked) {
+                if (current) setReleased(new Set([...released, current.slotCode]));
+                return;
+              }
+              // Ticked again before anything replaced it: nothing changed on the server.
+              if (current) {
+                setReleased(new Set([...released].filter((code) => code !== current.slotCode)));
+                return;
+              }
+              const [target] = state.open;
+              if (target)
+                select.mutate({
+                  slotCode: target.slotCode,
+                  menuOptionId: optionId,
+                  expectedVersion: target.selectionVersion,
+                });
+            }}
+            options={choice.options.map((o) => {
+              const option = toOption(o);
+              return {
+                ...option,
+                disabled: state.checked.includes(o.optionId)
+                  ? select.isPending
+                  : option.disabled || select.isPending || state.open.length === 0,
+              };
+            })}
+          />
+        );
+      })}
     </Screen>
   );
 };

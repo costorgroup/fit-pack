@@ -1,6 +1,7 @@
 'use client';
 
 import type { Route } from 'next';
+import { mealPhotoUrl } from '@fitpack/contracts';
 import { type TRecipeSummary, unwrap } from '@fitpack/api-client';
 import {
   Alert,
@@ -15,6 +16,7 @@ import {
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '@/lib/api';
+import { publicEnv } from '@/lib/env';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import {
   CATALOG_KEYS,
@@ -117,6 +119,7 @@ export const RecipeList = () => {
                     <FoodGroupPicture
                       illustration={r.illustration}
                       svgMarkup={r.svgMarkup}
+                      photoUrl={mealPhotoUrl(publicEnv.apiUrl, r.photoPath)}
                       size={36}
                     />
                     <div>

@@ -27,7 +27,8 @@ pnpm install
 pnpm db:up            # or, without Docker: pnpm db:up:native  (keep it running)
 pnpm db:migrate:deploy
 pnpm db:seed
-pnpm dev              # API + web (website) + app + admin (+ Expo dev server)
+pnpm dev              # local database if needed + API + web (website) + app + admin (+ Expo)
+pnpm dev:stop         # stops dev servers left over from an earlier run
 ```
 
 ## See it running (Phase 7)
@@ -148,18 +149,20 @@ every push to `master`), follow `docs/ops-runbooks/digitalocean-deploy.md` with 
 
 ## Commands
 
-| Command                                              | What it does                                                      |
-| ---------------------------------------------------- | ----------------------------------------------------------------- |
-| `pnpm dev`                                           | Run every app in watch mode                                       |
-| `pnpm build`                                         | Build all apps (mobile: Metro export of iOS/Android bundles)      |
-| `pnpm lint` / `pnpm typecheck` / `pnpm format:check` | Static checks (zero warnings allowed)                             |
-| `pnpm test`                                          | Unit and component tests (Vitest, jest-expo)                      |
-| `pnpm test:integration`                              | API tests against the database in `DATABASE_URL`                  |
-| `pnpm --filter @fitpack/e2e test:e2e`                | Playwright smoke tests (run `pnpm build` and start the API first) |
-| `pnpm db:migrate`                                    | Create/apply a development migration (`prisma migrate dev`)       |
-| `pnpm db:migrate:deploy`                             | Apply committed migrations (CI, staging, production)              |
-| `pnpm db:seed`                                       | Idempotent development seed (refuses `NODE_ENV=production`)       |
-| `pnpm api:generate`                                  | Export the OpenAPI document and regenerate `@fitpack/api-client`  |
+| Command                                              | What it does                                                          |
+| ---------------------------------------------------- | --------------------------------------------------------------------- |
+| `pnpm dev`                                           | Run every app in watch mode                                           |
+| `pnpm build`                                         | Build all apps (mobile: Metro export of iOS/Android bundles)          |
+| `pnpm lint` / `pnpm typecheck` / `pnpm format:check` | Static checks (zero warnings allowed)                                 |
+| `pnpm test`                                          | Unit and component tests (Vitest, jest-expo)                          |
+| `pnpm test:integration`                              | API tests against the database in `DATABASE_URL`                      |
+| `pnpm --filter @fitpack/e2e test:e2e`                | Playwright smoke tests (run `pnpm build` and start the API first)     |
+| `pnpm db:migrate`                                    | Create/apply a development migration (`prisma migrate dev`)           |
+| `pnpm db:migrate:deploy`                             | Apply committed migrations (CI, staging, production)                  |
+| `pnpm db:seed`                                       | Idempotent development seed (refuses `NODE_ENV=production`)           |
+| `pnpm db:menu`                                       | Installs the real menu and retires the demo one (ADR 039); repeatable |
+| `pnpm db:prices`                                     | Publishes the price list for Kragujevac (ADR 040); once               |
+| `pnpm api:generate`                                  | Export the OpenAPI document and regenerate `@fitpack/api-client`      |
 
 After changing API DTOs or routes, run `pnpm api:generate` and commit the result. CI fails if the
 generated client is out of date.

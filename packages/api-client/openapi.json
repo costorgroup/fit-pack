@@ -6280,6 +6280,47 @@
         ]
       }
     },
+    "/v1/admin/price-books/{id}/fill": {
+      "post": {
+        "operationId": "fillPriceBook",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FillPricesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceBookDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Prices from costs and a target margin",
+        "tags": [
+          "admin-pricing"
+        ]
+      }
+    },
     "/v1/admin/price-books/{id}/preview": {
       "post": {
         "operationId": "previewPackagePrice",
@@ -15532,8 +15573,11 @@
           "portionTier": {
             "type": "string",
             "enum": [
-              "STANDARD",
-              "LARGE"
+              "KCAL_1300",
+              "KCAL_1600",
+              "KCAL_2000",
+              "KCAL_2600",
+              "KCAL_3000"
             ],
             "nullable": true
           },
@@ -15737,23 +15781,17 @@
           "portionTier": {
             "type": "string",
             "enum": [
-              "STANDARD",
-              "LARGE"
+              "KCAL_1300",
+              "KCAL_1600",
+              "KCAL_2000",
+              "KCAL_2600",
+              "KCAL_3000"
             ]
-          },
-          "daysPerWeek": {
-            "type": "number",
-            "enum": [
-              5,
-              7
-            ],
-            "description": "5 = weekdays only, 7 = every day"
           }
         },
         "required": [
           "packageTemplateId",
-          "portionTier",
-          "daysPerWeek"
+          "portionTier"
         ]
       },
       "DeliveryModeStepDto": {
@@ -15792,13 +15830,46 @@
           "durationId": {
             "type": "string"
           },
+          "daysPerWeek": {
+            "type": "number",
+            "enum": [
+              5,
+              7
+            ],
+            "description": "5 = weekdays only, 7 = every day"
+          },
           "promoCode": {
             "type": "string",
             "nullable": true
           }
         },
         "required": [
-          "durationId"
+          "durationId",
+          "daysPerWeek"
+        ]
+      },
+      "QuoteNutritionDto": {
+        "type": "object",
+        "properties": {
+          "kcal": {
+            "type": "number",
+            "description": "Planned energy of the package per day"
+          },
+          "proteinG": {
+            "type": "number"
+          },
+          "carbsG": {
+            "type": "number"
+          },
+          "fatG": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "kcal",
+          "proteinG",
+          "carbsG",
+          "fatG"
         ]
       },
       "QuoteLineDto": {
@@ -15894,8 +15965,20 @@
             "type": "string",
             "enum": [
               "STANDARD",
-              "LARGE"
+              "LARGE",
+              "KCAL_1300",
+              "KCAL_1600",
+              "KCAL_2000",
+              "KCAL_2600",
+              "KCAL_3000"
             ]
+          },
+          "portionLabel": {
+            "type": "string",
+            "description": "Portion size in words (absent on quotes before ADR 038)"
+          },
+          "dailyNutrition": {
+            "$ref": "#/components/schemas/QuoteNutritionDto"
           },
           "deliveryMode": {
             "type": "string",
@@ -18110,6 +18193,11 @@
             "type": "string",
             "nullable": true
           },
+          "photoPath": {
+            "type": "string",
+            "nullable": true,
+            "description": "Path of the photo on the API host (/media/meals/…)"
+          },
           "lineCount": {
             "type": "number",
             "description": "Ingredients and sub-recipes in the latest version"
@@ -18146,6 +18234,7 @@
           "mealCategory",
           "illustration",
           "svgMarkup",
+          "photoPath",
           "lineCount",
           "stepCount",
           "approvedVersion",
@@ -18254,6 +18343,16 @@
             "type": "string",
             "nullable": true
           },
+          "photoPath": {
+            "type": "string",
+            "nullable": true,
+            "description": "Path of the photo on the API host (/media/meals/…)"
+          },
+          "photoCredit": {
+            "type": "string",
+            "nullable": true,
+            "description": "Photo author and licence"
+          },
           "canDelete": {
             "type": "boolean",
             "description": "Only drafts so far: the whole recipe can be deleted"
@@ -18273,6 +18372,8 @@
           "mealCategory",
           "illustration",
           "svgMarkup",
+          "photoPath",
+          "photoCredit",
           "canDelete",
           "versions"
         ]
@@ -18473,7 +18574,12 @@
             "type": "string",
             "enum": [
               "STANDARD",
-              "LARGE"
+              "LARGE",
+              "KCAL_1300",
+              "KCAL_1600",
+              "KCAL_2000",
+              "KCAL_2600",
+              "KCAL_3000"
             ]
           },
           "multiplier": {
@@ -18508,7 +18614,12 @@
             "type": "string",
             "enum": [
               "STANDARD",
-              "LARGE"
+              "LARGE",
+              "KCAL_1300",
+              "KCAL_1600",
+              "KCAL_2000",
+              "KCAL_2600",
+              "KCAL_3000"
             ]
           },
           "asOf": {
@@ -18865,7 +18976,12 @@
             "type": "string",
             "enum": [
               "STANDARD",
-              "LARGE"
+              "LARGE",
+              "KCAL_1300",
+              "KCAL_1600",
+              "KCAL_2000",
+              "KCAL_2600",
+              "KCAL_3000"
             ]
           },
           "multiplier": {
@@ -19133,7 +19249,12 @@
             "type": "string",
             "enum": [
               "STANDARD",
-              "LARGE"
+              "LARGE",
+              "KCAL_1300",
+              "KCAL_1600",
+              "KCAL_2000",
+              "KCAL_2600",
+              "KCAL_3000"
             ]
           },
           "multiplier": {
@@ -19589,6 +19710,10 @@
               "GAIN"
             ]
           },
+          "deficitAdvised": {
+            "type": "boolean",
+            "description": "False when no calorie deficit is advised"
+          },
           "notes": {
             "type": "array",
             "items": {
@@ -19605,6 +19730,7 @@
           "fatG",
           "carbsG",
           "appliedGoal",
+          "deficitAdvised",
           "notes"
         ]
       },
@@ -19829,35 +19955,46 @@
           }
         }
       },
-      "PackageFitDto": {
+      "LevelFitDto": {
         "type": "object",
         "properties": {
-          "packageTemplateId": {
-            "type": "string"
-          },
-          "packageName": {
-            "type": "string"
-          },
           "portionTier": {
             "type": "string",
             "enum": [
-              "STANDARD",
-              "LARGE"
+              "KCAL_1300",
+              "KCAL_1600",
+              "KCAL_2000",
+              "KCAL_2600",
+              "KCAL_3000"
             ]
           },
-          "estimatedKcal": {
+          "kcal": {
             "type": "number"
           },
-          "coveragePercent": {
-            "type": "number"
+          "effect": {
+            "type": "string",
+            "enum": [
+              "LOSE",
+              "MAINTAIN",
+              "GAIN"
+            ],
+            "description": "Effect on body weight"
+          },
+          "differencePercent": {
+            "type": "number",
+            "description": "Compared with maintenance, e.g. -15 = 15% less"
+          },
+          "notAdvised": {
+            "type": "boolean",
+            "description": "Below the safe minimum, or a deficit where none is advised"
           }
         },
         "required": [
-          "packageTemplateId",
-          "packageName",
           "portionTier",
-          "estimatedKcal",
-          "coveragePercent"
+          "kcal",
+          "effect",
+          "differencePercent",
+          "notAdvised"
         ]
       },
       "NutritionRecommendationDto": {
@@ -19874,33 +20011,36 @@
             "type": "number",
             "nullable": true
           },
-          "options": {
+          "maintenanceKcal": {
+            "type": "number",
+            "nullable": true
+          },
+          "levels": {
+            "description": "Every calorie level for this person",
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/PackageFitDto"
+              "$ref": "#/components/schemas/LevelFitDto"
             }
           },
-          "recommended": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PackageFitDto"
-              }
-            ]
-          },
-          "basedOnDays": {
-            "type": "number",
-            "description": "Menu days the calorie averages come from"
+          "recommendedTier": {
+            "type": "string",
+            "enum": [
+              "KCAL_1300",
+              "KCAL_1600",
+              "KCAL_2000",
+              "KCAL_2600",
+              "KCAL_3000"
+            ],
+            "nullable": true
           }
         },
         "required": [
           "available",
           "message",
           "targetKcal",
-          "options",
-          "recommended",
-          "basedOnDays"
+          "maintenanceKcal",
+          "levels",
+          "recommendedTier"
         ]
       },
       "ReadyQuoteDto": {
@@ -20387,6 +20527,28 @@
           "description": {
             "type": "string"
           },
+          "proteinPercent": {
+            "type": "number",
+            "description": "Planned share of energy; the three add up to 100"
+          },
+          "carbsPercent": {
+            "type": "number"
+          },
+          "fatPercent": {
+            "type": "number"
+          },
+          "isStrict": {
+            "type": "boolean",
+            "description": "Default meals only ever come from this program"
+          },
+          "priceGroup": {
+            "type": "string",
+            "enum": [
+              "STANDARD",
+              "PLUS"
+            ],
+            "description": "Which prices this diet pays (ADR 040)"
+          },
           "sortOrder": {
             "type": "number"
           },
@@ -20399,6 +20561,11 @@
           "code",
           "name",
           "description",
+          "proteinPercent",
+          "carbsPercent",
+          "fatPercent",
+          "isStrict",
+          "priceGroup",
           "sortOrder",
           "isActive"
         ]
@@ -20418,6 +20585,25 @@
           },
           "sortOrder": {
             "type": "number"
+          },
+          "proteinPercent": {
+            "type": "number"
+          },
+          "carbsPercent": {
+            "type": "number"
+          },
+          "fatPercent": {
+            "type": "number"
+          },
+          "isStrict": {
+            "type": "boolean"
+          },
+          "priceGroup": {
+            "type": "string",
+            "enum": [
+              "STANDARD",
+              "PLUS"
+            ]
           }
         },
         "required": [
@@ -20440,6 +20626,25 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "proteinPercent": {
+            "type": "number"
+          },
+          "carbsPercent": {
+            "type": "number"
+          },
+          "fatPercent": {
+            "type": "number"
+          },
+          "isStrict": {
+            "type": "boolean"
+          },
+          "priceGroup": {
+            "type": "string",
+            "enum": [
+              "STANDARD",
+              "PLUS"
+            ]
           }
         }
       },
@@ -20554,13 +20759,23 @@
             "type": "string",
             "nullable": true
           },
+          "photoPath": {
+            "type": "string",
+            "nullable": true,
+            "description": "Path of the photo on the API host (/media/meals/…)"
+          },
           "tiers": {
             "type": "array",
             "items": {
               "type": "string",
               "enum": [
                 "STANDARD",
-                "LARGE"
+                "LARGE",
+                "KCAL_1300",
+                "KCAL_1600",
+                "KCAL_2000",
+                "KCAL_2600",
+                "KCAL_3000"
               ]
             }
           }
@@ -20574,6 +20789,7 @@
           "mealCategory",
           "illustration",
           "svgMarkup",
+          "photoPath",
           "tiers"
         ]
       },
@@ -20634,7 +20850,12 @@
               "type": "string",
               "enum": [
                 "STANDARD",
-                "LARGE"
+                "LARGE",
+                "KCAL_1300",
+                "KCAL_1600",
+                "KCAL_2000",
+                "KCAL_2600",
+                "KCAL_3000"
               ]
             }
           },
@@ -20909,13 +21130,23 @@
             "type": "string",
             "nullable": true
           },
+          "photoPath": {
+            "type": "string",
+            "nullable": true,
+            "description": "Path of the photo on the API host (/media/meals/…)"
+          },
           "tiers": {
             "type": "array",
             "items": {
               "type": "string",
               "enum": [
                 "STANDARD",
-                "LARGE"
+                "LARGE",
+                "KCAL_1300",
+                "KCAL_1600",
+                "KCAL_2000",
+                "KCAL_2600",
+                "KCAL_3000"
               ]
             }
           },
@@ -20941,6 +21172,7 @@
           "mealCategory",
           "illustration",
           "svgMarkup",
+          "photoPath",
           "tiers",
           "holdingHours",
           "allergens"
@@ -20973,7 +21205,12 @@
               "type": "string",
               "enum": [
                 "STANDARD",
-                "LARGE"
+                "LARGE",
+                "KCAL_1300",
+                "KCAL_1600",
+                "KCAL_2000",
+                "KCAL_2600",
+                "KCAL_3000"
               ]
             }
           },
@@ -21028,7 +21265,12 @@
               "type": "string",
               "enum": [
                 "STANDARD",
-                "LARGE"
+                "LARGE",
+                "KCAL_1300",
+                "KCAL_1600",
+                "KCAL_2000",
+                "KCAL_2600",
+                "KCAL_3000"
               ]
             }
           },
@@ -21125,6 +21367,11 @@
             "type": "string",
             "nullable": true
           },
+          "photoPath": {
+            "type": "string",
+            "nullable": true,
+            "description": "Path of the photo on the API host (/media/meals/…)"
+          },
           "finishedWeightGrams": {
             "type": "string",
             "nullable": true
@@ -21135,6 +21382,7 @@
           "name",
           "illustration",
           "svgMarkup",
+          "photoPath",
           "finishedWeightGrams"
         ]
       },
@@ -21251,9 +21499,26 @@
             "type": "string",
             "nullable": true
           },
+          "photoPath": {
+            "type": "string",
+            "nullable": true,
+            "description": "Path of the photo on the API host (/media/meals/…)"
+          },
+          "photoCredit": {
+            "type": "string",
+            "nullable": true,
+            "description": "Photo author and licence"
+          },
           "inProgram": {
             "type": "boolean",
             "description": "Tagged with the customer's program (preferred default)"
+          },
+          "programIds": {
+            "description": "Programs that offer it; empty = every program",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "portionTiers": {
             "type": "array",
@@ -21261,7 +21526,12 @@
               "type": "string",
               "enum": [
                 "STANDARD",
-                "LARGE"
+                "LARGE",
+                "KCAL_1300",
+                "KCAL_1600",
+                "KCAL_2000",
+                "KCAL_2600",
+                "KCAL_3000"
               ]
             }
           },
@@ -21328,7 +21598,10 @@
           "items",
           "illustration",
           "svgMarkup",
+          "photoPath",
+          "photoCredit",
           "inProgram",
+          "programIds",
           "portionTiers",
           "priceSupplement",
           "contains",
@@ -21352,6 +21625,13 @@
           "label": {
             "type": "string"
           },
+          "mealCategory": {
+            "type": "string"
+          },
+          "choose": {
+            "type": "number",
+            "description": "Dishes a day includes (2 = both snacks from one list, ADR 041)"
+          },
           "options": {
             "type": "array",
             "items": {
@@ -21362,6 +21642,8 @@
         "required": [
           "code",
           "label",
+          "mealCategory",
+          "choose",
           "options"
         ]
       },
@@ -21530,6 +21812,13 @@
               "ARCHIVED"
             ]
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "FULL_DAY",
+              "PARTIAL"
+            ]
+          },
           "displayRank": {
             "type": "number"
           },
@@ -21550,6 +21839,7 @@
           "name",
           "description",
           "status",
+          "kind",
           "displayRank",
           "slots",
           "mealsPerDay"
@@ -21591,6 +21881,13 @@
               "ARCHIVED"
             ]
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "FULL_DAY",
+              "PARTIAL"
+            ]
+          },
           "displayRank": {
             "type": "number"
           },
@@ -21606,6 +21903,7 @@
           "name",
           "description",
           "status",
+          "kind",
           "displayRank",
           "slots"
         ]
@@ -22131,6 +22429,13 @@
       "PackagePriceDto": {
         "type": "object",
         "properties": {
+          "priceGroup": {
+            "type": "string",
+            "enum": [
+              "STANDARD",
+              "PLUS"
+            ]
+          },
           "id": {
             "type": "string"
           },
@@ -22153,7 +22458,12 @@
             "type": "string",
             "enum": [
               "STANDARD",
-              "LARGE"
+              "LARGE",
+              "KCAL_1300",
+              "KCAL_1600",
+              "KCAL_2000",
+              "KCAL_2600",
+              "KCAL_3000"
             ]
           },
           "deliveryMode": {
@@ -22178,6 +22488,7 @@
           }
         },
         "required": [
+          "priceGroup",
           "id",
           "packageTemplateId",
           "packageName",
@@ -22215,6 +22526,13 @@
       "ReferenceCostDto": {
         "type": "object",
         "properties": {
+          "priceGroup": {
+            "type": "string",
+            "enum": [
+              "STANDARD",
+              "PLUS"
+            ]
+          },
           "slotCode": {
             "type": "string"
           },
@@ -22225,19 +22543,25 @@
             "type": "string",
             "enum": [
               "STANDARD",
-              "LARGE"
+              "LARGE",
+              "KCAL_1300",
+              "KCAL_1600",
+              "KCAL_2000",
+              "KCAL_2600",
+              "KCAL_3000"
             ]
           },
           "cost": {
             "type": "string",
             "nullable": true,
-            "description": "Highest material cost (worst case)"
+            "description": "Average material cost of the meals on the menu"
           },
           "recipeCount": {
             "type": "number"
           }
         },
         "required": [
+          "priceGroup",
           "slotCode",
           "slotLabel",
           "tier",
@@ -22416,8 +22740,11 @@
           "portionTier": {
             "type": "string",
             "enum": [
-              "STANDARD",
-              "LARGE"
+              "KCAL_1300",
+              "KCAL_1600",
+              "KCAL_2000",
+              "KCAL_2600",
+              "KCAL_3000"
             ]
           },
           "deliveryMode": {
@@ -22433,6 +22760,14 @@
               5,
               7
             ]
+          },
+          "priceGroup": {
+            "type": "string",
+            "enum": [
+              "STANDARD",
+              "PLUS"
+            ],
+            "description": "Defaults to STANDARD"
           },
           "grossAmount": {
             "type": "string",
@@ -22455,6 +22790,32 @@
           "deliveryMode",
           "daysPerWeek",
           "grossAmount"
+        ]
+      },
+      "FillPricesDto": {
+        "type": "object",
+        "properties": {
+          "targetMarginPercent": {
+            "type": "string",
+            "example": "35.00",
+            "pattern": "^\\d{1,3}(\\.\\d{1,2})?$",
+            "description": "Contribution margin; never below the kitchen minimum"
+          },
+          "longPlanDiscountPercent": {
+            "type": "string",
+            "example": "5.00",
+            "pattern": "^\\d{1,3}(\\.\\d{1,2})?$",
+            "nullable": true,
+            "description": "Off plans of three weeks or longer"
+          },
+          "overwrite": {
+            "type": "boolean",
+            "description": "Also replace prices already in the book"
+          }
+        },
+        "required": [
+          "targetMarginPercent",
+          "overwrite"
         ]
       },
       "SetZoneSurchargeDto": {
@@ -22789,6 +23150,13 @@
       "PublicPlanPriceDto": {
         "type": "object",
         "properties": {
+          "priceGroup": {
+            "type": "string",
+            "enum": [
+              "STANDARD",
+              "PLUS"
+            ]
+          },
           "durationLabel": {
             "type": "string"
           },
@@ -22799,7 +23167,12 @@
             "type": "string",
             "enum": [
               "STANDARD",
-              "LARGE"
+              "LARGE",
+              "KCAL_1300",
+              "KCAL_1600",
+              "KCAL_2000",
+              "KCAL_2600",
+              "KCAL_3000"
             ]
           },
           "deliveryMode": {
@@ -22821,6 +23194,7 @@
           }
         },
         "required": [
+          "priceGroup",
           "durationLabel",
           "consumptionDays",
           "portionTier",
@@ -22833,6 +23207,13 @@
       "PublicPlanDto": {
         "type": "object",
         "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "FULL_DAY",
+              "PARTIAL"
+            ]
+          },
           "code": {
             "type": "string"
           },
@@ -22856,6 +23237,7 @@
           }
         },
         "required": [
+          "kind",
           "code",
           "name",
           "description",
@@ -22953,6 +23335,13 @@
               "ARCHIVED"
             ]
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "FULL_DAY",
+              "PARTIAL"
+            ]
+          },
           "displayRank": {
             "type": "number"
           },
@@ -22978,6 +23367,7 @@
           "name",
           "description",
           "status",
+          "kind",
           "displayRank",
           "slots",
           "mealsPerDay",
@@ -23051,6 +23441,13 @@
       "PriceCellDto": {
         "type": "object",
         "properties": {
+          "priceGroup": {
+            "type": "string",
+            "enum": [
+              "STANDARD",
+              "PLUS"
+            ]
+          },
           "packageTemplateId": {
             "type": "string"
           },
@@ -23061,7 +23458,12 @@
             "type": "string",
             "enum": [
               "STANDARD",
-              "LARGE"
+              "LARGE",
+              "KCAL_1300",
+              "KCAL_1600",
+              "KCAL_2000",
+              "KCAL_2600",
+              "KCAL_3000"
             ]
           },
           "deliveryMode": {
@@ -23084,6 +23486,7 @@
           }
         },
         "required": [
+          "priceGroup",
           "packageTemplateId",
           "durationId",
           "portionTier",
@@ -23177,8 +23580,11 @@
           "portionTier": {
             "type": "string",
             "enum": [
-              "STANDARD",
-              "LARGE"
+              "KCAL_1300",
+              "KCAL_1600",
+              "KCAL_2000",
+              "KCAL_2600",
+              "KCAL_3000"
             ]
           },
           "deliveryMode": {
@@ -23738,6 +24144,10 @@
           "slotLabel": {
             "type": "string"
           },
+          "mealCategory": {
+            "type": "string",
+            "description": "Slots of one kind share their dishes (both snacks, ADR 041)"
+          },
           "selectionId": {
             "type": "string"
           },
@@ -23758,6 +24168,7 @@
         "required": [
           "slotCode",
           "slotLabel",
+          "mealCategory",
           "selectionId",
           "selectionVersion",
           "selectedOptionId",

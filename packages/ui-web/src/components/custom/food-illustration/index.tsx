@@ -26,11 +26,22 @@ FoodIllustration.displayName = 'FoodIllustration';
 export const FoodGroupPicture = ({
   illustration,
   svgMarkup,
+  photoUrl,
   size = 56,
   fallback = 'plate',
   className,
 }: TFoodGroupPictureProps) =>
-  svgMarkup ? (
+  photoUrl ? (
+    <img
+      src={photoUrl}
+      width={size}
+      height={size}
+      alt=""
+      loading="lazy"
+      className={className}
+      style={{ objectFit: 'cover', borderRadius: size / 6, flexShrink: 0 }}
+    />
+  ) : svgMarkup ? (
     <img
       src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`}
       width={size}

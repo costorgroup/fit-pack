@@ -1,6 +1,7 @@
 // Demo food catalog (development only). Fictional suppliers and prices, generic nutrition
 // estimates — clearly labelled DEMO and NOT verified data. Idempotent by SKU/code/slug.
 import { type PrismaClient } from '../src/generated/prisma/client.js';
+import { CALORIE_TIERS, calorieMultiplier } from '../src/modules/catalog/calc/calorie-levels.js';
 import {
   approvalProblems,
   approveVersion,
@@ -26,6 +27,7 @@ const NUTRITION_SOURCE = 'Generička referentna vrednost (DEMO) — zameniti pro
 const SUPPLIERS = {
   meat: { name: 'DEMO Veleprodaja mesa', leadTimeDays: 1 },
   meatBulk: { name: 'DEMO Hladnjača (rinfuza)', leadTimeDays: 2 },
+  fish: { name: 'DEMO Ribarnica', leadTimeDays: 1 },
   dairy: { name: 'DEMO Mlekara', leadTimeDays: 1 },
   dry: { name: 'DEMO Bakalnica na veliko', leadTimeDays: 2 },
   produce: { name: 'DEMO Zelena pijaca', leadTimeDays: 1 },
@@ -97,6 +99,8 @@ const SEED_PICTURES: Record<string, string> = {
   'DEMO-WALNUTS': 'walnut',
   'DEMO-CINNAMON': 'cinnamon',
   'DEMO-TURKEY': 'roast',
+  'DEMO-SALMON': 'fish',
+  'DEMO-SHRIMP': 'shrimp',
 };
 
 /** Built-in picture per demo recipe (cards in the recipe list and menu builder, ADR 024). */
@@ -111,6 +115,14 @@ const RECIPE_PICTURES: Record<string, string> = {
   'demo-jogurt-banana': 'banana',
   'demo-banana-orasi': 'walnut',
   'demo-curetina-nacrt': 'roast',
+  'demo-ovsena-vegan': 'oats',
+  'demo-piletina-avokado-dorucak': 'avocado',
+  'demo-piletina-kinoa-dorucak': 'roast',
+  'demo-piletina-jogurt': 'roast',
+  'demo-losos-kinoa': 'fish',
+  'demo-losos-avokado': 'fish',
+  'demo-skampi-kinoa': 'shrimp',
+  'demo-avokado-orasi': 'avocado',
 };
 
 /** Seed category codes → the category rows created by migration 20261208090000. */
@@ -299,6 +311,27 @@ const INGREDIENTS: TIngredientSeed[] = [
     nutrition: n('PER_100G', 247, 1.2, 0.3, 80.6, 2.2, 53.1, 4, 0.03),
     offers: [{ supplier: 'dry', pack: '40', unit: 'G', price: '149.00', preferred: true }],
   },
+  {
+    sku: 'DEMO-SALMON',
+    name: 'Losos, file',
+    category: 'MEAT_FISH',
+    canonicalUnit: 'G',
+    yield: '0.95',
+    aliases: ['riba'],
+    allergens: [{ code: 'FISH', relation: 'CONTAINS', evidence: 'DEMO: riba' }],
+    nutrition: n('PER_100G', 208, 13.4, 3.1, 0, 0, 0, 20.4, 0.15),
+    offers: [{ supplier: 'fish', pack: '1', unit: 'KG', price: '1690.00', preferred: true }],
+  },
+  {
+    sku: 'DEMO-SHRIMP',
+    name: 'Škampi, očišćeni',
+    category: 'MEAT_FISH',
+    canonicalUnit: 'G',
+    aliases: ['kozice', 'morski plodovi'],
+    allergens: [{ code: 'CRUSTACEANS', relation: 'CONTAINS', evidence: 'DEMO: rakovi' }],
+    nutrition: n('PER_100G', 85, 0.5, 0.1, 0, 0, 0, 20, 0.6),
+    offers: [{ supplier: 'fish', pack: '1', unit: 'KG', price: '1590.00', preferred: true }],
+  },
   // Deliberately without a price, so the draft recipe below shows a costing issue.
   {
     sku: 'DEMO-TURKEY',
@@ -351,6 +384,38 @@ type TRecipeSeed = {
   }[];
   approve: boolean;
 };
+
+/** Short form for the meals of the fish, vegan and keto programs (ADR 038). */
+const programMeal = (
+  input: Pick<TRecipeSeed, 'slug' | 'name' | 'description' | 'mealCategory' | 'lines'> & {
+    weight: string;
+    step: string;
+    qc?: string;
+  },
+): TRecipeSeed => {
+  const { weight, step, qc, ...rest } = input;
+  return {
+    ...rest,
+    servings: 4,
+    yieldFactor: '1.0000',
+    prepMinutes: 25,
+    storage: 'Čuvati na 0–4 °C.',
+    steps: [{ text: step, minutes: 25, qc: qc ?? 'Hlađenje do ≤ 4 °C u roku od 2 sata.' }],
+    portions: [
+      {
+        tier: 'STANDARD',
+        multiplier: '1.0000',
+        weight,
+        packaging: [
+          { code: 'DEMO-BOX-750', qty: '1' },
+          { code: 'DEMO-LID', qty: '1' },
+        ],
+      },
+    ],
+    approve: true,
+  };
+};
+const CORE = 'Temperatura u jezgru ≥ 75 °C; hlađenje do ≤ 4 °C u roku od 2 sata.';
 
 const RECIPES: TRecipeSeed[] = [
   {
@@ -727,7 +792,257 @@ const RECIPES: TRecipeSeed[] = [
     ],
     approve: false,
   },
+  programMeal({
+    slug: 'demo-ovsena-vegan',
+    name: 'Ovsena kaša sa bananom i orasima bez mleka (DEMO)',
+    mealCategory: 'BREAKFAST',
+    description: 'Veganska ovsena kaša kuvana u vodi, sa bananom, orasima i cimetom.',
+    weight: '380',
+    step: 'Pahuljice skuvati u vodi, ohladiti, dodati bananu, orahe i cimet.',
+    lines: [
+      { sku: 'DEMO-OATS', qty: '280', unit: 'G' },
+      { sku: 'DEMO-BANANA', qty: '480', unit: 'G' },
+      { sku: 'DEMO-WALNUTS', qty: '60', unit: 'G' },
+      { sku: 'DEMO-CINNAMON', qty: '4', unit: 'G' },
+    ],
+  }),
+  programMeal({
+    slug: 'demo-piletina-avokado-dorucak',
+    name: 'Keto doručak: piletina, avokado i spanać (DEMO)',
+    mealCategory: 'BREAKFAST',
+    description: 'Topla piletina sa avokadom i spanaćem, vrlo malo ugljenih hidrata.',
+    weight: '280',
+    step: 'Piletinu ispeći, spanać propržiti, porcionisati i ohladiti; avokado dodati na kraju.',
+    qc: CORE,
+    lines: [
+      { sku: 'DEMO-CHICKEN-BREAST', qty: '320', unit: 'G' },
+      { sku: 'DEMO-AVOCADO', qty: '400', unit: 'G' },
+      { sku: 'DEMO-SPINACH', qty: '240', unit: 'G' },
+      { sku: 'DEMO-OLIVE-OIL', qty: '50', unit: 'ML' },
+      { sku: 'DEMO-SALT', qty: '4', unit: 'G' },
+    ],
+  }),
+  programMeal({
+    slug: 'demo-piletina-kinoa-dorucak',
+    name: 'Proteinski doručak: piletina, kinoa i spanać (DEMO)',
+    mealCategory: 'BREAKFAST',
+    description: 'Topla piletina sa kinoom, spanaćem i čeri paradajzom.',
+    weight: '290',
+    step: 'Piletinu ispeći, kinou skuvati, spanać propržiti, porcionisati i ohladiti.',
+    qc: CORE,
+    lines: [
+      { sku: 'DEMO-CHICKEN-BREAST', qty: '480', unit: 'G' },
+      { sku: 'DEMO-QUINOA', qty: '180', unit: 'G' },
+      { sku: 'DEMO-SPINACH', qty: '240', unit: 'G' },
+      { sku: 'DEMO-CHERRY-TOMATO', qty: '160', unit: 'G' },
+      { sku: 'DEMO-OLIVE-OIL', qty: '30', unit: 'ML' },
+      { sku: 'DEMO-SALT', qty: '4', unit: 'G' },
+    ],
+  }),
+  programMeal({
+    slug: 'demo-piletina-jogurt',
+    name: 'Pileći zalogaji sa jogurt prelivom (DEMO)',
+    mealCategory: 'SNACK',
+    description: 'Hladna pečena piletina sa jogurtom, limunom i mirođijom.',
+    weight: '190',
+    step: 'Piletinu ispeći i ohladiti, porcionisati sa prelivom od jogurta, limuna i mirođije.',
+    qc: CORE,
+    lines: [
+      { sku: 'DEMO-CHICKEN-BREAST', qty: '400', unit: 'G' },
+      { sku: 'DEMO-YOGURT', qty: '400', unit: 'G' },
+      { sku: 'DEMO-LEMON', qty: '40', unit: 'G' },
+      { sku: 'DEMO-DILL', qty: '8', unit: 'G' },
+      { sku: 'DEMO-SALT', qty: '4', unit: 'G' },
+    ],
+  }),
+  programMeal({
+    slug: 'demo-losos-kinoa',
+    name: 'Losos sa kinoom i čeri paradajzom (DEMO)',
+    mealCategory: 'LUNCH',
+    description: 'Pečeni losos sa kinoom, čeri paradajzom i limunom.',
+    weight: '390',
+    step: 'Losos ispeći, kinou skuvati, sve porcionisati sa paradajzom i ohladiti.',
+    qc: CORE,
+    lines: [
+      { sku: 'DEMO-SALMON', qty: '520', unit: 'G' },
+      { sku: 'DEMO-QUINOA', qty: '260', unit: 'G' },
+      { sku: 'DEMO-CHERRY-TOMATO', qty: '240', unit: 'G' },
+      { sku: 'DEMO-LEMON', qty: '60', unit: 'G' },
+      { sku: 'DEMO-OLIVE-OIL', qty: '20', unit: 'ML' },
+      { sku: 'DEMO-SALT', qty: '5', unit: 'G' },
+    ],
+  }),
+  programMeal({
+    slug: 'demo-losos-avokado',
+    name: 'Losos sa avokadom i spanaćem (DEMO)',
+    mealCategory: 'LUNCH',
+    description: 'Pečeni losos, avokado i spanać: puno masti i proteina, malo ugljenih hidrata.',
+    weight: '330',
+    step: 'Losos ispeći, spanać propržiti, porcionisati i ohladiti; avokado dodati na kraju.',
+    qc: CORE,
+    lines: [
+      { sku: 'DEMO-SALMON', qty: '560', unit: 'G' },
+      { sku: 'DEMO-AVOCADO', qty: '360', unit: 'G' },
+      { sku: 'DEMO-SPINACH', qty: '280', unit: 'G' },
+      { sku: 'DEMO-OLIVE-OIL', qty: '40', unit: 'ML' },
+      { sku: 'DEMO-SALT', qty: '5', unit: 'G' },
+    ],
+  }),
+  programMeal({
+    slug: 'demo-skampi-kinoa',
+    name: 'Škampi sa kinoom i spanaćem (DEMO)',
+    mealCategory: 'DINNER',
+    description: 'Škampi na belom luku sa kinoom, spanaćem i limunom.',
+    weight: '340',
+    step: 'Škampe propržiti na belom luku, sjediniti sa kinoom i spanaćem, ohladiti.',
+    qc: CORE,
+    lines: [
+      { sku: 'DEMO-SHRIMP', qty: '480', unit: 'G' },
+      { sku: 'DEMO-QUINOA', qty: '240', unit: 'G' },
+      { sku: 'DEMO-SPINACH', qty: '200', unit: 'G' },
+      { sku: 'DEMO-GARLIC', qty: '15', unit: 'G' },
+      { sku: 'DEMO-LEMON', qty: '40', unit: 'G' },
+      { sku: 'DEMO-OLIVE-OIL', qty: '40', unit: 'ML' },
+      { sku: 'DEMO-SALT', qty: '4', unit: 'G' },
+    ],
+  }),
+  programMeal({
+    slug: 'demo-avokado-orasi',
+    name: 'Avokado sa orasima (DEMO)',
+    mealCategory: 'SNACK',
+    description: 'Keto užina: avokado, orasi i limun. Sadrži orašaste plodove.',
+    weight: '110',
+    step: 'Avokado iseći, preliti limunom i posuti orasima.',
+    qc: 'Temperatura ≤ 4 °C.',
+    lines: [
+      { sku: 'DEMO-AVOCADO', qty: '320', unit: 'G' },
+      { sku: 'DEMO-WALNUTS', qty: '60', unit: 'G' },
+      { sku: 'DEMO-LEMON', qty: '20', unit: 'G' },
+    ],
+  }),
 ];
+
+/** A portion of each calorie level, scaled from the standard one's energy (ADR 038). */
+const addCaloriePortions = async (
+  prisma: PrismaClient,
+  versionId: string,
+  mealCategory: string,
+  bigBoxId: string,
+) => {
+  const analysis = await analyzeRecipeVersion(prisma, versionId, new Date());
+  const kcal = analysis.portions
+    .find((p) => p.tier === 'STANDARD')
+    ?.nutrition.find((x) => x.code === 'ENERGY_KCAL')?.amount;
+  const standard = await prisma.recipePortion.findUniqueOrThrow({
+    where: { recipeVersionId_tier: { recipeVersionId: versionId, tier: 'STANDARD' } },
+    include: { packaging: { include: { packagingSku: true } } },
+  });
+  for (const tier of CALORIE_TIERS) {
+    const multiplier = calorieMultiplier(tier, mealCategory, Number(kcal));
+    if (!multiplier) continue;
+    const grams = Number(standard.finishedWeightGrams ?? 0) * multiplier;
+    await prisma.recipePortion.create({
+      data: {
+        recipeVersionId: versionId,
+        tier,
+        multiplier: multiplier.toFixed(4),
+        finishedWeightGrams: grams ? grams.toFixed(0) : null,
+        packaging: {
+          create: standard.packaging.map((k) => ({
+            packagingSkuId:
+              grams > 550 && k.packagingSku.code === 'DEMO-BOX-750' ? bigBoxId : k.packagingSkuId,
+            quantity: k.quantity,
+          })),
+        },
+      },
+    });
+  }
+};
+
+/** Approved versions are frozen: a demo recipe from before ADR 038 gets a new version. */
+const cloneVersion = async (prisma: PrismaClient, versionId: string) => {
+  const v = await prisma.recipeVersion.findUniqueOrThrow({
+    where: { id: versionId },
+    include: { lines: true, steps: true, portions: { include: { packaging: true } } },
+  });
+  const last = await prisma.recipeVersion.aggregate({
+    where: { recipeId: v.recipeId },
+    _max: { version: true },
+  });
+  const created = await prisma.recipeVersion.create({
+    data: {
+      recipeId: v.recipeId,
+      version: (last._max.version ?? 0) + 1,
+      plannedServingCount: v.plannedServingCount,
+      yieldFactor: v.yieldFactor,
+      prepMinutes: v.prepMinutes,
+      equipment: v.equipment,
+      storageInstructions: v.storageInstructions,
+      reheatingInstructions: v.reheatingInstructions,
+      validatedShelfLifeHours: v.validatedShelfLifeHours,
+      productionNotes: v.productionNotes,
+      lines: {
+        create: v.lines.map(({ id: _id, recipeVersionId: _version, ...line }) => line),
+      },
+      steps: {
+        create: v.steps.map(({ id: _id, recipeVersionId: _version, ...step }) => step),
+      },
+    },
+  });
+  for (const p of v.portions) {
+    await prisma.recipePortion.create({
+      data: {
+        recipeVersionId: created.id,
+        tier: p.tier,
+        multiplier: p.multiplier,
+        finishedWeightGrams: p.finishedWeightGrams,
+        packaging: {
+          create: p.packaging.map(({ packagingSkuId, quantity }) => ({ packagingSkuId, quantity })),
+        },
+      },
+    });
+  }
+  // Same recipe, larger or smaller portions: the kitchens' holding validations carry over.
+  const holding = await prisma.recipeKitchenCapability.findMany({
+    where: { recipeVersionId: versionId, revokedAt: null },
+  });
+  for (const h of holding) {
+    await prisma.recipeKitchenCapability.create({
+      data: {
+        kitchenId: h.kitchenId,
+        recipeVersionId: created.id,
+        validatedHoldingHours: h.validatedHoldingHours,
+        evidence: h.evidence,
+      },
+    });
+  }
+  return created.id;
+};
+
+const approveDemo = async (prisma: PrismaClient, versionId: string, slug: string) => {
+  await prisma.recipeVersion.update({
+    where: { id: versionId },
+    data: { status: 'IN_REVIEW', submittedAt: new Date() },
+  });
+  const asOf = new Date();
+  const lines = await prisma.recipeIngredient.count({ where: { recipeVersionId: versionId } });
+  const problems = approvalProblems(
+    'IN_REVIEW',
+    lines,
+    await analyzeRecipeVersion(prisma, versionId, asOf),
+    {
+      allergensReviewed: true,
+      nutritionReviewed: true,
+      packagingReviewed: true,
+      foodSafetyReviewed: true,
+    },
+  );
+  if (problems.length)
+    throw new Error(`Demo recipe ${slug} cannot be approved: ${problems.join(', ')}`);
+  await prisma.$transaction((tx) =>
+    approveVersion(tx, { versionId, actorId: null, note: 'DEMO odobrenje (seed)', asOf }),
+  );
+};
 
 const kj = (kcal: number) => Math.round(kcal * 4.184).toString();
 
@@ -882,13 +1197,25 @@ export const seedCatalog = async (prisma: PrismaClient) => {
     });
   }
   const approvedBySlug = new Map<string, string>();
+  const bigBoxId = packagingIds.get('DEMO-BOX-1000')!;
   for (const r of RECIPES) {
     const existing = await prisma.recipe.findUnique({
       where: { slug: r.slug },
       include: { versions: { where: { status: 'APPROVED' } } },
     });
     if (existing) {
-      if (existing.versions[0]) approvedBySlug.set(r.slug, existing.versions[0].id);
+      const approved = existing.versions[0];
+      if (!approved) continue;
+      let versionId = approved.id;
+      const scaled = await prisma.recipePortion.count({
+        where: { recipeVersionId: versionId, tier: { in: [...CALORIE_TIERS] } },
+      });
+      if (r.mealCategory !== 'COMPONENT' && scaled === 0) {
+        versionId = await cloneVersion(prisma, approved.id);
+        await addCaloriePortions(prisma, versionId, r.mealCategory, bigBoxId);
+        await approveDemo(prisma, versionId, r.slug);
+      }
+      approvedBySlug.set(r.slug, versionId);
       continue;
     }
     const recipe = await prisma.recipe.create({
@@ -950,29 +1277,9 @@ export const seedCatalog = async (prisma: PrismaClient) => {
       });
     }
     if (!r.approve) continue;
-    await prisma.recipeVersion.update({
-      where: { id: version.id },
-      data: { status: 'IN_REVIEW', submittedAt: new Date() },
-    });
-    const asOf = new Date();
-    const analysis = await analyzeRecipeVersion(prisma, version.id, asOf);
-    const checks = {
-      allergensReviewed: true,
-      nutritionReviewed: true,
-      packagingReviewed: true,
-      foodSafetyReviewed: true,
-    };
-    const problems = approvalProblems('IN_REVIEW', r.lines.length, analysis, checks);
-    if (problems.length)
-      throw new Error(`Demo recipe ${r.slug} cannot be approved: ${problems.join(', ')}`);
-    await prisma.$transaction((tx) =>
-      approveVersion(tx, {
-        versionId: version.id,
-        actorId: null,
-        note: 'DEMO odobrenje (seed)',
-        asOf,
-      }),
-    );
+    if (r.mealCategory !== 'COMPONENT')
+      await addCaloriePortions(prisma, version.id, r.mealCategory, bigBoxId);
+    await approveDemo(prisma, version.id, r.slug);
     approvedBySlug.set(r.slug, version.id);
   }
 };

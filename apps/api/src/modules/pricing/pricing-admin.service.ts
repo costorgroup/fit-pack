@@ -33,6 +33,7 @@ export const toPackageDto = (p: TPackageRow): PackageDto => ({
   name: p.name,
   description: p.description,
   status: p.status,
+  kind: p.kind,
   displayRank: p.displayRank,
   slots: p.slots.map((s) => ({
     mealSlotId: s.mealSlotId,
@@ -117,6 +118,7 @@ export class PricingAdminService {
           name: dto.name.trim(),
           description: dto.description.trim(),
           status: dto.status as 'DRAFT' | 'ACTIVE' | 'ARCHIVED',
+          kind: dto.kind,
           displayRank: dto.displayRank,
         };
         const saved = id

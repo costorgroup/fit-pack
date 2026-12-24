@@ -40,6 +40,7 @@ export const planHelpers = (getApp: () => INestApplication) => {
       durationCode?: string;
       promoCode?: string;
       daysPerWeek?: 5 | 7;
+      tier?: string;
     } = {},
   ) => {
     const allergens = input.allergens ?? [];
@@ -55,7 +56,7 @@ export const planHelpers = (getApp: () => INestApplication) => {
       .expect(200);
     const options = (await c.get('/v1/me/plan-options').expect(200)).body;
     expect(options.available).toBe(true);
-    const pkg = options.packages.find((p: { code: string }) => p.code === (input.pkg ?? 'TRIO'));
+    const pkg = options.packages.find((p: { code: string }) => p.code === (input.pkg ?? 'PART_BL'));
     const duration = options.durations.find(
       (d: { code: string }) => d.code === (input.durationCode ?? 'W3'),
     );
@@ -63,8 +64,7 @@ export const planHelpers = (getApp: () => INestApplication) => {
     await c
       .put('/v1/me/onboarding/steps/meals', {
         packageTemplateId: pkg.id,
-        portionTier: 'STANDARD',
-        daysPerWeek: input.daysPerWeek ?? 5,
+        portionTier: input.tier ?? 'KCAL_2000',
       })
       .expect(200);
     await c.put('/v1/me/onboarding/steps/delivery-mode', { deliveryMode: mode }).expect(200);
@@ -82,6 +82,7 @@ export const planHelpers = (getApp: () => INestApplication) => {
     await c
       .put('/v1/me/onboarding/steps/package', {
         durationId: duration.id,
+        daysPerWeek: input.daysPerWeek ?? 5,
         promoCode: input.promoCode ?? null,
       })
       .expect(200);
@@ -89,7 +90,7 @@ export const planHelpers = (getApp: () => INestApplication) => {
       addressId: c.addressId,
       packageTemplateId: pkg.id as string,
       durationId: duration.id as string,
-      portionTier: 'STANDARD',
+      portionTier: input.tier ?? 'KCAL_2000',
       deliveryMode: mode,
       daysPerWeek: input.daysPerWeek ?? 5,
       programId: null,

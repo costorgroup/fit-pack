@@ -7,7 +7,8 @@
   },
   "type": "module",
   "scripts": {
-    "dev": "turbo run dev",
+    "dev": "node scripts/dev.mjs",
+    "dev:stop": "node scripts/dev.mjs --stop",
     "build": "turbo run build",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
@@ -22,6 +23,8 @@
     "db:migrate": "pnpm --filter @fitpack/api db:migrate",
     "db:migrate:deploy": "pnpm --filter @fitpack/api db:migrate:deploy",
     "db:seed": "pnpm --filter @fitpack/api db:seed",
+    "db:menu": "pnpm --filter @fitpack/api db:menu",
+    "db:prices": "pnpm --filter @fitpack/api db:prices",
     "api:generate": "pnpm --filter @fitpack/api openapi:export && pnpm --filter @fitpack/api-client generate"
   },
   "devDependencies": {

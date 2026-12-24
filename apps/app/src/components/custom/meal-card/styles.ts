@@ -65,3 +65,17 @@ export const SReasons = styled.ul`
   font-size: ${({ theme }) => theme.typography.sizes.sm};
   color: ${({ theme }) => theme.colors.text.secondary};
 `;
+
+export const SPhoto = styled.figure`
+  position: relative;
+  margin: 0;
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    border-radius: ${({ theme }) => theme.radii.md};
+    background: ${({ theme }) => theme.colors.surface.secondary};
+  }
+`;
