@@ -19,16 +19,8 @@
 
 ## Address search
 
-- `GET /public/address-search?city&query` finds a typed street and number inside the bounding box
-  of the city's active zones. The customer still confirms the pin; coverage is decided by the pin,
-  never by the search.
-- **Server side**, behind a small adapter for Nominatim-compatible servers: one request a second,
-  answers cached in memory for a day, 20 searches a minute per visitor. No search while typing,
-  which the public server forbids. The typed address is not logged.
-- **Configuration:** `GEOCODER_URL`. Development uses the public OpenStreetMap server. Everywhere
-  else the search answers 503 until a server is set, and the map works by hand. Before launch
-  choose a contracted or own server (as for the map tiles), and name it in the privacy policy: it
-  receives the typed address.
+- A typed street and number moves the map; the customer still confirms the pin, and the pin decides
+  coverage. How addresses are found: ADR 047.
 - The map draws the zones in green and, where the price may be higher, yellow. No amount is named.
 
 ## Admin

@@ -111,8 +111,10 @@ export const LocationMap = ({
         <SPin pointerEvents="none" />
       </SContainer>
       <SHint>
-        Zeleno: do 5 km od centra, dostava je u ceni.
-        {isExtraUsed ? ' Žuto: preko 5 km, paketi mogu biti skuplji.' : ''}
+        Zeleno – Zona A (0–5 km): Totalna pokrivenost (besplatna dostava).
+        {isExtraUsed
+          ? ' Žuto – Zona B (5–10 km): Delimična pokrivenost (blago skuplji paketi).'
+          : ''}
       </SHint>
       <SHint accessibilityLiveRegion="polite">{message}</SHint>
       <Button

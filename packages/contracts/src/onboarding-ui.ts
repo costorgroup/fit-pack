@@ -294,3 +294,19 @@ export const groupFoodTiles = <T extends TFoodTile>(tiles: readonly T[]) => {
   });
   return [...groups.values()];
 };
+
+type TAddress = {
+  street: string;
+  houseNumber: string | null;
+  district: string | null;
+  lat: number;
+  lng: number;
+};
+
+/** A found address as a line of the suggestion list. */
+export const addressSuggestion = <T extends TAddress>(address: T) => ({
+  key: `${address.lat},${address.lng},${address.houseNumber ?? ''}`,
+  label: [address.street, address.houseNumber].filter(Boolean).join(' '),
+  description: address.district ?? undefined,
+  address,
+});

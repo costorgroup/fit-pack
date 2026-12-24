@@ -667,7 +667,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Coordinates of a typed street and number, inside the delivery area of a city */
+    /** Suggestions for a partly typed street and number, with their coordinates */
     get: operations['searchAddress'];
     put?: never;
     post?: never;
@@ -5963,7 +5963,7 @@ export interface components {
       street: string;
       /** @description null: only the street was found */
       houseNumber: string | null;
-      postalCode: string | null;
+      /** @description Set when the name is not unique */
       district: string | null;
       lat: number;
       lng: number;

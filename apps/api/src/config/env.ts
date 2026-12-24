@@ -74,8 +74,6 @@ const envSchema = z
       })
       .default('development'),
     OSRM_URL: z.string().url().optional(),
-    /** Nominatim-compatible address search (ADR 046); outside development it is off without this. */
-    GEOCODER_URL: z.string().url().optional(),
     PUSH_PROVIDER: z
       .enum(['development', 'expo'], {
         error: () => 'PUSH_PROVIDER: "development" or "expo" (Expo push service, see ADR 021).',
@@ -246,8 +244,6 @@ export type TAppConfig = {
   apiDocsEnabled: boolean;
   /** Base URL of the operator's OSRM server (MAPS_PROVIDER=osrm). */
   osrmUrl: string | null;
-  /** Address search server; null turns the search off. */
-  geocoderUrl: string | null;
   payments: { webhookSecret: string; devPaymentsEnabled: boolean };
   /** Development-only shift of the operations clock (0 in production). */
   devClockOffsetMinutes: number;
@@ -324,9 +320,6 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): TAppConfig => 
     },
     apiDocsEnabled: e.API_DOCS_ENABLED ?? e.NODE_ENV !== 'production',
     osrmUrl: e.OSRM_URL ?? null,
-    geocoderUrl:
-      e.GEOCODER_URL ??
-      (e.NODE_ENV === 'development' ? 'https://nominatim.openstreetmap.org' : null),
     payments: {
       webhookSecret: e.PAYMENT_WEBHOOK_SECRET,
       devPaymentsEnabled: e.NODE_ENV !== 'production' && e.PAYMENT_PROVIDER === 'development',

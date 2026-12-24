@@ -78,7 +78,6 @@ test.describe('customer journey', () => {
           {
             street: 'Kralja Petra I',
             houseNumber: '12',
-            postalCode: '34000',
             district: null,
             lat: 44.0128,
             lng: 20.9114,
@@ -86,9 +85,8 @@ test.describe('customer journey', () => {
         ],
       });
     });
-    await page.getByLabel('Ulica i broj').fill('kralja petra 12');
-    await page.keyboard.press('Enter');
-    await expect(page.getByText(/Našli smo: Kralja Petra I 12/)).toBeVisible();
+    await page.getByRole('combobox', { name: 'Ulica i broj' }).fill('kralja petra 12');
+    await page.getByRole('option', { name: 'Kralja Petra I 12' }).click();
     // Pan with the keyboard (also proves the map is keyboard-operable).
     const map = page.getByLabel('Mapa za izbor lokacije').locator('.leaflet-container');
     await expect(map).toBeVisible();

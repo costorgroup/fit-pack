@@ -104,7 +104,7 @@ test.describe('public prices and menu (website)', () => {
     // The seeded database has one zone; `pnpm db:delivery` adds the outer one with a surcharge.
     await expect(map.locator('.fp-zone:not(.fp-zone-extra)')).toHaveCount(1);
     if (await map.locator('.fp-zone-extra').count())
-      await expect(page.getByText('Preko 5 km: cena može biti veća')).toBeVisible();
+      await expect(page.getByText(/^Zona B \(5–10 km\)/)).toBeVisible();
     await noHorizontalScroll(page);
     // The map also moves with the arrow keys.
     await map.locator('.leaflet-container').focus();
@@ -116,26 +116,24 @@ test.describe('public prices and menu (website)', () => {
   });
 
   test('delivery areas: a typed address moves the map', async ({ page }) => {
-    let areas = 0;
     await page.route('**/v1/public/address-search*', async (route) => {
-      areas += 1;
       const response = await route.fetch();
-      const far = { street: 'Daleka', houseNumber: '1', postalCode: null, district: null };
+      const far = { street: 'Daleka', houseNumber: '1', district: null };
       await route.fulfill({
         response,
         status: 200,
         contentType: 'application/json',
-        json: areas === 1 ? [] : [{ ...far, lat: 43.2, lng: 21.9 }],
+        json: route.request().url().includes('nema') ? [] : [{ ...far, lat: 43.2, lng: 21.9 }],
       });
     });
     await page.goto(`${URLS.website}/delivery-areas`);
     await expect(page.getByText('Dostavljamo na ovu lokaciju')).toBeVisible();
-    await page.getByLabel('Ulica i broj').fill('nema je');
-    await page.getByRole('button', { name: 'Pronađi' }).click();
-    await expect(page.getByText(/Nismo našli tu adresu/)).toBeVisible();
-    await page.getByLabel('Ulica i broj').fill('Daleka 1');
-    await page.getByRole('button', { name: 'Pronađi' }).click();
-    await expect(page.getByText(/Našli smo: Daleka 1/)).toBeVisible();
+    await page.getByRole('combobox', { name: 'Ulica i broj' }).fill('nema je');
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Nismo našli tu adresu' }),
+    ).toBeVisible();
+    await page.getByRole('combobox', { name: 'Ulica i broj' }).fill('Daleka 1');
+    await page.getByRole('option', { name: 'Daleka 1' }).click();
     await expect(page.getByText('Ovde još ne dostavljamo')).toBeVisible();
     await noHorizontalScroll(page);
   });

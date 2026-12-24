@@ -65,8 +65,8 @@ export const TEXT = defineText({
       eveningText: 'Obroci te čekaju u frižideru kad ustaneš.',
       morning: 'Ujutru',
       morningText: 'Obroci stižu istog dana kad ih jedeš.',
-      near: ['Do 5 km od centra', 'Dostava je u ceni'],
-      far: ['Od 5 do 10 km', 'Cena može biti veća'],
+      near: ['Zona A (0–5 km)', 'Totalna pokrivenost (besplatna dostava)'],
+      far: ['Zona B (5–10 km)', 'Delimična pokrivenost (blago skuplji paketi)'],
       map: 'Proveri svoju adresu',
     },
     app: {
@@ -155,8 +155,8 @@ export const TEXT = defineText({
       eveningText: 'Your meals are in the fridge when you wake up.',
       morning: 'In the morning',
       morningText: 'Your meals arrive on the day you eat them.',
-      near: ['Up to 5 km from the centre', 'Delivery is included'],
-      far: ['From 5 to 10 km', 'The price may be higher'],
+      near: ['Zone A (0–5 km)', 'Full coverage (free delivery)'],
+      far: ['Zone B (5–10 km)', 'Partial coverage (slightly more expensive packages)'],
       map: 'Check your address',
     },
     app: {

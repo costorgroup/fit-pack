@@ -91,12 +91,12 @@ export const LocationPicker = ({
       <SLegend>
         <li>
           <SSwatch $extra={false} aria-hidden="true" />
-          Do 5 km od centra: dostava je u ceni
+          Zona A (0–5 km): Totalna pokrivenost (besplatna dostava)
         </li>
         {isExtraUsed && (
           <li>
             <SSwatch $extra aria-hidden="true" />
-            Preko 5 km: paketi mogu biti skuplji
+            Zona B (5–10 km): Delimična pokrivenost (blago skuplji paketi)
           </li>
         )}
       </SLegend>

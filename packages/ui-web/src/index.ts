@@ -17,6 +17,8 @@ export type { TButtonProps, TButtonSize, TButtonVariant } from './components/ui/
 export { ButtonLink } from './components/ui/button-link';
 export type { TButtonLinkProps } from './components/ui/button-link/types';
 export { Input } from './components/ui/input';
+export { SuggestInput } from './components/ui/suggest-input';
+export type { TSuggestion } from './components/ui/suggest-input/types';
 export type { TInputProps } from './components/ui/input/types';
 export { PinInput } from './components/ui/pin-input';
 export type { TPinInputProps } from './components/ui/pin-input/types';

@@ -127,8 +127,7 @@ pnpm dev:stop         # stops dev servers left over from an earlier run
       screen) reorders what is left.
     - Customers see an arrival range in **Dostave** and get one "Dostava je na putu" e-mail.
     - For road times, run OSRM and set `MAPS_PROVIDER=osrm` and `OSRM_URL` (ADR 015).
-    - Address search on the customer maps uses the public OpenStreetMap server in development;
-      anywhere else set `GEOCODER_URL` (ADR 046).
+    - Address suggestions on the customer maps need `pnpm db:addresses` once (ADR 047).
 
 ### On your phone (Expo Go)
 
@@ -151,22 +150,23 @@ every push to `master`), follow `docs/ops-runbooks/digitalocean-deploy.md` with 
 
 ## Commands
 
-| Command                                              | What it does                                                          |
-| ---------------------------------------------------- | --------------------------------------------------------------------- |
-| `pnpm dev`                                           | Run every app in watch mode                                           |
-| `pnpm build`                                         | Build all apps (mobile: Metro export of iOS/Android bundles)          |
-| `pnpm lint` / `pnpm typecheck` / `pnpm format:check` | Static checks (zero warnings allowed)                                 |
-| `pnpm test`                                          | Unit and component tests (Vitest, jest-expo)                          |
-| `pnpm test:integration`                              | API tests against the database in `DATABASE_URL`                      |
-| `pnpm --filter @fitpack/e2e test:e2e`                | Playwright smoke tests (run `pnpm build` and start the API first)     |
-| `pnpm db:migrate`                                    | Create/apply a development migration (`prisma migrate dev`)           |
-| `pnpm db:migrate:deploy`                             | Apply committed migrations (CI, staging, production)                  |
-| `pnpm db:seed`                                       | Idempotent development seed (refuses `NODE_ENV=production`)           |
-| `pnpm db:menu`                                       | Installs the real menu and retires the demo one (ADR 039); repeatable |
-| `pnpm db:prices`                                     | Publishes the price list for Kragujevac (ADR 040); once               |
-| `pnpm db:delivery`                                   | Zones up to 5 and 10 km, delivery times (ADR 044); repeatable         |
-| `pnpm db:english`                                    | Fills missing English texts of the website (ADR 044); repeatable      |
-| `pnpm api:generate`                                  | Export the OpenAPI document and regenerate `@fitpack/api-client`      |
+| Command                                              | What it does                                                            |
+| ---------------------------------------------------- | ----------------------------------------------------------------------- |
+| `pnpm dev`                                           | Run every app in watch mode                                             |
+| `pnpm build`                                         | Build all apps (mobile: Metro export of iOS/Android bundles)            |
+| `pnpm lint` / `pnpm typecheck` / `pnpm format:check` | Static checks (zero warnings allowed)                                   |
+| `pnpm test`                                          | Unit and component tests (Vitest, jest-expo)                            |
+| `pnpm test:integration`                              | API tests against the database in `DATABASE_URL`                        |
+| `pnpm --filter @fitpack/e2e test:e2e`                | Playwright smoke tests (run `pnpm build` and start the API first)       |
+| `pnpm db:migrate`                                    | Create/apply a development migration (`prisma migrate dev`)             |
+| `pnpm db:migrate:deploy`                             | Apply committed migrations (CI, staging, production)                    |
+| `pnpm db:seed`                                       | Idempotent development seed (refuses `NODE_ENV=production`)             |
+| `pnpm db:menu`                                       | Installs the real menu and retires the demo one (ADR 039); repeatable   |
+| `pnpm db:prices`                                     | Publishes the price list for Kragujevac (ADR 040); once                 |
+| `pnpm db:delivery`                                   | Zones up to 5 and 10 km, delivery times (ADR 044); repeatable           |
+| `pnpm db:english`                                    | Fills missing English texts of the website (ADR 044); repeatable        |
+| `pnpm db:addresses`                                  | Streets and house numbers for address suggestions (ADR 047); repeatable |
+| `pnpm api:generate`                                  | Export the OpenAPI document and regenerate `@fitpack/api-client`        |
 
 After changing API DTOs or routes, run `pnpm api:generate` and commit the result. CI fails if the
 generated client is out of date.

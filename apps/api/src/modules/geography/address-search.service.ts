@@ -1,46 +1,71 @@
-import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
-import { AppException } from '../../common/exceptions/app.exception.js';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service.js';
-import type { NominatimGeocoder, TFoundAddress } from './geocoder.js';
+import { parseQuery } from './address-text.js';
 
-export const ADDRESS_SEARCH = Symbol('ADDRESS_SEARCH');
+export type TFoundAddress = {
+  street: string;
+  houseNumber: string | null;
+  district: string | null;
+  lat: number;
+  lng: number;
+};
 
-/** Finds a typed street and number inside the area a city delivers to (ADR 046). */
+const LIMIT = 7;
+/** Streets looked at for a typed number; the same name exists in several places. */
+const STREETS_WITH_NUMBER = 20;
+
+/** Suggests addresses while a customer types, from our own list of the city (ADR 047). */
 @Injectable()
 export class AddressSearchService {
-  private readonly logger = new Logger(AddressSearchService.name);
-
-  constructor(
-    private readonly prisma: PrismaService,
-    @Inject(ADDRESS_SEARCH) private readonly geocoder: NominatimGeocoder | null,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   async search(citySlug: string, query: string): Promise<TFoundAddress[]> {
-    const city = await this.prisma.city.findFirst({ where: { slug: citySlug, isActive: true } });
-    if (!city) return [];
-    const { _min, _max } = await this.prisma.deliveryZone.aggregate({
-      where: { isActive: true, serviceArea: { status: 'ACTIVE', cityId: city.id } },
-      _min: { minLat: true, minLng: true },
-      _max: { maxLat: true, maxLng: true },
+    const { words, number } = parseQuery(query);
+    if (words.length === 0) return [];
+    const matches = await this.prisma.cityStreet.findMany({
+      where: {
+        city: { slug: citySlug, isActive: true },
+        AND: words.map((w) => ({ searchKey: { contains: ` ${w}` } })),
+      },
+      orderBy: [{ name: 'asc' }, { district: 'asc' }],
     });
-    if (_min.minLat === null || _min.minLng === null) return [];
-    if (_max.maxLat === null || _max.maxLng === null) return [];
-    if (!this.geocoder) throw this.unavailable();
-    try {
-      return await this.geocoder.search(query, city.name, {
-        minLat: Number(_min.minLat),
-        minLng: Number(_min.minLng),
-        maxLat: Number(_max.maxLat),
-        maxLng: Number(_max.maxLng),
+    // Names that begin with the typed text come first.
+    const start = ` ${words.join(' ')}`;
+    const streets = [
+      ...matches.filter((s) => s.searchKey.startsWith(start)),
+      ...matches.filter((s) => !s.searchKey.startsWith(start)),
+    ];
+    if (number) {
+      const considered = streets.slice(0, STREETS_WITH_NUMBER);
+      const rank = new Map(considered.map((s, i) => [s.id, i]));
+      const houses = await this.prisma.cityHouseNumber.findMany({
+        where: { streetId: { in: [...rank.keys()] }, number: { startsWith: number } },
+        include: { street: true },
       });
-    } catch (error) {
-      // The typed address is personal data and stays out of the log.
-      this.logger.warn(`Address search failed: ${String(error)}`);
-      throw this.unavailable();
+      houses.sort(
+        (a, b) =>
+          Number(b.number === number) - Number(a.number === number) ||
+          rank.get(a.streetId)! - rank.get(b.streetId)! ||
+          a.sortNumber - b.sortNumber ||
+          a.number.localeCompare(b.number),
+      );
+      if (houses.length > 0)
+        return houses.slice(0, LIMIT).map((h) => ({
+          street: h.street.name,
+          houseNumber: h.number,
+          district: h.street.district,
+          lat: h.lat.toNumber(),
+          lng: h.lng.toNumber(),
+        }));
     }
-  }
-
-  private unavailable() {
-    return new AppException('SERVICE_UNAVAILABLE', HttpStatus.SERVICE_UNAVAILABLE);
+    // Pieces of a long road can share both the name and the district.
+    const unique = new Map(streets.map((s) => [`${s.name}|${s.district ?? ''}`, s]));
+    return [...unique.values()].slice(0, LIMIT).map((s) => ({
+      street: s.name,
+      houseNumber: null,
+      district: s.district,
+      lat: s.lat.toNumber(),
+      lng: s.lng.toNumber(),
+    }));
   }
 }

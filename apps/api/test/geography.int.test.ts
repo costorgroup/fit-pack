@@ -3,7 +3,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Prisma } from '../src/generated/prisma/client.js';
 import { PrismaService } from '../src/database/prisma.service.js';
-import { ADDRESS_SEARCH } from '../src/modules/geography/address-search.service.js';
+import { streetKey } from '../src/modules/geography/address-text.js';
 import { createTestApp } from './helpers.js';
 import { createVerifiedCustomer } from './int-helpers.js';
 
@@ -237,12 +237,41 @@ describe('onboarding drafts', () => {
     expect(edited.body.state).toBe('PREFERENCES');
   });
 
-  it('address search: off without a server, unknown city finds nothing, short text refused', async () => {
-    expect(app.get(ADDRESS_SEARCH)).toBeNull();
+  it('address suggestions: streets while typing, then numbers, nothing for another city', async () => {
+    const city = await prisma.city.findUniqueOrThrow({ where: { slug: 'int-test-city' } });
+    await prisma.cityStreet.deleteMany({ where: { cityId: city.id } });
+    const at = { lat: 10.5, lng: 10.5 };
+    for (const [name, numbers] of [
+      ['Ćirila i Metodija', ['1']],
+      ['Save Kovačevića', ['25', '2', '25a']],
+    ] as const)
+      await prisma.cityStreet.create({
+        data: {
+          cityId: city.id,
+          name,
+          searchKey: streetKey(name),
+          ...at,
+          houses: {
+            create: numbers.map((number) => ({ number, sortNumber: parseInt(number, 10), ...at })),
+          },
+        },
+      });
     const search = (query: object) =>
       request(server()).get('/v1/public/address-search').query(query);
-    await search({ city: 'int-test-city', query: 'Test ulica 1' }).expect(503);
-    expect((await search({ city: 'nema-ga', query: 'Test ulica 1' }).expect(200)).body).toEqual([]);
+    const found = async (query: string) =>
+      (await search({ city: 'int-test-city', query }).expect(200)).body.map(
+        (a: { street: string; houseNumber: string | null }) =>
+          [a.street, a.houseNumber].filter(Boolean).join(' '),
+      );
+    expect(await found('kov')).toEqual(['Save Kovačevića']);
+    expect(await found('save kovacevica 25')).toEqual([
+      'Save Kovačevića 25',
+      'Save Kovačevića 25a',
+    ]);
+    // An unknown number still leads to the street.
+    expect(await found('save kovacevica 99')).toEqual(['Save Kovačevića']);
+    expect(await found('nema je')).toEqual([]);
+    expect((await search({ city: 'nema-ga', query: 'save' }).expect(200)).body).toEqual([]);
     await search({ city: 'int-test-city', query: ' a ' }).expect(422);
   });
 });

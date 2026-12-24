@@ -63,61 +63,6 @@ export const SToolbar = styled.div`
   color: ${({ theme }) => theme.colors.text.secondary};
 `;
 
-export const SSearch = styled.div`
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: ${({ theme }) => theme.spacing[2]};
-  > [role='status'] {
-    grid-column: 1 / -1;
-    color: ${({ theme }) => theme.colors.text.secondary};
-    font-size: ${({ theme }) => theme.typography.sizes.sm};
-    &:empty {
-      display: none;
-    }
-  }
-`;
-
-export const SResults = styled.ul`
-  margin-top: ${({ theme }) => theme.spacing[2]};
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid ${({ theme }) => theme.colors.border.subtle};
-  border-radius: ${({ theme }) => theme.radii.md};
-  background: ${({ theme }) => theme.colors.surface.primary};
-  list-style: none;
-  li + li {
-    border-top: 1px solid ${({ theme }) => theme.colors.border.subtle};
-  }
-  button {
-    display: flex;
-    align-items: center;
-    gap: ${({ theme }) => theme.spacing[3]};
-    width: 100%;
-    min-height: 48px;
-    padding: ${({ theme }) => theme.spacing[2]} ${({ theme }) => theme.spacing[4]};
-    border: 0;
-    background: transparent;
-    color: ${({ theme }) => theme.colors.text.primary};
-    font: inherit;
-    font-weight: ${({ theme }) => theme.typography.weights.semibold};
-    text-align: left;
-    cursor: pointer;
-  }
-  button:hover {
-    background: ${({ theme }) => theme.colors.surface.secondary};
-  }
-  button:focus-visible {
-    outline: 3px solid ${({ theme }) => theme.colors.accent.focusRing};
-    outline-offset: -3px;
-  }
-  small {
-    display: block;
-    color: ${({ theme }) => theme.colors.text.secondary};
-    font-weight: ${({ theme }) => theme.typography.weights.regular};
-  }
-`;
-
 /** What the two colors of the map mean. */
 export const SLegend = styled.ul`
   display: flex;

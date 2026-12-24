@@ -26,7 +26,6 @@ export const SHeader = styled.header`
 export const SCheck = styled.section`
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  overflow: hidden;
   border: 1px solid ${({ theme }) => theme.colors.border.subtle};
   border-radius: ${({ theme }) => theme.radii.xl};
   background: ${({ theme }) => theme.colors.surface.primary};
@@ -106,9 +105,13 @@ export const SMapBox = styled.div`
   position: relative;
   /* Keeps the map's own layers under the page header. */
   isolation: isolate;
+  overflow: hidden;
+  border-radius: 0 0 ${({ theme }) => theme.radii.xl} ${({ theme }) => theme.radii.xl};
   height: 340px;
   ${({ theme }) => theme.media.lg} {
-    height: 480px;
+    height: 100%;
+    min-height: 480px;
+    border-radius: 0 ${({ theme }) => theme.radii.xl} ${({ theme }) => theme.radii.xl} 0;
   }
   .leaflet-container {
     width: 100%;
@@ -182,57 +185,4 @@ export const STile = styled.span`
   border-radius: ${({ theme }) => theme.radii.sm};
   background: ${({ theme }) => theme.colors.accent.soft};
   color: ${({ theme }) => theme.colors.accent.onSoft};
-`;
-
-export const SSearch = styled.form`
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: ${({ theme }) => theme.spacing[2]};
-  > [role='status'] {
-    grid-column: 1 / -1;
-    color: ${({ theme }) => theme.colors.text.secondary};
-    font-size: ${({ theme }) => theme.typography.sizes.sm};
-    &:empty {
-      display: none;
-    }
-  }
-`;
-
-export const SResults = styled.ul`
-  margin-top: ${({ theme }) => theme.spacing[2]};
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid ${({ theme }) => theme.colors.border.subtle};
-  border-radius: ${({ theme }) => theme.radii.md};
-  background: ${({ theme }) => theme.colors.surface.primary};
-  list-style: none;
-  li + li {
-    border-top: 1px solid ${({ theme }) => theme.colors.border.subtle};
-  }
-  button {
-    display: block;
-    width: 100%;
-    min-height: 48px;
-    padding: ${({ theme }) => theme.spacing[2]} ${({ theme }) => theme.spacing[4]};
-    border: 0;
-    background: transparent;
-    color: ${({ theme }) => theme.colors.text.primary};
-    font: inherit;
-    font-weight: ${({ theme }) => theme.typography.weights.semibold};
-    text-align: left;
-    cursor: pointer;
-  }
-  button:hover {
-    background: ${({ theme }) => theme.colors.surface.secondary};
-  }
-  button:focus-visible {
-    outline: 3px solid ${({ theme }) => theme.colors.accent.focusRing};
-    outline-offset: -3px;
-  }
-  small {
-    display: block;
-    color: ${({ theme }) => theme.colors.text.secondary};
-    font-weight: ${({ theme }) => theme.typography.weights.regular};
-  }
 `;

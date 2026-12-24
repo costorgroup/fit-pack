@@ -320,7 +320,6 @@ const AddressFlow = ({
           onFound={(address) => {
             setValue('street', address.street, { shouldDirty: true });
             setValue('houseNumber', address.houseNumber ?? '', { shouldDirty: true });
-            if (address.postalCode) setValue('postalCode', address.postalCode);
           }}
         />
       </WizardStep>

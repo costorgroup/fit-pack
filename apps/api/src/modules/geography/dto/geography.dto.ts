@@ -37,7 +37,7 @@ export class DeliveryZonesQueryDto {
 export class AddressSearchQueryDto extends DeliveryZonesQueryDto {
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
-  @Length(3, 120)
+  @Length(2, 120)
   @ApiProperty({ example: 'Kralja Petra 10' })
   query: string;
 }
@@ -46,8 +46,8 @@ export class FoundAddressDto {
   @ApiProperty() street: string;
   @ApiProperty({ type: String, nullable: true, description: 'null: only the street was found' })
   houseNumber: string | null;
-  @ApiProperty({ type: String, nullable: true }) postalCode: string | null;
-  @ApiProperty({ type: String, nullable: true }) district: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Set when the name is not unique' })
+  district: string | null;
   @ApiProperty() lat: number;
   @ApiProperty() lng: number;
 }

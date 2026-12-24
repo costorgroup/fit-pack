@@ -388,8 +388,42 @@ model City {
   cityChangesTo   CityChangeRequest[] @relation("CityChangeTo")
 
   announcements Announcement[] @relation("AnnouncementCity")
+  streets       CityStreet[]
 
   @@map("city")
+}
+
+/// Streets for address suggestions, from OpenStreetMap (`pnpm db:addresses`, ADR 047).
+model CityStreet {
+  id        String  @id @default(uuid()) @db.Uuid
+  cityId    String  @db.Uuid
+  name      String  @db.VarChar(160)
+  /// Plain words, each after a space (address-text.ts).
+  searchKey String  @db.VarChar(255)
+  /// Set only when the city has several streets of this name.
+  district  String? @db.VarChar(120)
+  lat       Decimal @db.Decimal(9, 6)
+  lng       Decimal @db.Decimal(9, 6)
+
+  city   City              @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  houses CityHouseNumber[]
+
+  @@index([cityId])
+  @@map("city_street")
+}
+
+model CityHouseNumber {
+  id         String  @id @default(uuid()) @db.Uuid
+  streetId   String  @db.Uuid
+  number     String  @db.VarChar(20)
+  sortNumber Int
+  lat        Decimal @db.Decimal(9, 6)
+  lng        Decimal @db.Decimal(9, 6)
+
+  street CityStreet @relation(fields: [streetId], references: [id], onDelete: Cascade)
+
+  @@unique([streetId, number])
+  @@map("city_house_number")
 }
 
 model ServiceArea {

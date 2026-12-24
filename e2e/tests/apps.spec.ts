@@ -97,7 +97,7 @@ test.describe('website', () => {
     await expect.poll(shownKm).toBe('3');
     await expect.poll(() => dayAt(0.9)).toBe(1);
     await expect.poll(shownKm).toBe('10');
-    await expect(delivery.getByText('Do 5 km od centra')).toBeVisible();
+    await expect(delivery.getByText('Zona A (0–5 km)')).toBeVisible();
     await expect(delivery.getByRole('link', { name: 'Proveri svoju adresu' })).toBeVisible();
     // With reduced motion both parts of the day simply stand next to each other.
     await page.emulateMedia({ reducedMotion: 'reduce' });

@@ -1392,7 +1392,7 @@
             }
           }
         },
-        "summary": "Coordinates of a typed street and number, inside the delivery area of a city",
+        "summary": "Suggestions for a partly typed street and number, with their coordinates",
         "tags": [
           "public"
         ]
@@ -15119,13 +15119,10 @@
             "nullable": true,
             "description": "null: only the street was found"
           },
-          "postalCode": {
-            "type": "string",
-            "nullable": true
-          },
           "district": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "description": "Set when the name is not unique"
           },
           "lat": {
             "type": "number"
@@ -15137,7 +15134,6 @@
         "required": [
           "street",
           "houseNumber",
-          "postalCode",
           "district",
           "lat",
           "lng"

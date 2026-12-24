@@ -1,6 +1,5 @@
 import { Controller, Get, Header, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Throttle } from '@nestjs/throttler';
 import { Public } from '../../common/auth/auth.decorators.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import { AddressSearchService } from './address-search.service.js';
@@ -57,11 +56,10 @@ export class PublicGeographyController {
 
   @Get('address-search')
   @Public()
-  @Throttle({ default: { ttl: 60_000, limit: 20 } })
   @Header('Cache-Control', 'no-store')
   @ApiOperation({
     operationId: 'searchAddress',
-    summary: 'Coordinates of a typed street and number, inside the delivery area of a city',
+    summary: 'Suggestions for a partly typed street and number, with their coordinates',
   })
   @ApiOkResponse({ type: [FoundAddressDto] })
   async search(@Query() query: AddressSearchQueryDto): Promise<FoundAddressDto[]> {

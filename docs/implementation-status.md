@@ -1153,4 +1153,6 @@ Decisions are in ADR 039 (migration `20261224090000_recipe_photo`; `pnpm db:menu
   category, search by street and number, delivery zones on the map (web and mobile app; the
   website's delivery page has the search too).
 - **Admin:** nine categories, one topic per page, create and edit in dialogs.
-- **Open:** an address search server for production (`GEOCODER_URL`); the mobile app on a device.
+- **Address suggestions (ADR 047, migration `20261227090000_city_streets`):** while typing, from our
+  own list of streets and house numbers (`pnpm db:addresses`).
+- **Open:** the mobile app on a device.
