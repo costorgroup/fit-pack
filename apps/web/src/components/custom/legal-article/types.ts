@@ -1,13 +1,13 @@
 import type { TLegalDocument, TLegalDocumentSummary } from '@fitpack/api-client';
-import type { Route } from 'next';
 
 export type TLegalArticleProps = {
   document: TLegalDocument | null;
   /** Shown when no version is published. */
   fallbackTitle: string;
-  historyHref: Route;
+  /** Path without the language prefix. */
+  historyHref: string;
   /** For an earlier version: link to the one in force. */
-  currentHref?: Route;
+  currentHref?: string;
 };
 
 export type TLegalHistoryProps = {

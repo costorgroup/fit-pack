@@ -1,6 +1,13 @@
-import { OPTION_STATUS_LABELS, OPTION_STATUS_TONES, type TOptionStatus } from '@fitpack/contracts';
+import {
+  mealPhotoUrl,
+  OPTION_STATUS_LABELS,
+  OPTION_STATUS_TONES,
+  type TOptionStatus,
+} from '@fitpack/contracts';
 import { Badge, Card } from '@fitpack/ui-native';
-import { SBadges, SHead, SName, SStack, SText } from './styles';
+import { Image } from 'react-native';
+import { mobileEnv } from '@/lib/env';
+import { SBadges, SHead, SName, SPhoto, SStack, SText } from './styles';
 import type { TMealCardProps } from './types';
 
 /** Menu option with eligibility, allergens and a nutrition estimate. */
@@ -8,9 +15,15 @@ export const MealCard = ({ option }: TMealCardProps) => {
   const status = option.eligibility?.status as TOptionStatus | undefined;
   const kcal = option.nutrition.find((n) => n.code === 'ENERGY_KCAL');
   const protein = option.nutrition.find((n) => n.code === 'PROTEIN');
+  const photo = mealPhotoUrl(mobileEnv.apiUrl, option.photoPath);
   return (
     <Card muted={!!status && status !== 'ELIGIBLE'}>
       <SStack>
+        {photo ? (
+          <SPhoto>
+            <Image source={{ uri: photo }} style={{ flex: 1 }} />
+          </SPhoto>
+        ) : null}
         <SHead>
           <SName>{option.name}</SName>
           {status ? (

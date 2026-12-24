@@ -10,7 +10,10 @@ import {
   localDateOf,
   toDbDate,
 } from '../src/common/time/local-date.js';
+import { AuditService } from '../src/modules/audit/audit.service.js';
+import { CALORIE_TIERS, type TCalorieTier } from '../src/modules/catalog/calc/calorie-levels.js';
 import { dec } from '../src/modules/catalog/calc/decimal.js';
+import { MenusService } from '../src/modules/menus/menus.service.js';
 import { mealDays } from '../src/modules/pricing/calc/duration.js';
 import { MarginService } from '../src/modules/pricing/margin.service.js';
 
@@ -21,8 +24,8 @@ const ALLERGEN_CONTROLS: Record<string, 'ABSENT_FROM_SITE' | 'CONTROLLED' | 'NOT
   GLUTEN: 'CONTROLLED',
   MILK: 'CONTROLLED',
   EGGS: 'ABSENT_FROM_SITE',
-  FISH: 'ABSENT_FROM_SITE',
-  CRUSTACEANS: 'ABSENT_FROM_SITE',
+  FISH: 'CONTROLLED',
+  CRUSTACEANS: 'CONTROLLED',
   MOLLUSCS: 'ABSENT_FROM_SITE',
   PEANUTS: 'ABSENT_FROM_SITE',
   SOYBEANS: 'ABSENT_FROM_SITE',
@@ -44,71 +47,26 @@ const HOLDING: Record<string, number> = {
   'demo-jogurt-ovas': 30,
   'demo-jogurt-banana': 30,
   'demo-banana-orasi': 24,
+  'demo-ovsena-vegan': 60,
+  'demo-piletina-avokado-dorucak': 60,
+  'demo-piletina-kinoa-dorucak': 60,
+  'demo-piletina-jogurt': 30,
+  'demo-losos-kinoa': 60,
+  'demo-losos-avokado': 60,
+  'demo-skampi-kinoa': 60,
+  'demo-avokado-orasi': 60,
 };
-
-const PROGRAMS = [
-  {
-    code: 'BALANCED',
-    name: 'Balansirano',
-    description: 'Raznovrsni obroci sa mesom, ribom i povrćem.',
-    sortOrder: 10,
-  },
-  { code: 'VEGETARIAN', name: 'Vegetarijanski', description: 'Bez mesa i ribe.', sortOrder: 20 },
-  {
-    code: 'PROTEIN',
-    name: 'Više proteina',
-    description: 'Obroci sa više proteina (nije medicinski program).',
-    sortOrder: 30,
-  },
-];
-
-const PACKAGES = [
-  {
-    code: 'LUNCH',
-    name: 'Ručak',
-    description: 'Jedan glavni obrok dnevno.',
-    rank: 10,
-    slots: ['LUNCH'],
-  },
-  {
-    code: 'DUO',
-    name: 'Duo',
-    description: 'Doručak i ručak.',
-    rank: 20,
-    slots: ['BREAKFAST', 'LUNCH'],
-  },
-  {
-    code: 'TRIO',
-    name: 'Trio',
-    description: 'Doručak, ručak i večera.',
-    rank: 30,
-    slots: ['BREAKFAST', 'LUNCH', 'DINNER'],
-  },
-  {
-    code: 'COMPLETE',
-    name: 'Komplet',
-    description: 'Tri obroka i dve užine.',
-    rank: 40,
-    slots: ['BREAKFAST', 'SNACK_1', 'LUNCH', 'SNACK_2', 'DINNER'],
-  },
-];
-
-/** ADR 029: a one-day trial and plans of 1 or 3 weeks (5 or 7 meal days a week). */
-const DURATIONS = [
-  {
-    code: 'TRIAL1',
-    label: 'Probni dan',
-    consumptionDays: 1,
-    weeks: null,
-    isTrial: true,
-    sortOrder: 10,
-  },
-  { code: 'W1', label: '7 dana', consumptionDays: 7, weeks: 1, isTrial: false, sortOrder: 20 },
-  { code: 'W3', label: '21 dan', consumptionDays: 21, weeks: 3, isTrial: false, sortOrder: 30 },
-];
 
 /** DEMO list price per meal (gross RSD) and multipliers; raised to the margin floor if needed. */
 const MEAL_PRICE: Record<string, number> = { BREAKFAST: 420, SNACK: 240, LUNCH: 720, DINNER: 680 };
+/** Bigger portions cost more, but less than in proportion: work and delivery stay the same. */
+const LEVEL_FACTOR: Record<TCalorieTier, number> = {
+  KCAL_1300: 0.86,
+  KCAL_1600: 0.92,
+  KCAL_2000: 1,
+  KCAL_2600: 1.16,
+  KCAL_3000: 1.28,
+};
 const DURATION_FACTOR: Record<string, number> = { TRIAL1: 1.1, W1: 1, W3: 0.94 };
 const MODE_FACTOR: Record<string, number> = {
   DAILY: 1,
@@ -158,25 +116,59 @@ const MODES = [
   },
 ];
 
+/** The first two alternate as the day's default; the rest serve the other programs. */
 const MENU_OPTIONS: Record<string, string[]> = {
-  BREAKFAST: ['demo-ovsena-kasa', 'demo-jogurt-ovas'],
-  SNACK_1: ['demo-jogurt-banana', 'demo-banana-orasi'],
-  LUNCH: ['demo-piletina-kinoa-avokado', 'demo-kinoa-salata'],
-  SNACK_2: ['demo-banana-orasi', 'demo-jogurt-banana'],
-  DINNER: ['demo-piletina-spanac', 'demo-topla-kinoa-povrce'],
+  BREAKFAST: [
+    'demo-ovsena-kasa',
+    'demo-jogurt-ovas',
+    'demo-ovsena-vegan',
+    'demo-piletina-avokado-dorucak',
+    'demo-piletina-kinoa-dorucak',
+  ],
+  SNACK_1: [
+    'demo-jogurt-banana',
+    'demo-banana-orasi',
+    'demo-avokado-orasi',
+    'demo-piletina-jogurt',
+  ],
+  LUNCH: [
+    'demo-piletina-kinoa-avokado',
+    'demo-kinoa-salata',
+    'demo-losos-kinoa',
+    'demo-losos-avokado',
+  ],
+  SNACK_2: [
+    'demo-banana-orasi',
+    'demo-jogurt-banana',
+    'demo-avokado-orasi',
+    'demo-piletina-jogurt',
+  ],
+  DINNER: ['demo-piletina-spanac', 'demo-topla-kinoa-povrce', 'demo-skampi-kinoa'],
 };
-const VEGETARIAN = new Set([
-  'demo-ovsena-kasa',
-  'demo-jogurt-ovas',
-  'demo-jogurt-banana',
-  'demo-banana-orasi',
-  'demo-kinoa-salata',
-  'demo-topla-kinoa-povrce',
-]);
+/** Programs each meal belongs to: every slot has at least one meal for each program (ADR 038). */
+const MEAL_PROGRAMS: Record<string, string[]> = {
+  'demo-ovsena-kasa': ['BALANCED', 'FISH', 'VEGETARIAN'],
+  'demo-jogurt-ovas': ['BALANCED', 'FISH', 'VEGETARIAN'],
+  'demo-ovsena-vegan': ['FISH', 'VEGAN', 'VEGETARIAN'],
+  'demo-piletina-avokado-dorucak': ['KETO'],
+  'demo-piletina-kinoa-dorucak': ['PROTEIN'],
+  'demo-piletina-jogurt': ['PROTEIN'],
+  'demo-jogurt-banana': ['BALANCED', 'FISH', 'VEGETARIAN'],
+  'demo-banana-orasi': ['BALANCED', 'FISH', 'VEGAN', 'VEGETARIAN'],
+  // Validated for two days as well, so every program has a snack in both delivery modes.
+  'demo-avokado-orasi': ['BALANCED', 'FISH', 'VEGAN', 'VEGETARIAN', 'KETO'],
+  'demo-piletina-kinoa-avokado': ['BALANCED', 'PROTEIN'],
+  'demo-kinoa-salata': ['BALANCED', 'VEGAN', 'VEGETARIAN'],
+  'demo-losos-kinoa': ['BALANCED', 'FISH'],
+  'demo-losos-avokado': ['FISH', 'KETO'],
+  'demo-piletina-spanac': ['BALANCED', 'PROTEIN', 'KETO'],
+  'demo-topla-kinoa-povrce': ['BALANCED', 'VEGAN', 'VEGETARIAN'],
+  'demo-skampi-kinoa': ['BALANCED', 'PROTEIN', 'FISH'],
+};
 
 const roundUp10 = (value: number) => Math.ceil(value / 10) * 10;
 
-/** DEMO prices for every package, duration, portion, delivery mode and 5/7 days a week. */
+/** DEMO prices for every package, duration, calorie level, delivery mode and 5/7 days a week. */
 const demoPriceRows = async (
   prisma: PrismaClient,
   cityId: string,
@@ -185,6 +177,7 @@ const demoPriceRows = async (
   const margins = new MarginService(prisma as never);
   const ctx = await margins.context(cityId, new Date());
   const packages = await prisma.packageTemplate.findMany({
+    where: { status: 'ACTIVE' },
     include: { slots: { include: { mealSlot: true } } },
   });
   const rows: Prisma.PackagePriceCreateManyPriceBookInput[] = [];
@@ -202,7 +195,7 @@ const demoPriceRows = async (
       0,
     );
     for (const duration of durations) {
-      for (const tier of ['STANDARD', 'LARGE'] as const) {
+      for (const tier of CALORIE_TIERS) {
         for (const mode of Object.keys(MODE_FACTOR)) {
           for (const daysPerWeek of [5, 7]) {
             const days = mealDays(duration, daysPerWeek);
@@ -211,8 +204,13 @@ const demoPriceRows = async (
               days *
               (DURATION_FACTOR[duration.code] ?? 1) *
               MODE_FACTOR[mode]! *
-              (tier === 'LARGE' ? 1.3 : 1);
-            const price = { vatRatePercent: dec('20'), portionTier: tier, durationDays: days };
+              LEVEL_FACTOR[tier];
+            const price = {
+              vatRatePercent: dec('20'),
+              portionTier: tier,
+              priceGroup: 'STANDARD' as const,
+              durationDays: days,
+            };
             const counts = margins.counts(
               shape,
               { ...price, daysPerWeek, deliveryMode: mode },
@@ -220,7 +218,11 @@ const demoPriceRows = async (
             );
             const floor = margins.minGross(shape, price, counts, ctx);
             if (!floor) continue; // no approved recipe cost for this tier → no price offered
-            const gross = roundUp10(Math.max(list, Number(floor.toString()) * 1.03));
+            // The floor scales with the duration too, or every price on it would cost the same per day.
+            const longest = DURATION_FACTOR.W3!;
+            const safe =
+              Number(floor.toString()) * 1.03 * ((DURATION_FACTOR[duration.code] ?? 1) / longest);
+            const gross = roundUp10(Math.max(list, safe));
             rows.push({
               packageTemplateId: pkg.id,
               durationId: duration.id,
@@ -238,6 +240,53 @@ const demoPriceRows = async (
   return rows;
 };
 
+/** Delivery modes with their periods and first windows; returns the meal slots by code. */
+export const seedDeliveryModes = async (prisma: PrismaClient, serviceAreaId: string) => {
+  const slots = new Map((await prisma.mealSlot.findMany()).map((s) => [s.code, s]));
+
+  for (const m of MODES) {
+    await prisma.deliveryModeSetting.upsert({
+      where: { serviceAreaId_mode: { serviceAreaId, mode: m.mode } },
+      update: {},
+      create: {
+        serviceAreaId,
+        mode: m.mode,
+        isEnabled: true,
+        minHoldingHours: m.minHoldingHours,
+        orderLeadHours: m.orderLeadHours,
+        description: m.description,
+        storageNote: m.storageNote,
+      },
+    });
+    for (const [i, p] of m.periods.entries()) {
+      const exists = await prisma.deliveryPeriod.findUnique({
+        where: { serviceAreaId_mode_code: { serviceAreaId, mode: m.mode, code: p.code } },
+      });
+      if (exists) continue;
+      await prisma.deliveryPeriod.create({
+        data: {
+          serviceAreaId,
+          mode: m.mode,
+          code: p.code,
+          name: p.name,
+          sortOrder: (i + 1) * 10,
+          slots: { create: p.slots.map((code) => ({ mealSlotId: slots.get(code)!.id })) },
+          windows: {
+            create: p.windows.map(([start, end, offset]) => ({
+              startMinute: start!,
+              endMinute: end!,
+              dayOffset: offset ?? m.dayOffset,
+              weekdays: ALL_DAYS,
+              maxStops: 500,
+            })),
+          },
+        },
+      });
+    }
+  }
+  return slots;
+};
+
 export const seedPricing = async (prisma: PrismaClient) => {
   const city = await prisma.city.findUniqueOrThrow({ where: { slug: 'kragujevac' } });
   const area = await prisma.serviceArea.findFirstOrThrow({
@@ -249,6 +298,7 @@ export const seedPricing = async (prisma: PrismaClient) => {
   });
   // DEMO approval so the full flow can be tried locally. A real kitchen is approved only after
   // the food-safety review described in docs/food-safety.
+  const demoKitchens = await prisma.kitchen.findMany({ where: { name: { startsWith: 'DEMO' } } });
   await prisma.kitchen.update({
     where: { id: kitchen.id },
     data: { isActive: true, safetyStatus: 'APPROVED' },
@@ -270,6 +320,16 @@ export const seedPricing = async (prisma: PrismaClient) => {
     });
   }
 
+  // The fish program brings fish and shellfish into kitchens seeded before it (ADR 038).
+  await prisma.kitchenAllergenCapability.updateMany({
+    where: {
+      kitchenId: { in: demoKitchens.map((k) => k.id) },
+      allergen: { code: { in: ['FISH', 'CRUSTACEANS'] } },
+      control: 'ABSENT_FROM_SITE',
+    },
+    data: { control: 'CONTROLLED' },
+  });
+
   const versions = await prisma.recipeVersion.findMany({
     where: { status: 'APPROVED' },
     include: { recipe: true },
@@ -278,83 +338,25 @@ export const seedPricing = async (prisma: PrismaClient) => {
   for (const [slug, hours] of Object.entries(HOLDING)) {
     const version = versionBySlug.get(slug);
     if (!version) continue;
-    const exists = await prisma.recipeKitchenCapability.findFirst({
-      where: { kitchenId: kitchen.id, recipeVersionId: version.id, revokedAt: null },
-    });
-    if (exists) continue;
-    await prisma.recipeKitchenCapability.create({
-      data: {
-        kitchenId: kitchen.id,
-        recipeVersionId: version.id,
-        validatedHoldingHours: hours,
-        evidence: 'DEMO vrednost — nije validacija procesa',
-      },
-    });
-  }
-
-  const slots = new Map((await prisma.mealSlot.findMany()).map((s) => [s.code, s]));
-
-  for (const m of MODES) {
-    await prisma.deliveryModeSetting.upsert({
-      where: { serviceAreaId_mode: { serviceAreaId: area.id, mode: m.mode } },
-      update: {},
-      create: {
-        serviceAreaId: area.id,
-        mode: m.mode,
-        isEnabled: true,
-        minHoldingHours: m.minHoldingHours,
-        orderLeadHours: m.orderLeadHours,
-        description: m.description,
-        storageNote: m.storageNote,
-      },
-    });
-    for (const [i, p] of m.periods.entries()) {
-      const exists = await prisma.deliveryPeriod.findUnique({
-        where: { serviceAreaId_mode_code: { serviceAreaId: area.id, mode: m.mode, code: p.code } },
+    for (const k of demoKitchens) {
+      const data = { kitchenId: k.id, recipeVersionId: version.id };
+      const exists = await prisma.recipeKitchenCapability.findFirst({
+        where: { ...data, revokedAt: null },
       });
       if (exists) continue;
-      await prisma.deliveryPeriod.create({
+      await prisma.recipeKitchenCapability.create({
         data: {
-          serviceAreaId: area.id,
-          mode: m.mode,
-          code: p.code,
-          name: p.name,
-          sortOrder: (i + 1) * 10,
-          slots: { create: p.slots.map((code) => ({ mealSlotId: slots.get(code)!.id })) },
-          windows: {
-            create: p.windows.map(([start, end, offset]) => ({
-              startMinute: start!,
-              endMinute: end!,
-              dayOffset: offset ?? m.dayOffset,
-              weekdays: ALL_DAYS,
-              maxStops: 500,
-            })),
-          },
+          ...data,
+          validatedHoldingHours: hours,
+          evidence: 'DEMO vrednost — nije validacija procesa',
         },
       });
     }
   }
 
-  for (const p of PROGRAMS) {
-    await prisma.dietProgram.upsert({ where: { code: p.code }, update: {}, create: p });
-  }
-  for (const p of PACKAGES) {
-    const exists = await prisma.packageTemplate.findUnique({ where: { code: p.code } });
-    if (exists) continue;
-    await prisma.packageTemplate.create({
-      data: {
-        code: p.code,
-        name: p.name,
-        description: p.description,
-        status: 'ACTIVE',
-        displayRank: p.rank,
-        slots: { create: p.slots.map((code) => ({ mealSlotId: slots.get(code)!.id })) },
-      },
-    });
-  }
-  for (const d of DURATIONS) {
-    await prisma.planDuration.upsert({ where: { code: d.code }, update: {}, create: d });
-  }
+  const slots = await seedDeliveryModes(prisma, area.id);
+
+  // Programs, packages and durations on offer come from the migrations (ADR 029, ADR 038).
 
   if (!(await prisma.costAssumptionSet.findFirst({ where: { kitchenId: kitchen.id } }))) {
     await prisma.costAssumptionSet.create({
@@ -375,13 +377,21 @@ export const seedPricing = async (prisma: PrismaClient) => {
   }
 
   // A DEMO price book per city with a kitchen: created when there is none, and replaced when the
-  // open one has no prices for a duration now on offer (ADR 029: 7 and 21 days, trial day).
+  // open one has no prices by calorie level (ADR 038).
   const durations = await prisma.planDuration.findMany({ where: { isActive: true } });
-  const cities = await prisma.city.findMany({ where: { kitchens: { some: {} } } });
+  const cities = await prisma.city.findMany({
+    where: { kitchens: { some: { name: { startsWith: 'DEMO' } } } },
+  });
   for (const c of cities) {
     const open = await prisma.priceBook.findFirst({
       where: { cityId: c.id, status: 'PUBLISHED', effectiveTo: null },
-      include: { prices: { select: { durationId: true } }, zoneSurcharges: true },
+      include: {
+        prices: {
+          where: { portionTier: { in: [...CALORIE_TIERS] } },
+          select: { durationId: true },
+        },
+        zoneSurcharges: true,
+      },
     });
     const priced = new Set(open?.prices.map((p) => p.durationId));
     if (open && durations.every((d) => priced.has(d.id))) continue;
@@ -404,7 +414,7 @@ export const seedPricing = async (prisma: PrismaClient) => {
     const book = await prisma.priceBook.create({
       data: {
         cityId: c.id,
-        name: open ? `${c.name} — DEMO cenovnik (7 i 21 dan)` : `${c.name} — DEMO cenovnik`,
+        name: open ? `${c.name} — DEMO cenovnik (po kalorijama)` : `${c.name} — DEMO cenovnik`,
         status: 'DRAFT',
         defaultVatRatePercent: '20.00',
         notes: 'DEMO cene. PDV stopu mora potvrditi računovođa.',
@@ -439,7 +449,7 @@ export const seedPricing = async (prisma: PrismaClient) => {
     },
   });
 
-  await seedMenu(prisma, kitchen.id, versionBySlug, slots);
+  for (const k of demoKitchens) await seedMenu(prisma, k.id, versionBySlug, slots);
 };
 
 /** Combined meals of the demo rotation: several recipes served together (ADR 025). */
@@ -448,8 +458,9 @@ const COMBOS: Record<string, string[][]> = {
 };
 
 /**
- * Publishes a DEMO menu: a 14-day rotation from this week's Monday that repeats until a
- * successor is published (ADR 025), unless the kitchen already has a published menu.
+ * Publishes a DEMO menu: a 14-day rotation that repeats until a successor is published (ADR 025).
+ * The first one runs from this week's Monday. A menu without meals by calorie level (ADR 038), or
+ * one that ends, gets a successor through the real publication, which re-plans open days.
  */
 const seedMenu = async (
   prisma: PrismaClient,
@@ -458,39 +469,41 @@ const seedMenu = async (
   slots: Map<string, { id: string }>,
 ) => {
   const today = localDateOf(new Date());
-  const monday = addDays(today, 1 - isoWeekday(today));
-  // A demo kitchen always has an open-ended rotation. A menu converted from the earlier
-  // date-based cycles (ADR 025) ends on a date: the successor starts the day after it.
-  const open = await prisma.menuCycle.findFirst({
-    where: { kitchenId, status: 'PUBLISHED', endDate: null },
+  const current = await prisma.menuCycle.findFirst({
+    where: {
+      kitchenId,
+      status: 'PUBLISHED',
+      endDate: null,
+      days: { some: { options: { some: { portionTiers: { has: 'KCAL_2000' } } } } },
+    },
   });
-  if (open) return;
-  const lastEnding = await prisma.menuCycle.findFirst({
+  if (current) return;
+  const earlier = await prisma.menuCycle.findFirst({
     where: { kitchenId, status: 'PUBLISHED' },
-    orderBy: { endDate: 'desc' },
+    orderBy: { startDate: 'desc' },
   });
-  const after = lastEnding?.endDate ? addDays(fromDbDate(lastEnding.endDate), 1) : null;
-  const start = after && after > monday ? after : monday;
+  // Not before a menu that is already announced for a later date.
+  const planned = earlier?.startDate ? addDays(fromDbDate(earlier.startDate), 1) : today;
+  const tomorrow = addDays(today, 1);
   const programs = new Map((await prisma.dietProgram.findMany()).map((p) => [p.code, p.id]));
   const length = 14;
   const cycle = await prisma.menuCycle.create({
-    data: { kitchenId, name: 'DEMO meni (14 dana, ponavlja se)', lengthDays: length },
+    data: { kitchenId, name: 'DEMO meni po programima (14 dana, ponavlja se)', lengthDays: length },
   });
-  const tags = (slugs: readonly string[]) =>
-    slugs.some((slug) => !VEGETARIAN.has(slug))
-      ? {
-          create: ['BALANCED', 'PROTEIN']
-            .filter((c) => programs.has(c))
-            .map((c) => ({ programId: programs.get(c)! })),
-        }
-      : undefined;
+  // A combined meal belongs to the programs all its recipes belong to.
+  const tags = (slugs: readonly string[]) => ({
+    create: [...programs]
+      .filter(([code]) => slugs.every((slug) => MEAL_PROGRAMS[slug]?.includes(code)))
+      .map(([, programId]) => ({ programId })),
+  });
   for (let i = 0; i < length; i += 1) {
     const day = await prisma.menuDay.create({
       data: { menuCycleId: cycle.id, kitchenId, dayIndex: i + 1 },
     });
     for (const [slotCode, slugs] of Object.entries(MENU_OPTIONS)) {
       // Alternate the order so the "default" dish changes from day to day.
-      const ordered = i % 2 === 0 ? slugs : [...slugs].reverse();
+      const [a, b, ...others] = slugs;
+      const ordered = i % 2 === 0 ? slugs : [b!, a!, ...others];
       const options = [...ordered.map((slug) => [slug]), ...(COMBOS[slotCode] ?? [])];
       for (const [priority, items] of options.entries()) {
         const ids = items.map((slug) => versions.get(slug)?.id);
@@ -501,8 +514,8 @@ const seedMenu = async (
             mealSlotId: slots.get(slotCode)!.id,
             portionTiers:
               items.length === 1 && items[0] === 'demo-piletina-kinoa-avokado'
-                ? ['STANDARD', 'LARGE']
-                : ['STANDARD'],
+                ? ['STANDARD', 'LARGE', ...CALORIE_TIERS]
+                : ['STANDARD', ...CALORIE_TIERS],
             defaultPriority: (priority + 1) * 10,
             items: {
               create: ids.map((recipeVersionId, sortOrder) => ({
@@ -516,8 +529,19 @@ const seedMenu = async (
       }
     }
   }
+  if (earlier) {
+    const menus = new MenusService(prisma as never, new AuditService(prisma as never));
+    await menus.publish(
+      cycle.id,
+      { startDate: planned > tomorrow ? planned : tomorrow },
+      null as never,
+      undefined as never,
+    );
+    return;
+  }
+  const monday = addDays(today, 1 - isoWeekday(today));
   await prisma.menuCycle.update({
     where: { id: cycle.id },
-    data: { status: 'PUBLISHED', publishedAt: new Date(), startDate: toDbDate(start) },
+    data: { status: 'PUBLISHED', publishedAt: new Date(), startDate: toDbDate(monday) },
   });
 };

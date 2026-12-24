@@ -61,32 +61,24 @@ export const AdminShell = ({ companyName, children }: TAdminShellProps) => {
     },
   });
   // A convenience only: the API authorizes every request.
-  const categories: TDashboardCategory[] = [
-    ...ADMIN_NAV,
-    ...(devMailbox.data || devPush.data
-      ? [
-          {
-            key: 'dev',
-            title: 'Razvoj',
-            icon: ICON_PATHS.code,
-            items: [
-              ...(devMailbox.data
-                ? [{ href: '/dev-mailbox' as Route, label: 'Razvojno sanduče' }]
-                : []),
-              ...(devPush.data
-                ? [{ href: '/dev-push' as Route, label: 'Razvojna obaveštenja' }]
-                : []),
-            ],
-          },
-        ]
+  const devItems = [
+    ...(devMailbox.data
+      ? [{ href: '/dev-mailbox' as Route, label: 'Razvojno sanduče', group: 'Razvoj' }]
       : []),
-    ACCOUNT_NAV,
-  ]
+    ...(devPush.data
+      ? [{ href: '/dev-push' as Route, label: 'Razvojna obaveštenja', group: 'Razvoj' }]
+      : []),
+  ];
+  const categories: TDashboardCategory[] = [...ADMIN_NAV, ACCOUNT_NAV]
     .map((group) => ({
       key: group.key,
       label: group.title,
       icon: group.icon,
-      items: group.items.filter((item) => can('permission' in item ? item.permission : undefined)),
+      hideInRail: group.hideInRail,
+      items: [
+        ...group.items.filter((item) => can(item.permission)),
+        ...(group.key === 'system' ? devItems : []),
+      ],
     }))
     .filter((group) => group.items.length > 0);
 

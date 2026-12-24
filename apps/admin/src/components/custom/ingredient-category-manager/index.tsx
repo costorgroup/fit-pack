@@ -9,6 +9,7 @@ import { CATALOG_KEYS, errorMessage, fieldError, plural } from '@/lib/catalog';
 import { useIngredientCategories } from '@/lib/ingredient-categories';
 import { useCan } from '@/lib/session';
 import { SMuted, SRow, SStack } from '../catalog-layout';
+import { PageAction } from '../page-action';
 import { ConfirmDialog } from '../confirm-dialog';
 
 const EMPTY = { name: '', description: '', sortOrder: '100' };
@@ -198,9 +199,9 @@ export const IngredientCategoryManager = () => {
   return (
     <SStack>
       {canEdit && (
-        <SRow>
+        <PageAction>
           <Button onClick={() => openForm(null)}>Nova kategorija</Button>
-        </SRow>
+        </PageAction>
       )}
       <Table caption="Kategorije namirnica">
         <thead>

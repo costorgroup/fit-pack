@@ -68,7 +68,7 @@ describe('pilot simulation', () => {
     }[] = [];
     for (let i = 0; i < 16; i += 1) {
       const method = i % 3 === 0 ? 'COD' : 'CARD';
-      const pkg = i % 4 === 1 ? 'TRIO' : 'LUNCH';
+      const pkg = i % 4 === 1 ? 'PART_BL' : 'PART_LD';
       const allergens = i % 5 === 2 ? ['MILK'] : [];
       const a = await ops.activated(allergens, { method, pkg });
       const sub = await prisma.subscription.findUniqueOrThrow({ where: { id: a.subscriptionId } });
@@ -138,9 +138,7 @@ describe('pilot simulation', () => {
       (n: number, b: { plannedPortions: number }) => n + b.plannedPortions,
       0,
     );
-    expect(portions).toBe(
-      customers.filter((c) => c !== X).reduce((n, c) => n + (c.i % 4 === 1 ? 3 : 1), 0),
-    );
+    expect(portions).toBe(customers.filter((c) => c !== X).length * 3);
 
     // ── Dispatch: 15 boxes, two routes, two drivers ──────────────────────────────
     const boxes = (
@@ -383,7 +381,7 @@ describe('pilot simulation', () => {
         status: 'DELIVERED',
       },
     });
-    const fUnits = customers[8]!.i % 4 === 1 ? 3 : 1;
+    const fUnits = 3; // one day of a partial package
     expect(unitsDelivered).toBe(portions - fUnits);
     expect(
       await prisma.packageUnit.count({ where: { userId: fOrder.userId, status: 'DISCARDED' } }),

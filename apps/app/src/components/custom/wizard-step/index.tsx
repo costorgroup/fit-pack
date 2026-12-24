@@ -3,6 +3,7 @@
 import { t } from '@fitpack/i18n';
 import { Alert, Button, FoodIllustration, Icon } from '@fitpack/ui-web';
 import { useEffect } from 'react';
+import { MoreBelow } from './more-below';
 import {
   SBody,
   SBubble,
@@ -33,6 +34,7 @@ export const WizardStep = ({
   onSubmit,
   onBack,
   secondary,
+  moreHint = true,
   wide = false,
 }: TWizardStepProps) => {
   useEffect(() => {
@@ -54,6 +56,7 @@ export const WizardStep = ({
         </SHeader>
         {error && <Alert tone="danger">{error}</Alert>}
         {children && <SBody>{children}</SBody>}
+        {moreHint && <MoreBelow />}
       </SScreen>
       <SFooter>
         <SFooterInner>

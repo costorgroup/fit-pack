@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsBoolean, IsIn, IsInt, IsNumber, IsOptional, Matches, Max, Min } from 'class-validator';
+import { CALORIE_TIERS } from '../../catalog/calc/calorie-levels.js';
 
 export const SEXES = ['MALE', 'FEMALE', 'UNSPECIFIED'] as const;
 export const DAILY_ACTIVITIES = ['SEDENTARY', 'LIGHT', 'ACTIVE', 'VERY_ACTIVE'] as const;
@@ -90,6 +91,8 @@ export class NutritionTargetsDto {
   @ApiProperty() fatG: number;
   @ApiProperty() carbsG: number;
   @ApiProperty({ enum: GOALS }) appliedGoal: string;
+  @ApiProperty({ description: 'False when no calorie deficit is advised' })
+  deficitAdvised: boolean;
   @ApiProperty({ type: [String] }) notes: string[];
 }
 
@@ -114,19 +117,24 @@ export class NutritionDto {
   consentOutdated: boolean;
 }
 
-export class PackageFitDto {
-  @ApiProperty() packageTemplateId: string;
-  @ApiProperty() packageName: string;
-  @ApiProperty({ enum: ['STANDARD', 'LARGE'] }) portionTier: string;
-  @ApiProperty() estimatedKcal: number;
-  @ApiProperty() coveragePercent: number;
+export class LevelFitDto {
+  @ApiProperty({ enum: CALORIE_TIERS }) portionTier: (typeof CALORIE_TIERS)[number];
+  @ApiProperty() kcal: number;
+  @ApiProperty({ enum: ['LOSE', 'MAINTAIN', 'GAIN'], description: 'Effect on body weight' })
+  effect: 'LOSE' | 'MAINTAIN' | 'GAIN';
+  @ApiProperty({ description: 'Compared with maintenance, e.g. -15 = 15% less' })
+  differencePercent: number;
+  @ApiProperty({ description: 'Below the safe minimum, or a deficit where none is advised' })
+  notAdvised: boolean;
 }
 
 export class NutritionRecommendationDto {
   @ApiProperty() available: boolean;
   @ApiProperty({ type: String, nullable: true }) message: string | null;
   @ApiProperty({ type: Number, nullable: true }) targetKcal: number | null;
-  @ApiProperty({ type: [PackageFitDto] }) options: PackageFitDto[];
-  @ApiProperty({ type: PackageFitDto, nullable: true }) recommended: PackageFitDto | null;
-  @ApiProperty({ description: 'Menu days the calorie averages come from' }) basedOnDays: number;
+  @ApiProperty({ type: Number, nullable: true }) maintenanceKcal: number | null;
+  @ApiProperty({ type: [LevelFitDto], description: 'Every calorie level for this person' })
+  levels: LevelFitDto[];
+  @ApiProperty({ enum: CALORIE_TIERS, nullable: true, type: String })
+  recommendedTier: (typeof CALORIE_TIERS)[number] | null;
 }

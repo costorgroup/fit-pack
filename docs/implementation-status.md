@@ -150,8 +150,8 @@ Decisions: ADR 008 (publishing workflow, cost layers, margin guardrail, quote) a
   card; shared labels/helpers in `@fitpack/contracts`.
 - **Admin UI**: Meniji (list + editor), Paketi i programi, Bezbednost kuhinje, Načini i termini,
   Cenovnici (list + editor with live margin preview), Troškovi i marže, Promocije.
-- **Website**: `/pricing` and `/weekly-menu` render published data on the server (ISR 5 min);
-  `/meal-plans` canonicalises to `/pricing`.
+- **Website**: `/meal-plans` and `/weekly-menu` render published data on the server (ISR 5 min);
+  `/pricing` redirects to `/meal-plans` (ADR 042).
 - **API**: `/v1/admin/{kitchens…, programs, menus…, menu-options, menu-days, packages,
 durations, promotions, price-books…, package-prices, service-areas…, delivery-windows}`,
   `/v1/public/{menus, plans, meal-slots, programs}`, `/v1/me/{menu, plan-options}`,
@@ -1074,3 +1074,85 @@ Decisions are in ADR 034 (no migration, no code change in the SMTP adapter).
   centred in its hover ring.
 - **Verified:** measured in a browser (avatar 0 px off centre; one request for a typed word; input
   and button bottoms equal); the whole desktop e2e suite passes (36 tests, one worker).
+
+## Diet programs, calorie packages, partial package, five plan lengths ✅ (2026-12-23)
+
+Decisions are in ADR 038 (migrations `20261223090000_calorie_portion_tiers` and
+`20261223090100_diet_programs_calorie_packages`).
+
+- **Programs:** Raznovrsno, Visokoproteinsko, Riblje, Vegansko, Vegetarijansko, Keto, each with a
+  protein/carbs/fat split; the last four never default to a meal from outside the program.
+- **Packages:** 1600–3000 kcal for men and 1300–2600 kcal for women, marked for losing, keeping or
+  gaining weight from the customer's own data, with one recommended; full day or partial (two
+  meals of three and a snack).
+- **Lengths:** test day, one week and three weeks, the last two without or with weekends.
+- **Admin:** calorie portions of a recipe in one click, "Popuni cene" in a draft price book, macros
+  and strictness of a program, kind of a package.
+- **Verified:** unit and integration tests; e2e of the whole wizard to a paid plan (desktop and
+  phone size); the upgrade with demo data on a copy of the development database.
+- **Not verified:** the mobile app on a device or simulator (types, lint and unit tests only).
+
+## The real menu: 91 recipes, market prices, meal photos ✅ (2026-12-23)
+
+Decisions are in ADR 039 (migration `20261224090000_recipe_photo`; `pnpm db:menu` installs it).
+
+- **Menu:** 19 breakfasts, 24 lunches, 24 dinners and 24 snacks in a repeating 14-day rotation; at
+  least two choices per diet for every meal of every day, fish or meat for the mixed diet.
+- **Photos:** 78 free pictures with their authors; 13 meals use a placeholder.
+- **Demo menu:** its recipes are retired and its ingredients hidden; past orders keep them.
+- **Verified:** unit tests of the menu; installation on a copy of the development database, on an
+  empty one and twice in a row; the browser suite on desktop and phone size.
+- **Open:** suppliers' declarations, holding
+  times, test cooking, the kitchens' allergen procedures; the mobile app on a device.
+
+## Price groups, price list for Kragujevac, `pnpm dev` ✅ (2026-12-24)
+
+- **Prices (ADR 040, migration `20261224100000_price_groups`):** two price groups of diets in the
+  price book, quotes, renewals, website, apps and admin; the approved list is published for
+  Kragujevac with `pnpm db:prices`. Kraljevo is switched off.
+- **`pnpm dev`** starts the local database when it is not running and says when dev servers from an
+  earlier run are still there; `pnpm dev:stop` stops those.
+- **Verified:** unit and integration tests, the browser suite on desktop and phone size, a cold
+  start of `pnpm dev`. The mobile app was not tried on a device.
+
+## Weekly menu page, snacks as one choice ✅ (2026-12-24)
+
+- **Website:** one day of one diet at a time (diet pills, day select), compact cards per meal.
+- **Snacks (ADR 041):** both snacks are chosen from one list, on the website, in the customer app
+  and in the mobile app; no migration.
+- **Verified:** unit and integration tests; the purchase and the snack choice in a browser on
+  desktop and phone size. The mobile app was not tried on a device.
+
+## Launch delivery, new home page, English website ✅ (2026-12-24)
+
+- **Delivery (ADR 044, `pnpm db:delivery`):** one delivery a day in Kragujevac, the evening before
+  or in the morning; two circles, up to 5 km included and up to 10 km with a surcharge.
+- **Website:** new home page from published data (dishes, prices, delivery, testimonials), a top bar
+  with the phone and the language switch, English under `/en` (migration
+  `20261225090000_testimonials_english`, `pnpm db:english`).
+- **Verified:** unit and integration tests; website suite and the purchase with one delivery mode
+  in a browser on desktop and phone size.
+- **Open:** the support phone, real testimonials with consent, a review of
+  the English texts; the customer app and the mobile app are in Serbian only; the mobile app on a device.
+
+## Contact channels, contact form, home page in motion ✅ (2026-12-24)
+
+- **ADR 045, migration `20261226090000_contact_channels`:** phone, Viber, WhatsApp, networks and store
+  links from admin; the contact form of the website lands in the support inbox.
+- **Delivery beyond 5 km:** 100 RSD per delivery, only in the quote; the website names no amount.
+- **Website:** home page without boxes, a section with the mobile app, stronger contrast.
+- **Food safety and allergens pages:** published text beside an example label; an overview of dishes
+  by allergen (ingredients only, not a safety promise) above the policy and its draft notice.
+- **Verified:** unit and integration tests; website suite and the purchase in a browser on desktop
+  and phone size.
+- **Open:** real contacts, store links, testimonials; the mobile app on a device.
+
+## Setup wizard, address search, admin by topic ✅ (2026-12-24)
+
+- **ADR 046, no migration.** Setup in six sections with a fixed step panel, foods left out grouped by
+  category, search by street and number, delivery zones on the map (web and mobile app; the
+  website's delivery page has the search too).
+- **Admin:** nine categories, one topic per page, create and edit in dialogs.
+- **Address suggestions (ADR 047, migration `20261227090000_city_streets`):** while typing, from our
+  own list of streets and house numbers (`pnpm db:addresses`).
+- **Open:** the mobile app on a device.

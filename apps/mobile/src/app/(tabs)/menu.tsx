@@ -1,6 +1,6 @@
 import styled from '@emotion/native';
 import { unwrap } from '@fitpack/api-client';
-import { formatLocalDate } from '@fitpack/contracts';
+import { choiceHint, formatLocalDate } from '@fitpack/contracts';
 import { Alert, Chip } from '@fitpack/ui-native';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -65,7 +65,9 @@ const MenuScreen = () => {
         );
         return [
           <SSlotTitle key={`${slot.code}-t`} accessibilityRole="header">
-            {slot.label}
+            {offered.length > 0
+              ? `${slot.label} · ${choiceHint(slot.choose, offered.length)}`
+              : slot.label}
           </SSlotTitle>,
           offered.length === 0 ? (
             <Alert

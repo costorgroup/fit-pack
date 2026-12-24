@@ -7,12 +7,13 @@ import { Alert, Button, Checkbox, Input, Skeleton } from '@fitpack/ui-web';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { Route } from 'next';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { api } from '@/lib/api';
 import { publicEnv } from '@/lib/env';
 import { applyApiError } from '@/lib/form-errors';
 import { useActiveLegalDocuments } from '@/lib/legal';
+import { savePlanIntent } from '@/lib/plan-intent';
 import { homeFor } from '@/lib/routes';
 import { useRedirectIfSignedIn } from '@/lib/session';
 import { SExternalLink, SForm, SLead, SLinks, STextLink, STitle } from '../form-layout';
@@ -22,6 +23,8 @@ export const RegisterForm = () => {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
   useRedirectIfSignedIn((me) => router.replace(homeFor(me.onboardingState)));
+  // Also for a signed-in customer who has not finished the questions.
+  useEffect(() => savePlanIntent(new URLSearchParams(window.location.search)), []);
   const legal = useActiveLegalDocuments();
   const required = (legal.data ?? []).filter((doc) => doc.requiredAction !== 'NONE');
   const [agreed, setAgreed] = useState<Record<string, boolean>>({});

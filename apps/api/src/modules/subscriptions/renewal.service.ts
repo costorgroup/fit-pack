@@ -23,12 +23,14 @@ import { APP_CONFIG } from '../../config/config.module.js';
 import type { TAppConfig } from '../../config/env.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import { EmailOutboxService } from '../email/email-outbox.service.js';
+import { priceForGroup } from '../pricing/calc/price-group.js';
 import { mealDays } from '../pricing/calc/duration.js';
 import { consumptionDates, type TDaysPerWeek } from '../pricing/calc/schedule.js';
 import { effectivePriceBook } from '../pricing/price-books.service.js';
 import { QuotesService } from '../pricing/quotes.service.js';
 import { NotificationCenterService } from '../push/notification-center.service.js';
 import type { RenewalBannerDto, RenewalDto } from './dto/renewal.dto.js';
+import type { TCalorieTier } from '../catalog/calc/calorie-levels.js';
 
 type TDb = Prisma.TransactionClient | PrismaService;
 
@@ -215,7 +217,10 @@ export class RenewalService implements OnModuleInit, OnModuleDestroy {
         : null;
     const orderBy = deadline && deadline > now ? deadline : null;
     const book = await effectivePriceBook(this.prisma, address.cityId, now);
-    const cells = book
+    const program = sub.programId
+      ? await this.prisma.dietProgram.findUnique({ where: { id: sub.programId } })
+      : null;
+    const rows = book
       ? await this.prisma.packagePrice.findMany({
           where: {
             priceBookId: book.id,
@@ -229,6 +234,13 @@ export class RenewalService implements OnModuleInit, OnModuleDestroy {
           orderBy: { duration: { sortOrder: 'asc' } },
         })
       : [];
+    const cells = [...new Set(rows.map((r) => r.durationId))].flatMap(
+      (id) =>
+        priceForGroup(
+          rows.filter((r) => r.durationId === id),
+          program?.priceGroup ?? 'STANDARD',
+        ) ?? [],
+    );
     if (cells.length === 0 || !mode?.isEnabled) {
       return refuse('Ovaj paket se trenutno ne nudi za vašu adresu. Izaberite novi u Paketima.');
     }
@@ -276,7 +288,8 @@ export class RenewalService implements OnModuleInit, OnModuleDestroy {
         addressId: sub.addressId,
         packageTemplateId: sub.packageTemplateId,
         durationId,
-        portionTier: sub.portionTier,
+        // `status` offers a renewal only when the plan's size is still priced.
+        portionTier: sub.portionTier as TCalorieTier,
         deliveryMode: sub.deliveryMode as 'DAILY',
         daysPerWeek: sub.daysPerWeek as 5 | 7,
         programId: sub.programId,
@@ -391,7 +404,7 @@ export class RenewalService implements OnModuleInit, OnModuleDestroy {
           userId: sub.userId,
           template: 'renewal_reminder',
           title: s.trial
-            ? 'Nastavite posle probnog dana'
+            ? 'Nastavite posle test dana'
             : lastCall
               ? 'Poslednji dan za obnovu bez pauze'
               : 'Paket se uskoro završava',

@@ -1,4 +1,4 @@
-import { formatLocalDate, PORTION_TIER_LABELS } from '@fitpack/contracts';
+import { formatLocalDate, macrosText, PORTION_TIER_LABELS } from '@fitpack/contracts';
 import { Alert, Card } from '@fitpack/ui-native';
 import { formatRsd } from '@fitpack/utils';
 import { SDivider, SHeading, SLabel, SRow, SStack, STotal, STotalLabel, SValue } from './styles';
@@ -12,8 +12,16 @@ export const QuoteSummary = ({ quote, maxDeliveries = 3 }: TQuoteSummaryProps) =
     ['Paket', `${quote.packageName} · ${quote.durationLabel}`],
     [
       'Porcija i dani',
-      `${PORTION_TIER_LABELS[quote.portionTier as 'STANDARD' | 'LARGE']} · ${quote.daysPerWeek === 7 ? 'svaki dan, i vikendom' : 'radnim danima'}`,
+      `${quote.portionLabel ?? PORTION_TIER_LABELS[quote.portionTier]} · ${quote.daysPerWeek === 7 ? 'svaki dan, i vikendom' : 'radnim danima'}`,
     ],
+    ...(quote.dailyNutrition
+      ? [
+          [
+            'Dnevno, okvirno',
+            `${quote.dailyNutrition.kcal} kcal · ${macrosText(quote.dailyNutrition)}`,
+          ] as [string, string],
+        ]
+      : []),
     ['Dostava', `${quote.deliveryModeLabel} · ${quote.dropCount} dostava`],
     ['Obroci', `${quote.mealCount} u ${quote.consumptionDays} dana`],
     ['Prvi dan obroka', formatLocalDate(quote.firstConsumptionDate)],
@@ -56,7 +64,7 @@ export const QuoteSummary = ({ quote, maxDeliveries = 3 }: TQuoteSummaryProps) =
           </SLabel>
           <SLabel>
             {quote.isTrial
-              ? 'Probni dan se plaća jednom i ne obnavlja se. Posle njega birate paket od 7 ili 21 dan.'
+              ? 'Test dan se plaća jednom i ne obnavlja se. Posle njega birate paket od 7 ili 21 dan.'
               : 'Cena važi za ovaj period. Sledeći period plaća se po ceni važećoj u trenutku obnove; o promeni cene obaveštavamo vas pre obnove.'}
           </SLabel>
         </SStack>

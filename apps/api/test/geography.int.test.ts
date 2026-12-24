@@ -3,6 +3,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Prisma } from '../src/generated/prisma/client.js';
 import { PrismaService } from '../src/database/prisma.service.js';
+import { streetKey } from '../src/modules/geography/address-text.js';
 import { createTestApp } from './helpers.js';
 import { createVerifiedCustomer } from './int-helpers.js';
 
@@ -76,12 +77,27 @@ describe('serviceability', () => {
       .get('/v1/public/serviceability')
       .query(INSIDE)
       .expect(200);
-    expect(inside.body).toMatchObject({ serviceable: true, zoneName: 'Test zona' });
+    expect(inside.body).toMatchObject({
+      serviceable: true,
+      zoneName: 'Test zona',
+      surcharge: '0.00',
+    });
     const outside = await request(server())
       .get('/v1/public/serviceability')
       .query(OUTSIDE)
       .expect(200);
     expect(outside.body).toEqual({ serviceable: false });
+  });
+
+  it('publishes the outlines of active zones, without their internal names', async () => {
+    const res = await request(server())
+      .get('/v1/public/delivery-zones')
+      .query({ city: 'int-test-city' })
+      .expect(200);
+    expect(res.body.length).toBeGreaterThan(0);
+    expect(Object.keys(res.body[0])).toEqual(['geometry', 'surcharge']);
+    expect(res.body[0].surcharge).toBe('0.00');
+    expect(res.body[0].geometry.type).toBe('Polygon');
   });
 
   it('ignores zones of paused service areas', async () => {
@@ -90,6 +106,11 @@ describe('serviceability', () => {
     });
     await prisma.serviceArea.update({ where: { id: area.id }, data: { status: 'PAUSED' } });
     try {
+      const outlines = await request(server())
+        .get('/v1/public/delivery-zones')
+        .query({ city: 'int-test-city' })
+        .expect(200);
+      expect(outlines.body).toEqual([]);
       const res = await request(server())
         .get('/v1/public/serviceability')
         .query(INSIDE)
@@ -214,5 +235,43 @@ describe('onboarding drafts', () => {
       .send({ displayName: 'Ivana P.' })
       .expect(200);
     expect(edited.body.state).toBe('PREFERENCES');
+  });
+
+  it('address suggestions: streets while typing, then numbers, nothing for another city', async () => {
+    const city = await prisma.city.findUniqueOrThrow({ where: { slug: 'int-test-city' } });
+    await prisma.cityStreet.deleteMany({ where: { cityId: city.id } });
+    const at = { lat: 10.5, lng: 10.5 };
+    for (const [name, numbers] of [
+      ['Ćirila i Metodija', ['1']],
+      ['Save Kovačevića', ['25', '2', '25a']],
+    ] as const)
+      await prisma.cityStreet.create({
+        data: {
+          cityId: city.id,
+          name,
+          searchKey: streetKey(name),
+          ...at,
+          houses: {
+            create: numbers.map((number) => ({ number, sortNumber: parseInt(number, 10), ...at })),
+          },
+        },
+      });
+    const search = (query: object) =>
+      request(server()).get('/v1/public/address-search').query(query);
+    const found = async (query: string) =>
+      (await search({ city: 'int-test-city', query }).expect(200)).body.map(
+        (a: { street: string; houseNumber: string | null }) =>
+          [a.street, a.houseNumber].filter(Boolean).join(' '),
+      );
+    expect(await found('kov')).toEqual(['Save Kovačevića']);
+    expect(await found('save kovacevica 25')).toEqual([
+      'Save Kovačevića 25',
+      'Save Kovačevića 25a',
+    ]);
+    // An unknown number still leads to the street.
+    expect(await found('save kovacevica 99')).toEqual(['Save Kovačevića']);
+    expect(await found('nema je')).toEqual([]);
+    expect((await search({ city: 'nema-ga', query: 'save' }).expect(200)).body).toEqual([]);
+    await search({ city: 'int-test-city', query: ' a ' }).expect(422);
   });
 });

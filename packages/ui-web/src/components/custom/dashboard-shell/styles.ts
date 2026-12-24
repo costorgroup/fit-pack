@@ -25,11 +25,7 @@ export const SLayout = styled.div<{ $subnav: boolean }>`
   min-height: 100vh;
 
   ${({ theme }) => desktop(theme)} {
-    display: grid;
-    grid-template-columns: ${({ $subnav }) =>
-      $subnav
-        ? `${RAIL_WIDTH}px ${SUBNAV_WIDTH}px minmax(0, 1fr)`
-        : `${RAIL_WIDTH}px minmax(0, 1fr)`};
+    padding-left: ${({ $subnav }) => ($subnav ? RAIL_WIDTH + SUBNAV_WIDTH : RAIL_WIDTH)}px;
   }
 `;
 
@@ -44,13 +40,14 @@ export const SRail = styled.aside`
   display: none;
 
   ${({ theme }) => desktop(theme)} {
-    position: sticky;
-    top: 0;
+    /* Fixed, not sticky: it also stays put when a Mac bounces past the edge of the page. */
+    position: fixed;
+    inset: 0 auto 0 0;
     z-index: ${({ theme }) => theme.zIndex.header};
     display: flex;
     flex-direction: column;
     align-items: center;
-    height: 100vh;
+    width: ${RAIL_WIDTH}px;
     padding: ${({ theme }) => theme.spacing[5]} 0 ${({ theme }) => theme.spacing[4]};
     ${({ theme }) => railSurface(theme)}
   }
@@ -234,12 +231,15 @@ export const SSubNav = styled.nav`
   display: none;
 
   ${({ theme }) => desktop(theme)} {
-    position: sticky;
-    top: 0;
+    position: fixed;
+    inset: 0 auto 0 ${RAIL_WIDTH}px;
+    z-index: 1;
     display: flex;
     flex-direction: column;
-    height: 100vh;
+    width: ${SUBNAV_WIDTH}px;
     overflow-y: auto;
+    /* Scrolling a long list to its end does not go on to the page. */
+    overscroll-behavior: contain;
     ${({ theme }) => railSurface(theme)}
   }
 `;
@@ -270,11 +270,22 @@ export const SSubList = styled.ul`
   padding: 0 ${({ theme }) => theme.spacing[3]} ${({ theme }) => theme.spacing[6]};
   list-style: none;
 
+  > li[data-heading] {
+    padding: ${({ theme }) => theme.spacing[4]} ${({ theme }) => theme.spacing[4]}
+      ${({ theme }) => theme.spacing[1]};
+    color: ${({ theme }) => theme.colors.text.muted};
+    font-size: 12px;
+    font-weight: ${({ theme }) => theme.typography.weights.bold};
+    &:first-of-type {
+      padding-top: 0;
+    }
+  }
+
   a {
     display: flex;
     align-items: center;
     gap: ${({ theme }) => theme.spacing[3]};
-    min-height: 44px;
+    min-height: 40px;
     padding: 0 ${({ theme }) => theme.spacing[4]};
     border-radius: ${({ theme }) => theme.radii.full};
     color: ${({ theme }) => theme.colors.text.secondary};
@@ -379,8 +390,16 @@ export const SPills = styled.nav`
   overflow-x: auto;
   scrollbar-width: none;
 
+  li {
+    flex-shrink: 0;
+    list-style: none;
+  }
+  li[data-heading] {
+    display: none;
+  }
   a {
     flex-shrink: 0;
+    white-space: nowrap;
     display: inline-flex;
     align-items: center;
     min-height: 40px;

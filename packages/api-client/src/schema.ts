@@ -643,6 +643,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/public/delivery-zones': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Outlines of the active delivery zones of a city */
+    get: operations['listDeliveryZones'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/public/address-search': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Suggestions for a partly typed street and number, with their coordinates */
+    get: operations['searchAddress'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/public/serviceability': {
     parameters: {
       query?: never;
@@ -2431,6 +2465,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/admin/price-books/{id}/fill': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Prices from costs and a target margin */
+    post: operations['fillPriceBook'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/admin/price-books/{id}/preview': {
     parameters: {
       query?: never;
@@ -3188,6 +3239,54 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/admin/content/testimonials': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['listTestimonialsAdmin'];
+    put?: never;
+    post: operations['createTestimonial'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/content/testimonials/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['updateTestimonial'];
+    post?: never;
+    delete: operations['deleteTestimonial'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/content/contact': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['getContactChannels'];
+    put: operations['updateContactChannels'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/public/pages/{slug}': {
     parameters: {
       query?: never;
@@ -3228,6 +3327,22 @@ export interface paths {
       cookie?: never;
     };
     get: operations['getPublicFaq'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/public/testimonials': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['listTestimonials'];
     put?: never;
     post?: never;
     delete?: never;
@@ -3342,6 +3457,23 @@ export interface paths {
     get?: never;
     put?: never;
     post: operations['rejectPrivacyRequest'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/public/contact': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Message from the website to support */
+    post: operations['sendContactForm'];
     delete?: never;
     options?: never;
     head?: never;
@@ -5819,10 +5951,29 @@ export interface components {
       /** @example 20.9114 */
       centerLng: number;
     };
+    PublicDeliveryZoneDto: {
+      /** @description GeoJSON Polygon/MultiPolygon [lng, lat] */
+      geometry: {
+        [key: string]: unknown;
+      };
+      /** @description Extra gross RSD per delivery; "0.00" = none */
+      surcharge: string;
+    };
+    FoundAddressDto: {
+      street: string;
+      /** @description null: only the street was found */
+      houseNumber: string | null;
+      /** @description Set when the name is not unique */
+      district: string | null;
+      lat: number;
+      lng: number;
+    };
     ServiceabilityDto: {
       serviceable: boolean;
       cityId?: string;
       zoneName?: string;
+      /** @description Extra gross RSD per delivery; "0.00" = none */
+      surcharge?: string;
     };
     AdminZoneDto: {
       id: string;
@@ -6083,7 +6234,7 @@ export interface components {
       programId: string | null;
       packageTemplateId: string | null;
       /** @enum {string|null} */
-      portionTier: 'STANDARD' | 'LARGE' | null;
+      portionTier: 'KCAL_1300' | 'KCAL_1600' | 'KCAL_2000' | 'KCAL_2600' | 'KCAL_3000' | null;
       daysPerWeek: number | null;
       /** @enum {string|null} */
       deliveryMode: 'MULTIPLE_DAILY' | 'DAILY' | 'EVERY_TWO_DAYS' | null;
@@ -6135,12 +6286,7 @@ export interface components {
     MealsStepDto: {
       packageTemplateId: string;
       /** @enum {string} */
-      portionTier: 'STANDARD' | 'LARGE';
-      /**
-       * @description 5 = weekdays only, 7 = every day
-       * @enum {number}
-       */
-      daysPerWeek: 5 | 7;
+      portionTier: 'KCAL_1300' | 'KCAL_1600' | 'KCAL_2000' | 'KCAL_2600' | 'KCAL_3000';
     };
     DeliveryModeStepDto: {
       /** @enum {string} */
@@ -6154,7 +6300,19 @@ export interface components {
     };
     PackageStepDto: {
       durationId: string;
+      /**
+       * @description 5 = weekdays only, 7 = every day
+       * @enum {number}
+       */
+      daysPerWeek: 5 | 7;
       promoCode?: string | null;
+    };
+    QuoteNutritionDto: {
+      /** @description Planned energy of the package per day */
+      kcal: number;
+      proteinG: number;
+      carbsG: number;
+      fatG: number;
     };
     QuoteLineDto: {
       code: string;
@@ -6183,7 +6341,17 @@ export interface components {
       /** @description One-day trial (ADR 029): not renewed */
       isTrial?: boolean;
       /** @enum {string} */
-      portionTier: 'STANDARD' | 'LARGE';
+      portionTier:
+        | 'STANDARD'
+        | 'LARGE'
+        | 'KCAL_1300'
+        | 'KCAL_1600'
+        | 'KCAL_2000'
+        | 'KCAL_2600'
+        | 'KCAL_3000';
+      /** @description Portion size in words (absent on quotes before ADR 038) */
+      portionLabel?: string;
+      dailyNutrition?: components['schemas']['QuoteNutritionDto'];
       /** @enum {string} */
       deliveryMode: 'MULTIPLE_DAILY' | 'DAILY' | 'EVERY_TWO_DAYS';
       deliveryModeLabel: string;
@@ -6775,6 +6943,8 @@ export interface components {
       mealCategory: 'BREAKFAST' | 'LUNCH' | 'DINNER' | 'SNACK' | 'COMPONENT';
       illustration: string | null;
       svgMarkup: string | null;
+      /** @description Path of the photo on the API host (/media/meals/…) */
+      photoPath: string | null;
       /** @description Ingredients and sub-recipes in the latest version */
       lineCount: number;
       /** @description Steps in the latest version */
@@ -6793,6 +6963,8 @@ export interface components {
     };
     CreateRecipeDto: {
       name: string;
+      /** @description English name (website) */
+      nameEn?: string | null;
       /** @enum {string} */
       mealCategory: 'BREAKFAST' | 'LUNCH' | 'DINNER' | 'SNACK' | 'COMPONENT';
       description?: string | null;
@@ -6807,17 +6979,24 @@ export interface components {
       id: string;
       slug: string;
       name: string;
+      nameEn: string | null;
       description: string | null;
       /** @enum {string} */
       mealCategory: 'BREAKFAST' | 'LUNCH' | 'DINNER' | 'SNACK' | 'COMPONENT';
       illustration: string | null;
       svgMarkup: string | null;
+      /** @description Path of the photo on the API host (/media/meals/…) */
+      photoPath: string | null;
+      /** @description Photo author and licence */
+      photoCredit: string | null;
       /** @description Only drafts so far: the whole recipe can be deleted */
       canDelete: boolean;
       versions: components['schemas']['VersionSummaryDto'][];
     };
     UpdateRecipeDto: {
       name?: string;
+      /** @description English name (website) */
+      nameEn?: string | null;
       /** @enum {string} */
       mealCategory?: 'BREAKFAST' | 'LUNCH' | 'DINNER' | 'SNACK' | 'COMPONENT';
       description?: string | null;
@@ -6865,7 +7044,14 @@ export interface components {
     RecipePortionDto: {
       id: string;
       /** @enum {string} */
-      tier: 'STANDARD' | 'LARGE';
+      tier:
+        | 'STANDARD'
+        | 'LARGE'
+        | 'KCAL_1300'
+        | 'KCAL_1600'
+        | 'KCAL_2000'
+        | 'KCAL_2600'
+        | 'KCAL_3000';
       multiplier: string;
       finishedWeightGrams: string | null;
       packaging: components['schemas']['PortionPackagingDto'][];
@@ -6873,7 +7059,14 @@ export interface components {
     CostSnapshotDto: {
       portionId: string;
       /** @enum {string} */
-      tier: 'STANDARD' | 'LARGE';
+      tier:
+        | 'STANDARD'
+        | 'LARGE'
+        | 'KCAL_1300'
+        | 'KCAL_1600'
+        | 'KCAL_2000'
+        | 'KCAL_2600'
+        | 'KCAL_3000';
       asOf: string;
       foodCost: string;
       packagingCost: string;
@@ -6890,6 +7083,7 @@ export interface components {
       recipeId: string;
       recipeName: string;
       recipeSlug: string;
+      recipeNameEn: string | null;
       recipeDescription: string | null;
       recipeIllustration: string | null;
       recipeSvgMarkup: string | null;
@@ -6954,7 +7148,14 @@ export interface components {
     };
     PortionInputDto: {
       /** @enum {string} */
-      tier: 'STANDARD' | 'LARGE';
+      tier:
+        | 'STANDARD'
+        | 'LARGE'
+        | 'KCAL_1300'
+        | 'KCAL_1600'
+        | 'KCAL_2000'
+        | 'KCAL_2600'
+        | 'KCAL_3000';
       /** @example 1.0000 */
       multiplier: string;
       /** @example 420.00 */
@@ -7024,7 +7225,14 @@ export interface components {
     PortionAnalysisDto: {
       portionId: string;
       /** @enum {string} */
-      tier: 'STANDARD' | 'LARGE';
+      tier:
+        | 'STANDARD'
+        | 'LARGE'
+        | 'KCAL_1300'
+        | 'KCAL_1600'
+        | 'KCAL_2000'
+        | 'KCAL_2600'
+        | 'KCAL_3000';
       multiplier: string;
       finishedWeightGrams: string | null;
       foodCost: string | null;
@@ -7064,6 +7272,8 @@ export interface components {
       name: string;
       illustration: string | null;
       svgMarkup: string | null;
+      /** @description Ingredient category */
+      category: string | null;
     };
     PublicAllergenDto: {
       code: string;
@@ -7133,6 +7343,8 @@ export interface components {
       carbsG: number;
       /** @enum {string} */
       appliedGoal: 'LOSE' | 'MAINTAIN' | 'GAIN';
+      /** @description False when no calorie deficit is advised */
+      deficitAdvised: boolean;
       notes: string[];
     };
     BodyMeasurementDto: {
@@ -7193,22 +7405,29 @@ export interface components {
       /** @description "Nothing changed": ask again after the interval */
       snooze?: boolean;
     };
-    PackageFitDto: {
-      packageTemplateId: string;
-      packageName: string;
+    LevelFitDto: {
       /** @enum {string} */
-      portionTier: 'STANDARD' | 'LARGE';
-      estimatedKcal: number;
-      coveragePercent: number;
+      portionTier: 'KCAL_1300' | 'KCAL_1600' | 'KCAL_2000' | 'KCAL_2600' | 'KCAL_3000';
+      kcal: number;
+      /**
+       * @description Effect on body weight
+       * @enum {string}
+       */
+      effect: 'LOSE' | 'MAINTAIN' | 'GAIN';
+      /** @description Compared with maintenance, e.g. -15 = 15% less */
+      differencePercent: number;
+      /** @description Below the safe minimum, or a deficit where none is advised */
+      notAdvised: boolean;
     };
     NutritionRecommendationDto: {
       available: boolean;
       message: string | null;
       targetKcal: number | null;
-      options: components['schemas']['PackageFitDto'][];
-      recommended: components['schemas']['PackageFitDto'] | null;
-      /** @description Menu days the calorie averages come from */
-      basedOnDays: number;
+      maintenanceKcal: number | null;
+      /** @description Every calorie level for this person */
+      levels: components['schemas']['LevelFitDto'][];
+      /** @enum {string|null} */
+      recommendedTier: 'KCAL_1300' | 'KCAL_1600' | 'KCAL_2000' | 'KCAL_2600' | 'KCAL_3000' | null;
     };
     ReadyQuoteDto: {
       quoteId: string;
@@ -7331,6 +7550,17 @@ export interface components {
       code: string;
       name: string;
       description: string;
+      /** @description Planned share of energy; the three add up to 100 */
+      proteinPercent: number;
+      carbsPercent: number;
+      fatPercent: number;
+      /** @description Default meals only ever come from this program */
+      isStrict: boolean;
+      /**
+       * @description Which prices this diet pays (ADR 040)
+       * @enum {string}
+       */
+      priceGroup: 'STANDARD' | 'PLUS';
       sortOrder: number;
       isActive: boolean;
     };
@@ -7340,12 +7570,24 @@ export interface components {
       name: string;
       description: string;
       sortOrder?: number;
+      proteinPercent?: number;
+      carbsPercent?: number;
+      fatPercent?: number;
+      isStrict?: boolean;
+      /** @enum {string} */
+      priceGroup?: 'STANDARD' | 'PLUS';
     };
     UpdateProgramDto: {
       name?: string;
       description?: string;
       sortOrder?: number;
       isActive?: boolean;
+      proteinPercent?: number;
+      carbsPercent?: number;
+      fatPercent?: number;
+      isStrict?: boolean;
+      /** @enum {string} */
+      priceGroup?: 'STANDARD' | 'PLUS';
     };
     MenuCycleSummaryDto: {
       id: string;
@@ -7379,7 +7621,17 @@ export interface components {
       mealCategory: string;
       illustration: string | null;
       svgMarkup: string | null;
-      tiers: ('STANDARD' | 'LARGE')[];
+      /** @description Path of the photo on the API host (/media/meals/…) */
+      photoPath: string | null;
+      tiers: (
+        | 'STANDARD'
+        | 'LARGE'
+        | 'KCAL_1300'
+        | 'KCAL_1600'
+        | 'KCAL_2000'
+        | 'KCAL_2600'
+        | 'KCAL_3000'
+      )[];
     };
     AllergenSetDto: {
       contains: string[];
@@ -7393,7 +7645,15 @@ export interface components {
       name: string | null;
       displayName: string;
       items: components['schemas']['MenuOptionItemAdminDto'][];
-      portionTiers: ('STANDARD' | 'LARGE')[];
+      portionTiers: (
+        | 'STANDARD'
+        | 'LARGE'
+        | 'KCAL_1300'
+        | 'KCAL_1600'
+        | 'KCAL_2000'
+        | 'KCAL_2600'
+        | 'KCAL_3000'
+      )[];
       priceSupplement: string;
       defaultPriority: number;
       capacityLimit: number | null;
@@ -7460,7 +7720,17 @@ export interface components {
       mealCategory: string;
       illustration: string | null;
       svgMarkup: string | null;
-      tiers: ('STANDARD' | 'LARGE')[];
+      /** @description Path of the photo on the API host (/media/meals/…) */
+      photoPath: string | null;
+      tiers: (
+        | 'STANDARD'
+        | 'LARGE'
+        | 'KCAL_1300'
+        | 'KCAL_1600'
+        | 'KCAL_2000'
+        | 'KCAL_2600'
+        | 'KCAL_3000'
+      )[];
       holdingHours: number | null;
       allergens: components['schemas']['AllergenSetDto'] | null;
     };
@@ -7471,7 +7741,15 @@ export interface components {
       recipeVersionIds: string[];
       name?: string | null;
       /** @description Default: tiers every recipe has */
-      portionTiers?: ('STANDARD' | 'LARGE')[];
+      portionTiers?: (
+        | 'STANDARD'
+        | 'LARGE'
+        | 'KCAL_1300'
+        | 'KCAL_1600'
+        | 'KCAL_2000'
+        | 'KCAL_2600'
+        | 'KCAL_3000'
+      )[];
       /**
        * @description Gross RSD per portion
        * @example 0.00
@@ -7488,7 +7766,15 @@ export interface components {
       mealSlotId?: string;
       recipeVersionIds?: string[];
       name?: string | null;
-      portionTiers?: ('STANDARD' | 'LARGE')[];
+      portionTiers?: (
+        | 'STANDARD'
+        | 'LARGE'
+        | 'KCAL_1300'
+        | 'KCAL_1600'
+        | 'KCAL_2000'
+        | 'KCAL_2600'
+        | 'KCAL_3000'
+      )[];
       /** @example 0.00 */
       priceSupplement?: string | null;
       defaultPriority?: number;
@@ -7519,6 +7805,8 @@ export interface components {
       name: string;
       illustration: string | null;
       svgMarkup: string | null;
+      /** @description Path of the photo on the API host (/media/meals/…) */
+      photoPath: string | null;
       finishedWeightGrams: string | null;
     };
     AllergenLabelDto: {
@@ -7553,14 +7841,30 @@ export interface components {
       recipeSlug: string;
       /** @description Recipe names joined with " + " unless named by staff */
       name: string;
+      /** @description English name (website) */
+      nameEn: string | null;
       description: string | null;
       /** @description Recipes served together */
       items: components['schemas']['MenuOptionItemDto'][];
       illustration: string | null;
       svgMarkup: string | null;
+      /** @description Path of the photo on the API host (/media/meals/…) */
+      photoPath: string | null;
+      /** @description Photo author and licence */
+      photoCredit: string | null;
       /** @description Tagged with the customer's program (preferred default) */
       inProgram: boolean;
-      portionTiers: ('STANDARD' | 'LARGE')[];
+      /** @description Programs that offer it; empty = every program */
+      programIds: string[];
+      portionTiers: (
+        | 'STANDARD'
+        | 'LARGE'
+        | 'KCAL_1300'
+        | 'KCAL_1600'
+        | 'KCAL_2000'
+        | 'KCAL_2600'
+        | 'KCAL_3000'
+      )[];
       priceSupplement: string;
       contains: components['schemas']['AllergenLabelDto'][];
       mayContain: components['schemas']['AllergenLabelDto'][];
@@ -7576,6 +7880,9 @@ export interface components {
     MenuSlotDto: {
       code: string;
       label: string;
+      mealCategory: string;
+      /** @description Dishes a day includes (2 = both snacks from one list, ADR 041) */
+      choose: number;
       options: components['schemas']['MenuOptionDto'][];
     };
     MenuDayDto: {
@@ -7617,6 +7924,8 @@ export interface components {
       description: string;
       /** @enum {string} */
       status: 'DRAFT' | 'ACTIVE' | 'ARCHIVED';
+      /** @enum {string} */
+      kind: 'FULL_DAY' | 'PARTIAL';
       displayRank: number;
       slots: components['schemas']['PackageSlotDto'][];
       /** @description Meals per consumption day */
@@ -7633,6 +7942,8 @@ export interface components {
       description: string;
       /** @enum {string} */
       status: 'DRAFT' | 'ACTIVE' | 'ARCHIVED';
+      /** @enum {string} */
+      kind: 'FULL_DAY' | 'PARTIAL';
       displayRank: number;
       slots: components['schemas']['PackageSlotInputDto'][];
     };
@@ -7777,6 +8088,8 @@ export interface components {
       minGross: string | null;
     };
     PackagePriceDto: {
+      /** @enum {string} */
+      priceGroup: 'STANDARD' | 'PLUS';
       id: string;
       packageTemplateId: string;
       packageName: string;
@@ -7784,7 +8097,14 @@ export interface components {
       durationLabel: string;
       consumptionDays: number;
       /** @enum {string} */
-      portionTier: 'STANDARD' | 'LARGE';
+      portionTier:
+        | 'STANDARD'
+        | 'LARGE'
+        | 'KCAL_1300'
+        | 'KCAL_1600'
+        | 'KCAL_2000'
+        | 'KCAL_2600'
+        | 'KCAL_3000';
       /** @enum {string} */
       deliveryMode: 'MULTIPLE_DAILY' | 'DAILY' | 'EVERY_TWO_DAYS';
       daysPerWeek: number;
@@ -7798,11 +8118,20 @@ export interface components {
       amountPerDrop: string | null;
     };
     ReferenceCostDto: {
+      /** @enum {string} */
+      priceGroup: 'STANDARD' | 'PLUS';
       slotCode: string;
       slotLabel: string;
       /** @enum {string} */
-      tier: 'STANDARD' | 'LARGE';
-      /** @description Highest material cost (worst case) */
+      tier:
+        | 'STANDARD'
+        | 'LARGE'
+        | 'KCAL_1300'
+        | 'KCAL_1600'
+        | 'KCAL_2000'
+        | 'KCAL_2600'
+        | 'KCAL_3000';
+      /** @description Average material cost of the meals on the menu */
       cost: string | null;
       recipeCount: number;
     };
@@ -7848,11 +8177,16 @@ export interface components {
       packageTemplateId: string;
       durationId: string;
       /** @enum {string} */
-      portionTier: 'STANDARD' | 'LARGE';
+      portionTier: 'KCAL_1300' | 'KCAL_1600' | 'KCAL_2000' | 'KCAL_2600' | 'KCAL_3000';
       /** @enum {string} */
       deliveryMode: 'DAILY' | 'EVERY_TWO_DAYS';
       /** @enum {number} */
       daysPerWeek: 5 | 7;
+      /**
+       * @description Defaults to STANDARD
+       * @enum {string}
+       */
+      priceGroup?: 'STANDARD' | 'PLUS';
       /**
        * @description Gross RSD for the whole package
        * @example 8990.00
@@ -7863,6 +8197,20 @@ export interface components {
        * @example 20.00
        */
       vatRatePercent?: string | null;
+    };
+    FillPricesDto: {
+      /**
+       * @description Contribution margin; never below the kitchen minimum
+       * @example 35.00
+       */
+      targetMarginPercent: string;
+      /**
+       * @description Off plans of three weeks or longer
+       * @example 5.00
+       */
+      longPlanDiscountPercent?: string | null;
+      /** @description Also replace prices already in the book */
+      overwrite: boolean;
     };
     SetZoneSurchargeDto: {
       /**
@@ -7952,10 +8300,19 @@ export interface components {
       isActive: boolean;
     };
     PublicPlanPriceDto: {
+      /** @enum {string} */
+      priceGroup: 'STANDARD' | 'PLUS';
       durationLabel: string;
       consumptionDays: number;
       /** @enum {string} */
-      portionTier: 'STANDARD' | 'LARGE';
+      portionTier:
+        | 'STANDARD'
+        | 'LARGE'
+        | 'KCAL_1300'
+        | 'KCAL_1600'
+        | 'KCAL_2000'
+        | 'KCAL_2600'
+        | 'KCAL_3000';
       /** @enum {string} */
       deliveryMode: 'MULTIPLE_DAILY' | 'DAILY' | 'EVERY_TWO_DAYS';
       daysPerWeek: number;
@@ -7963,6 +8320,8 @@ export interface components {
       perDay: string;
     };
     PublicPlanDto: {
+      /** @enum {string} */
+      kind: 'FULL_DAY' | 'PARTIAL';
       code: string;
       name: string;
       description: string;
@@ -7978,11 +8337,19 @@ export interface components {
       available: boolean;
       unavailableReason: string | null;
     };
+    PublicWindowDto: {
+      startMinute: number;
+      endMinute: number;
+      /** @description −1 = the evening before, 0 = the day of the meals */
+      dayOffset: number;
+    };
     PublicPlansDto: {
       cityName: string;
       effectiveFrom: string | null;
       plans: components['schemas']['PublicPlanDto'][];
       modes: components['schemas']['PlanModeDto'][];
+      /** @description Windows of the daily delivery */
+      windows: components['schemas']['PublicWindowDto'][];
     };
     PlanPackageDto: {
       id: string;
@@ -7991,6 +8358,8 @@ export interface components {
       description: string;
       /** @enum {string} */
       status: 'DRAFT' | 'ACTIVE' | 'ARCHIVED';
+      /** @enum {string} */
+      kind: 'FULL_DAY' | 'PARTIAL';
       displayRank: number;
       slots: components['schemas']['PackageSlotDto'][];
       /** @description Meals per consumption day */
@@ -8013,10 +8382,19 @@ export interface components {
       windows: components['schemas']['PlanWindowDto'][];
     };
     PriceCellDto: {
+      /** @enum {string} */
+      priceGroup: 'STANDARD' | 'PLUS';
       packageTemplateId: string;
       durationId: string;
       /** @enum {string} */
-      portionTier: 'STANDARD' | 'LARGE';
+      portionTier:
+        | 'STANDARD'
+        | 'LARGE'
+        | 'KCAL_1300'
+        | 'KCAL_1600'
+        | 'KCAL_2000'
+        | 'KCAL_2600'
+        | 'KCAL_3000';
       /** @enum {string} */
       deliveryMode: 'MULTIPLE_DAILY' | 'DAILY' | 'EVERY_TWO_DAYS';
       daysPerWeek: number;
@@ -8042,7 +8420,7 @@ export interface components {
       packageTemplateId: string;
       durationId: string;
       /** @enum {string} */
-      portionTier: 'STANDARD' | 'LARGE';
+      portionTier: 'KCAL_1300' | 'KCAL_1600' | 'KCAL_2000' | 'KCAL_2600' | 'KCAL_3000';
       /** @enum {string} */
       deliveryMode: 'DAILY' | 'EVERY_TWO_DAYS';
       /** @enum {number} */
@@ -8183,6 +8561,8 @@ export interface components {
     DaySlotOptionsDto: {
       slotCode: string;
       slotLabel: string;
+      /** @description Slots of one kind share their dishes (both snacks, ADR 041) */
+      mealCategory: string;
       selectionId: string;
       selectionVersion: number;
       selectedOptionId: string | null;
@@ -8442,6 +8822,9 @@ export interface components {
       legalReviewedAt: string | null;
       legalReviewer: string | null;
       updatedAt: string;
+      titleEn: string | null;
+      summaryEn: string | null;
+      bodyEn: string | null;
     };
     SavePageDto: {
       slug: string;
@@ -8450,6 +8833,9 @@ export interface components {
       title: string;
       summary?: string;
       body: string;
+      titleEn?: string;
+      summaryEn?: string;
+      bodyEn?: string;
     };
     FaqEntryDto: {
       id: string;
@@ -8458,6 +8844,8 @@ export interface components {
       answer: string;
       sortOrder: number;
       isPublished: boolean;
+      questionEn: string | null;
+      answerEn: string | null;
     };
     SaveFaqDto: {
       category: string;
@@ -8465,6 +8853,41 @@ export interface components {
       answer: string;
       sortOrder: number;
       isPublished: boolean;
+      questionEn?: string;
+      answerEn?: string;
+    };
+    TestimonialDto: {
+      id: string;
+      authorName: string;
+      detail: string | null;
+      quote: string;
+      quoteEn: string | null;
+      consentConfirmed: boolean;
+      sortOrder: number;
+      isPublished: boolean;
+    };
+    SaveTestimonialDto: {
+      authorName: string;
+      detail?: string;
+      quote: string;
+      quoteEn?: string;
+      /** @description The customer agreed to have these words published */
+      consentConfirmed: boolean;
+      sortOrder: number;
+      isPublished: boolean;
+    };
+    ContactChannelsDto: {
+      supportPhone: string;
+      supportEmail: string;
+      viberPhone: string;
+      whatsappPhone: string;
+      instagramUrl: string;
+      facebookUrl: string;
+      tiktokUrl: string;
+      /** @description Only a published App Store listing */
+      appStoreUrl: string;
+      /** @description Only a published Google Play listing */
+      playStoreUrl: string;
     };
     PublicPageDto: {
       slug: string;
@@ -8477,6 +8900,16 @@ export interface components {
       publishedAt: string;
       /** @description Legal text not yet reviewed by counsel (show a notice) */
       pendingLegalReview: boolean;
+      titleEn: string | null;
+      summaryEn: string | null;
+      bodyEn: string | null;
+    };
+    PublicTestimonialDto: {
+      id: string;
+      authorName: string;
+      detail: string | null;
+      quote: string;
+      quoteEn: string | null;
     };
     NotificationPreferencesDto: {
       cutoffReminders: boolean;
@@ -8511,6 +8944,17 @@ export interface components {
     DecidePrivacyRequestDto: {
       note: string;
     };
+    ContactFormDto: {
+      name: string;
+      email: string;
+      phone?: string;
+      message: string;
+      /** @description Hidden from people; a filled one is dropped as spam */
+      website?: string;
+    };
+    ContactReceiptDto: {
+      received: boolean;
+    };
     SupportPersonDto: {
       id: string;
       name: string;
@@ -8520,7 +8964,7 @@ export interface components {
       /** @example 1042 */
       number: number;
       /** @enum {string} */
-      channel: 'EMAIL' | 'APP';
+      channel: 'EMAIL' | 'APP' | 'WEB';
       /** @enum {string} */
       status: 'OPEN' | 'WAITING_CUSTOMER' | 'RESOLVED';
       subject: string;
@@ -8568,7 +9012,7 @@ export interface components {
       /** @example 1042 */
       number: number;
       /** @enum {string} */
-      channel: 'EMAIL' | 'APP';
+      channel: 'EMAIL' | 'APP' | 'WEB';
       /** @enum {string} */
       status: 'OPEN' | 'WAITING_CUSTOMER' | 'RESOLVED';
       subject: string;
@@ -10028,6 +10472,11 @@ export interface components {
       logoDarkUrl: string | null;
       supportEmail: string | null;
       supportPhone: string | null;
+      viberPhone: string | null;
+      whatsappPhone: string | null;
+      instagramUrl: string | null;
+      facebookUrl: string | null;
+      tiktokUrl: string | null;
       /** @description Null until a verified App Store listing exists. */
       appStoreUrl: string | null;
       /** @description Null until a verified Google Play listing exists. */
@@ -10990,6 +11439,49 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['CityDto'][];
+        };
+      };
+    };
+  };
+  listDeliveryZones: {
+    parameters: {
+      query: {
+        city: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PublicDeliveryZoneDto'][];
+        };
+      };
+    };
+  };
+  searchAddress: {
+    parameters: {
+      query: {
+        city: string;
+        query: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FoundAddressDto'][];
         };
       };
     };
@@ -14279,6 +14771,31 @@ export interface operations {
       };
     };
   };
+  fillPriceBook: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FillPricesDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PriceBookDetailDto'];
+        };
+      };
+    };
+  };
   previewPackagePrice: {
     parameters: {
       query?: never;
@@ -15468,6 +15985,136 @@ export interface operations {
       };
     };
   };
+  listTestimonialsAdmin: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TestimonialDto'][];
+        };
+      };
+    };
+  };
+  createTestimonial: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveTestimonialDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TestimonialDto'][];
+        };
+      };
+    };
+  };
+  updateTestimonial: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveTestimonialDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TestimonialDto'][];
+        };
+      };
+    };
+  };
+  deleteTestimonial: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TestimonialDto'][];
+        };
+      };
+    };
+  };
+  getContactChannels: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ContactChannelsDto'];
+        };
+      };
+    };
+  };
+  updateContactChannels: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ContactChannelsDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ContactChannelsDto'];
+        };
+      };
+    };
+  };
   getPublicPage: {
     parameters: {
       query?: never;
@@ -15525,6 +16172,25 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['FaqEntryDto'][];
+        };
+      };
+    };
+  };
+  listTestimonials: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PublicTestimonialDto'][];
         };
       };
     };
@@ -15697,6 +16363,29 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['AdminPrivacyRequestDto'][];
+        };
+      };
+    };
+  };
+  sendContactForm: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ContactFormDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ContactReceiptDto'];
         };
       };
     };

@@ -1,24 +1,18 @@
 'use client';
 
 import { unwrap } from '@fitpack/api-client';
-import { Alert, Badge, Button, Card, Input, Select, Table } from '@fitpack/ui-web';
+import { Alert, Badge, Button, Input, Select, Table } from '@fitpack/ui-web';
 import type { Route } from 'next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { api } from '@/lib/api';
-import { errorLines, errorMessage, toDecimal } from '@/lib/catalog';
+import { errorMessage, toDecimal } from '@/lib/catalog';
 import { BOOK_STATUS_LABELS, formatDateTime, PLAN_KEYS } from '@/lib/plans';
 import { useCan } from '@/lib/session';
-import {
-  SGrid,
-  SMuted,
-  SRow,
-  SRowLink,
-  SSectionHeader,
-  SSectionTitle,
-  SStack,
-} from '../catalog-layout';
+import { SGrid, SMuted, SRow, SRowLink, SStack } from '../catalog-layout';
+import { FormModal } from '../form-modal';
+import { PageAction } from '../page-action';
 
 const CreateBook = ({ onDone }: { onDone: () => void }) => {
   const router = useRouter();
@@ -51,63 +45,50 @@ const CreateBook = ({ onDone }: { onDone: () => void }) => {
     },
   });
   return (
-    <Card as="section" padding="lg" aria-labelledby="new-book">
-      <SSectionHeader>
-        <SSectionTitle id="new-book">Novi nacrt cenovnika</SSectionTitle>
-      </SSectionHeader>
-      <SStack $gap={4}>
-        {create.isError && (
-          <Alert tone="danger">
-            {[errorMessage(create.error), ...errorLines(create.error)].join(' ')}
-          </Alert>
-        )}
-        <SGrid $min={220}>
-          <Select
-            label="Grad"
-            value={form.cityId}
-            placeholder="Izaberite"
-            onChange={(e) => setForm({ ...form, cityId: e.target.value, cloneFromId: '' })}
-            options={(cities.data ?? []).map((c) => ({ value: c.id, label: c.name }))}
-          />
-          <Input
-            label="Naziv"
-            value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
-          />
-          <Input
-            label="PDV (podrazumevani)"
-            endAdornment="%"
-            inputMode="decimal"
-            value={form.vat}
-            onChange={(e) => setForm({ ...form, vat: e.target.value })}
-            hint="Potvrđuje računovođa."
-          />
-          <Select
-            label="Kopiraj cene iz"
-            value={form.cloneFromId}
-            onChange={(e) => setForm({ ...form, cloneFromId: e.target.value })}
-            options={[
-              { value: '', label: '— prazan cenovnik —' },
-              ...(books.data ?? [])
-                .filter((b) => b.cityId === form.cityId)
-                .map((b) => ({ value: b.id, label: b.name })),
-            ]}
-          />
-        </SGrid>
-        <SRow>
-          <Button
-            onClick={() => create.mutate()}
-            loading={create.isPending}
-            disabled={!form.cityId || !form.name}
-          >
-            Napravi nacrt
-          </Button>
-          <Button variant="ghost" onClick={onDone}>
-            Otkaži
-          </Button>
-        </SRow>
-      </SStack>
-    </Card>
+    <FormModal
+      title="Novi cenovnik"
+      description="Pravi se nacrt; kupci vide cene tek kad ga objavite."
+      onClose={onDone}
+      onSubmit={() => create.mutate()}
+      submitLabel="Napravi nacrt"
+      submitting={create.isPending}
+      submitDisabled={!form.cityId || !form.name}
+      error={create.error}
+    >
+      <SGrid $min={220}>
+        <Select
+          label="Grad"
+          value={form.cityId}
+          placeholder="Izaberite"
+          onChange={(e) => setForm({ ...form, cityId: e.target.value, cloneFromId: '' })}
+          options={(cities.data ?? []).map((c) => ({ value: c.id, label: c.name }))}
+        />
+        <Input
+          label="Naziv"
+          value={form.name}
+          onChange={(e) => setForm({ ...form, name: e.target.value })}
+        />
+        <Input
+          label="PDV (podrazumevani)"
+          endAdornment="%"
+          inputMode="decimal"
+          value={form.vat}
+          onChange={(e) => setForm({ ...form, vat: e.target.value })}
+          hint="Potvrđuje računovođa."
+        />
+        <Select
+          label="Kopiraj cene iz"
+          value={form.cloneFromId}
+          onChange={(e) => setForm({ ...form, cloneFromId: e.target.value })}
+          options={[
+            { value: '', label: '— prazan cenovnik —' },
+            ...(books.data ?? [])
+              .filter((b) => b.cityId === form.cityId)
+              .map((b) => ({ value: b.id, label: b.name })),
+          ]}
+        />
+      </SGrid>
+    </FormModal>
   );
 };
 
@@ -121,15 +102,12 @@ export const PriceBookList = () => {
   });
   return (
     <SStack>
-      {creating ? (
-        <CreateBook onDone={() => setCreating(false)} />
-      ) : (
-        can('pricing.write') && (
-          <SRow>
-            <Button onClick={() => setCreating(true)}>Novi cenovnik</Button>
-          </SRow>
-        )
+      {can('pricing.write') && (
+        <PageAction>
+          <Button onClick={() => setCreating(true)}>Novi cenovnik</Button>
+        </PageAction>
       )}
+      {creating && <CreateBook onDone={() => setCreating(false)} />}
       {books.isError && <Alert tone="danger">{errorMessage(books.error)}</Alert>}
       <Table caption="Cenovnici" aria-busy={books.isFetching}>
         <thead>

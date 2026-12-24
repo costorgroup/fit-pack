@@ -56,7 +56,7 @@ describe('production, procurement, packing and traceability', () => {
     const dispatch = dayA.dispatch;
     const balanceBefore = await balance(a.subscriptionId);
 
-    // Preview: both meals, everything perishable short at that date.
+    // Preview: three meals each, everything perishable short at that date.
     const preview = (
       await admin
         .get(`/v1/admin/kitchens/${kitchenId}/production/preview?date=${dispatch}`)
@@ -69,7 +69,7 @@ describe('production, procurement, packing and traceability', () => {
       blocked: [],
       canLock: true,
     });
-    expect(preview.lines.reduce((n: number, l: { portions: number }) => n + l.portions, 0)).toBe(2);
+    expect(preview.lines.reduce((n: number, l: { portions: number }) => n + l.portions, 0)).toBe(6);
     expect(preview.needs.some((n: { shortage: string }) => Number(n.shortage) > 0)).toBe(true);
 
     // Lock: batches, requirements, IN_PRODUCTION days and exactly one CONSUME per day.
@@ -261,8 +261,8 @@ describe('production, procurement, packing and traceability', () => {
     });
     const boxA = mine.find((m) => m.orderNumber === subA.order.number)!;
     const boxB = mine.find((m) => m.orderNumber === subB.order.number)!;
-    expect(boxA.units).toHaveLength(1);
-    expect(boxB.units).toHaveLength(1);
+    expect(boxA.units).toHaveLength(3);
+    expect(boxB.units).toHaveLength(3);
     units.push(boxA.units[0]!.code, boxB.units[0]!.code);
 
     const wrong = await admin
@@ -274,7 +274,10 @@ describe('production, procurement, packing and traceability', () => {
         .post(`/v1/admin/manifests/${boxA.id}/scan`, { code: boxA.units[0]!.code })
         .expect(200)
     ).body;
-    expect(verified).toMatchObject({ status: 'VERIFIED', verifiedCount: 1 });
+    expect(verified).toMatchObject({ verifiedCount: 1 });
+    expect(verified.status).not.toBe('VERIFIED');
+    for (const u of boxA.units.slice(1))
+      await admin.post(`/v1/admin/manifests/${boxA.id}/scan`, { code: u.code }).expect(200);
     await admin
       .post(`/v1/admin/manifests/${boxA.id}/scan`, { code: boxA.units[0]!.code })
       .expect(200);
@@ -300,12 +303,14 @@ describe('production, procurement, packing and traceability', () => {
         where: { userId_allergenId: { userId: userB, allergenId: allergen.id } },
       });
     }
-    await admin.post(`/v1/admin/manifests/${boxB.id}/scan`, { code: unitB.code }).expect(200);
+    for (const u of boxB.units)
+      await admin.post(`/v1/admin/manifests/${boxB.id}/scan`, { code: u.code }).expect(200);
     expect(
       (await prisma.consumptionDay.findUniqueOrThrow({ where: { id: dayB.dayId } })).status,
     ).toBe('PACKED');
     const labels = (await admin.get(`/v1/admin/manifests/${boxA.id}/labels`).expect(200)).body;
-    expect(labels[0]).toMatchObject({ code: boxA.units[0]!.code, orderNumber: subA.order.number });
+    expect(labels.map((l: { code: string }) => l.code)).toContain(boxA.units[0]!.code);
+    expect(labels[0]).toMatchObject({ orderNumber: subA.order.number });
     expect(labels[0].batchCode).toMatch(/^B\d{6}-/);
 
     // Traceability both ways: unit → lots/suppliers, received lot → batch → customer.

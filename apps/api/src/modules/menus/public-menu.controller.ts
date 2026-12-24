@@ -9,14 +9,17 @@ import { loadPlanDraft } from '../onboarding/plan-draft.js';
 import {
   CustomerMenuDto,
   MealSlotDto,
+  MenuDayDto,
   MenuRangeQueryDto,
   ProgramDto,
   PublicMenuDto,
   PublicMenuQueryDto,
 } from './dto/menu.dto.js';
+import { groupSlots } from './calc/slot-pool.js';
 import { toMenuDays, toProfileSafety } from './menu-dto.mapper.js';
 import { MenuViewService } from './menu-view.service.js';
 import { kitchenForCustomer } from './safety-data.js';
+import { toProgramDto } from './program-dto.js';
 
 const range = (query: MenuRangeQueryDto) => {
   const from = query.from ?? localDateOf(new Date());
@@ -73,14 +76,7 @@ export class PublicMenuController {
       where: { isActive: true },
       orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
     });
-    return rows.map(({ id, code, name, description, sortOrder, isActive }) => ({
-      id,
-      code,
-      name,
-      description,
-      sortOrder,
-      isActive,
-    }));
+    return rows.map(toProgramDto);
   }
 
   @Get('public/menus')
@@ -100,8 +96,40 @@ export class PublicMenuController {
     });
     if (!kitchen) return { cityName: city.name, from, to, days: [] };
     const view = await this.menus.publishedMenu(kitchen.id, from, to, null);
-    return { cityName: city.name, from, to, days: toMenuDays(view, await this.allergenLabels()) };
+    const days = await this.withoutWithdrawn(
+      toMenuDays(view, await this.allergenLabels()).map((d) => ({
+        ...d,
+        slots: groupSlots(d.slots),
+      })),
+    );
+    return { cityName: city.name, from, to, days };
   }
+
+  /**
+   * Visitors see what is on offer: a meal whose recipe was taken out of use (no approved version
+   * left) stays on an old published menu only for customers who already ordered it.
+   */
+  private withoutWithdrawn = async (days: MenuDayDto[]): Promise<MenuDayDto[]> => {
+    const slugs = days.flatMap((d) =>
+      d.slots.flatMap((s) => s.options.flatMap((o) => o.items.map((i) => i.recipeSlug))),
+    );
+    const current = await this.prisma.recipe.findMany({
+      where: { slug: { in: [...new Set(slugs)] }, versions: { some: { status: 'APPROVED' } } },
+      select: { slug: true },
+    });
+    const offered = new Set(current.map((r) => r.slug));
+    return days
+      .map((day) => ({
+        ...day,
+        slots: day.slots
+          .map((slot) => ({
+            ...slot,
+            options: slot.options.filter((o) => o.items.every((i) => offered.has(i.recipeSlug))),
+          }))
+          .filter((slot) => slot.options.length > 0),
+      }))
+      .filter((day) => day.slots.length > 0);
+  };
 
   @Get('me/menu')
   @ApiOperation({
@@ -148,9 +176,17 @@ export class PublicMenuController {
       p.userId,
       draft.programId,
       mode?.isEnabled ? mode.minHoldingHours : null,
+      draft.portionTier,
     );
     const view = await this.menus.publishedMenu(kitchen.id, from, to, context);
     const labels = await this.allergenLabels();
+    const pkg = draft.packageTemplateId
+      ? await this.prisma.packageSlot.findMany({
+          where: { packageTemplateId: draft.packageTemplateId },
+          select: { mealSlot: { select: { code: true } } },
+        })
+      : [];
+    const packageSlots = pkg.length ? new Set(pkg.map((s) => s.mealSlot.code)) : null;
     return {
       available: true,
       message: view.days.length === 0 ? 'Meni za ovaj period još nije objavljen.' : null,
@@ -158,7 +194,10 @@ export class PublicMenuController {
       to,
       deliveryMode: draft.deliveryMode,
       profileSafety: view.profileSafety ? toProfileSafety(view.profileSafety, labels) : null,
-      days: toMenuDays(view, labels),
+      days: toMenuDays(view, labels).map((d) => ({
+        ...d,
+        slots: groupSlots(d.slots, packageSlots),
+      })),
     };
   }
 }

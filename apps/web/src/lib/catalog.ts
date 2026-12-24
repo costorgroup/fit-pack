@@ -2,6 +2,8 @@ import 'server-only';
 import {
   createApiClient,
   type TCity,
+  type TDeliveryZone,
+  type TProgram,
   type TPublicMenu,
   type TPublicPlans,
 } from '@fitpack/api-client';
@@ -29,6 +31,39 @@ export const getPublicMenu = async (city = siteEnv.defaultCity): Promise<TPublic
     return data ?? null;
   } catch {
     return null;
+  }
+};
+
+/** What the public list has; ingredient counts are for admin only. */
+export type TPublicAllergen = { code: string; label: string; description: string | null };
+
+/** The 14 allergens of the regulation, in its order. */
+export const getAllergens = async (): Promise<TPublicAllergen[]> => {
+  try {
+    const { data } = await client.GET('/v1/public/allergens');
+    return data ?? [];
+  } catch {
+    return [];
+  }
+};
+
+/** Diets on offer, in display order (for the menu switch). */
+export const getPublicPrograms = async (): Promise<TProgram[]> => {
+  try {
+    const { data } = await client.GET('/v1/public/programs');
+    return data ?? [];
+  } catch {
+    return [];
+  }
+};
+
+/** Outlines of the zones we deliver to in a city (GeoJSON), with the extra price of each. */
+export const getDeliveryZones = async (city: string): Promise<TDeliveryZone[]> => {
+  try {
+    const { data } = await client.GET('/v1/public/delivery-zones', { params: { query: { city } } });
+    return data ?? [];
+  } catch {
+    return [];
   }
 };
 

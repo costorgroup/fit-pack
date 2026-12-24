@@ -193,4 +193,25 @@ describe('support inbox (ADR 032)', () => {
     const other = await customerClient();
     await other.get(`/v1/me/support/threads/${t.id}`).expect(404);
   });
+
+  it('the contact form on the website opens a thread that is never tied to an account', async () => {
+    const c = await customerClient();
+    const contact = (body: object) => request(server()).post('/v1/public/contact').send(body);
+    const message = { name: 'Ana Kupac', email: c.email, phone: '', message: 'Radite li subotom?' };
+    const threads = () => prisma.supportThread.findMany({ where: { channel: 'WEB' } });
+    const before = (await threads()).length;
+
+    await contact({ ...message, email: 'nije-adresa' }).expect(422);
+    // A filled hidden field means a bot: it sees success, nothing is stored.
+    await contact({ ...message, website: 'https://spam.example' }).expect(200);
+    expect(await threads()).toHaveLength(before);
+
+    expect((await contact(message).expect(200)).body).toEqual({ received: true });
+    const created = (await threads()).find((t) => t.subject === 'Poruka sa sajta: Ana Kupac')!;
+    // Anyone can type any address, so the customer must not see it among their own messages.
+    await c.get(`/v1/me/support/threads/${created.id}`).expect(404);
+    const inbox = (await support.get(`/v1/admin/support/threads/${created.id}`).expect(200)).body;
+    expect(inbox).toMatchObject({ channel: 'WEB', status: 'OPEN' });
+    expect(JSON.stringify(inbox)).toContain('Radite li subotom?');
+  });
 });

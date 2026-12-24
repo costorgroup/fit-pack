@@ -1,21 +1,17 @@
 'use client';
 
 import { unwrap } from '@fitpack/api-client';
-import { Alert, Badge, Button, Card, Checkbox, Input, Table } from '@fitpack/ui-web';
+import { Alert, Badge, Button, Checkbox, Input, Table } from '@fitpack/ui-web';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '@/lib/api';
 import { CATALOG_KEYS, errorMessage, fieldError, formatDate, toDecimal } from '@/lib/catalog';
 import { useCan } from '@/lib/session';
-import {
-  SGrid,
-  SMuted,
-  SNum,
-  SRow,
-  SSectionHeader,
-  SSectionTitle,
-  SStack,
-} from '../catalog-layout';
+import { SGrid, SMuted, SNum, SStack } from '../catalog-layout';
+import { FormModal } from '../form-modal';
+import { PageAction } from '../page-action';
+
+type TPackagingRow = { id: string; name: string };
 
 const rsd4 = new Intl.NumberFormat('sr-RS', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 
@@ -34,7 +30,8 @@ export const PackagingManager = () => {
     vat: '20.00',
     foodContactApproved: false,
   });
-  const [priceFor, setPriceFor] = useState<string | null>(null);
+  const [priceFor, setPriceFor] = useState<TPackagingRow | null>(null);
+  const [isCreating, setIsCreating] = useState(false);
   const [newPrice, setNewPrice] = useState('');
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -61,6 +58,7 @@ export const PackagingManager = () => {
       ),
     onSuccess: async () => {
       await refresh();
+      setIsCreating(false);
       setForm({
         code: '',
         name: '',
@@ -88,8 +86,12 @@ export const PackagingManager = () => {
   const canWrite = can('suppliers.write');
   return (
     <SStack>
+      {canWrite && (
+        <PageAction>
+          <Button onClick={() => setIsCreating(true)}>Nova ambalaža</Button>
+        </PageAction>
+      )}
       {query.isError && <Alert tone="danger">{errorMessage(query.error)}</Alert>}
-      {addPrice.isError && <Alert tone="danger">{errorMessage(addPrice.error)}</Alert>}
       <Table caption="Ambalaža" aria-busy={query.isFetching}>
         <thead>
           <tr>
@@ -128,93 +130,76 @@ export const PackagingManager = () => {
                 )}
               </td>
               <td>
-                {canWrite &&
-                  (priceFor === p.id ? (
-                    <SRow>
-                      <Input
-                        label="Nova cena"
-                        hideLabel
-                        endAdornment="RSD"
-                        inputMode="decimal"
-                        value={newPrice}
-                        onChange={(e) => setNewPrice(e.target.value)}
-                      />
-                      <Button
-                        size="sm"
-                        onClick={() => addPrice.mutate(p.id)}
-                        loading={addPrice.isPending}
-                        disabled={!newPrice}
-                      >
-                        Sačuvaj
-                      </Button>
-                      <Button size="sm" variant="ghost" onClick={() => setPriceFor(null)}>
-                        Otkaži
-                      </Button>
-                    </SRow>
-                  ) : (
-                    <Button size="sm" variant="secondary" onClick={() => setPriceFor(p.id)}>
-                      Nova cena
-                    </Button>
-                  ))}
+                {canWrite && (
+                  <Button size="sm" variant="secondary" onClick={() => setPriceFor(p)}>
+                    Nova cena
+                  </Button>
+                )}
               </td>
             </tr>
           ))}
         </tbody>
       </Table>
-      {canWrite && (
-        <Card as="section" padding="lg" aria-labelledby="new-packaging">
-          <SSectionHeader>
-            <SSectionTitle id="new-packaging">Nova ambalaža</SSectionTitle>
-          </SSectionHeader>
-          <form
-            method="post"
-            onSubmit={(e) => {
-              e.preventDefault();
-              create.mutate();
-            }}
-          >
-            <SStack $gap={4}>
-              {create.isError && <Alert tone="danger">{errorMessage(create.error)}</Alert>}
-              <SGrid $min={200}>
-                <Input
-                  label="Naziv"
-                  value={form.name}
-                  onChange={set('name')}
-                  error={fieldError(create.error, 'name')}
-                />
-                <Input
-                  label="Šifra"
-                  value={form.code}
-                  onChange={set('code')}
-                  error={fieldError(create.error, 'code')}
-                />
-                <Input label="Materijal" value={form.material} onChange={set('material')} />
-                <Input
-                  label="Cena po komadu"
-                  endAdornment="RSD"
-                  inputMode="decimal"
-                  value={form.unitAmount}
-                  onChange={set('unitAmount')}
-                  hint="bez PDV-a"
-                />
-              </SGrid>
-              <Checkbox
-                label="Potvrđeno da je pogodna za kontakt sa hranom (izjava o usklađenosti)"
-                checked={form.foodContactApproved}
-                onChange={(e) => setForm((f) => ({ ...f, foodContactApproved: e.target.checked }))}
-              />
-              <SRow>
-                <Button
-                  type="submit"
-                  loading={create.isPending}
-                  disabled={!form.name || !form.code}
-                >
-                  Sačuvaj ambalažu
-                </Button>
-              </SRow>
-            </SStack>
-          </form>
-        </Card>
+      {isCreating && (
+        <FormModal
+          title="Nova ambalaža"
+          onClose={() => setIsCreating(false)}
+          onSubmit={() => create.mutate()}
+          submitLabel="Sačuvaj ambalažu"
+          submitting={create.isPending}
+          submitDisabled={!form.name || !form.code}
+          error={create.error}
+        >
+          <SGrid $min={200}>
+            <Input
+              label="Naziv"
+              value={form.name}
+              onChange={set('name')}
+              error={fieldError(create.error, 'name')}
+            />
+            <Input
+              label="Šifra"
+              value={form.code}
+              onChange={set('code')}
+              error={fieldError(create.error, 'code')}
+            />
+            <Input label="Materijal" value={form.material} onChange={set('material')} />
+            <Input
+              label="Cena po komadu"
+              endAdornment="RSD"
+              inputMode="decimal"
+              value={form.unitAmount}
+              onChange={set('unitAmount')}
+              hint="bez PDV-a"
+            />
+          </SGrid>
+          <Checkbox
+            label="Potvrđeno da je pogodna za kontakt sa hranom (izjava o usklađenosti)"
+            checked={form.foodContactApproved}
+            onChange={(e) => setForm((f) => ({ ...f, foodContactApproved: e.target.checked }))}
+          />
+        </FormModal>
+      )}
+      {priceFor && (
+        <FormModal
+          title="Nova cena"
+          description={`${priceFor.name}. Važi od sada; stara cena ostaje u istoriji.`}
+          size="sm"
+          onClose={() => setPriceFor(null)}
+          onSubmit={() => addPrice.mutate(priceFor.id)}
+          submitting={addPrice.isPending}
+          submitDisabled={!newPrice}
+          error={addPrice.error}
+        >
+          <Input
+            label="Cena po komadu"
+            hint="bez PDV-a"
+            endAdornment="RSD"
+            inputMode="decimal"
+            value={newPrice}
+            onChange={(e) => setNewPrice(e.target.value)}
+          />
+        </FormModal>
       )}
     </SStack>
   );

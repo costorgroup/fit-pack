@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { API, SEED_PASSWORD } from './fixtures-auth';
+import { API, dismissCookieNotice, SEED_PASSWORD } from './fixtures-auth';
 import { expect, test, URLS } from './fixtures';
 
 const doc = (id: string, type: string, title: string, requiredAction: string) => ({
@@ -34,6 +34,7 @@ const PRIVACY = doc(
 
 const signIn = async (page: Page) => {
   await page.goto(`${URLS.app}/login`);
+  await dismissCookieNotice(page);
   await expect(page.getByRole('button', { name: 'Prijavi se' })).toBeEnabled();
   await page.getByLabel('E-pošta').fill('kupac@fitpack.test');
   await page.getByLabel('Lozinka').fill(SEED_PASSWORD);
@@ -46,6 +47,7 @@ test.describe('legal documents', () => {
       route.fulfill({ json: [TERMS, PRIVACY] }),
     );
     await page.goto(`${URLS.app}/register`);
+    await dismissCookieNotice(page);
     const accept = page.getByRole('checkbox', {
       name: 'Prihvatam uslove korišćenja (verzija 2027-02)',
     });

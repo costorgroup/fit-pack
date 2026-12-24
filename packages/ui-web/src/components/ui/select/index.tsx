@@ -6,7 +6,7 @@ import { SChevron, SSelect, SWrap } from './styles';
 import type { TSelectProps } from './types';
 
 export const Select = forwardRef<HTMLSelectElement, TSelectProps>(
-  ({ label, id, hint, error, options, placeholder, onChange, ...props }, ref) => {
+  ({ label, id, hint, error, hideLabel, options, placeholder, onChange, ...props }, ref) => {
     const generatedId = useId();
     const selectId = id ?? generatedId;
     const { describedBy } = fieldIds(selectId, hint, error);
@@ -14,7 +14,7 @@ export const Select = forwardRef<HTMLSelectElement, TSelectProps>(
     const current = props.value !== undefined ? String(props.value) : uncontrolled;
 
     return (
-      <Field controlId={selectId} label={label} hint={hint} error={error}>
+      <Field controlId={selectId} label={label} hint={hint} error={error} hideLabel={hideLabel}>
         <SWrap>
           <SSelect
             {...props}

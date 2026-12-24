@@ -70,7 +70,7 @@ const Editor = () => {
   const n = useNutrition().data!;
   const p = n.profile;
   const [form, setForm] = useState<TForm>({
-    sex: (p?.sex ?? '') as TSex | '',
+    sex: (SEX_OPTIONS.find((o) => o.value === p?.sex)?.value ?? '') as TSex | '',
     birth: birthFromIso(p?.birthDate),
     heightCm: p ? String(Number(p.heightCm)) : '',
     weightKg: n.latestWeightKg ? String(Number(n.latestWeightKg)) : '',

@@ -7,8 +7,8 @@ import {
   type TConsentConfig,
   type TStoredConsent,
 } from '@fitpack/contracts';
-import { t } from '@fitpack/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useT } from '../locale';
 import { CookieConsentBanner } from '../../components/custom/cookie-consent-banner';
 import { CookiePreferencesModal } from '../../components/custom/cookie-preferences-modal';
 import { CookieConsentContext } from './context';
@@ -39,6 +39,7 @@ export const CookieConsentProvider = ({
   bannerHidden = false,
   children,
 }: TCookieConsentProviderProps) => {
+  const t = useT();
   const [config, setConfig] = useState<TConsentConfig | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
   const [stored, setStored] = useState<TStoredConsent | null>(null);
@@ -151,7 +152,7 @@ export const CookieConsentProvider = ({
         setSaving(false);
       }
     },
-    [status, config, stored, optional, state.grants, send, reload],
+    [status, config, stored, optional, state.grants, send, reload, t],
   );
 
   const value = useMemo(

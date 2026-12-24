@@ -24,7 +24,7 @@ import { SFormGrid } from './styles';
 const decimal = (v: string) => Number(v.replace(',', '.'));
 
 const initial = (n: TNutrition | undefined) => ({
-  sex: (n?.profile?.sex ?? '') as TSex | '',
+  sex: (SEX_OPTIONS.find((o) => o.value === n?.profile?.sex)?.value ?? '') as TSex | '',
   birthDate: n?.profile?.birthDate ?? '',
   heightCm: n?.profile ? String(Number(n.profile.heightCm)) : '',
   weightKg: n?.latestWeightKg ? String(Number(n.latestWeightKg)) : '',

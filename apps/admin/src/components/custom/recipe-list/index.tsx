@@ -1,6 +1,7 @@
 'use client';
 
 import type { Route } from 'next';
+import { mealPhotoUrl } from '@fitpack/contracts';
 import { type TRecipeSummary, unwrap } from '@fitpack/api-client';
 import {
   Alert,
@@ -15,6 +16,7 @@ import {
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '@/lib/api';
+import { publicEnv } from '@/lib/env';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import {
   CATALOG_KEYS,
@@ -28,6 +30,7 @@ import {
 } from '@/lib/catalog';
 import { useCan } from '@/lib/session';
 import { SMuted, SNum, SRow, SRowLink, SStack, SToolbar } from '../catalog-layout';
+import { PageAction } from '../page-action';
 import { ConfirmDialog } from '../confirm-dialog';
 import { RecipeFormModal } from '../recipe-form';
 import { SRecipeCell } from './styles';
@@ -76,9 +79,9 @@ export const RecipeList = () => {
   return (
     <SStack>
       {canWrite && (
-        <SRow>
+        <PageAction>
           <Button onClick={() => setCreating(true)}>Novi recept</Button>
-        </SRow>
+        </PageAction>
       )}
       <SToolbar role="search" onSubmit={(e) => e.preventDefault()}>
         <Input
@@ -117,6 +120,7 @@ export const RecipeList = () => {
                     <FoodGroupPicture
                       illustration={r.illustration}
                       svgMarkup={r.svgMarkup}
+                      photoUrl={mealPhotoUrl(publicEnv.apiUrl, r.photoPath)}
                       size={36}
                     />
                     <div>

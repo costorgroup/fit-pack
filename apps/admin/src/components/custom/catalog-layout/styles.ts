@@ -8,6 +8,12 @@ export const SStack = styled.div<{ $gap?: 3 | 4 | 5 | 6 }>`
   flex-direction: column;
   gap: ${({ theme, $gap = 6 }) => theme.spacing[$gap]};
   min-width: 0;
+
+  /* A lone select above a list (kitchen, city) is a filter, not a full-width field. */
+  > [data-field]:has(select) {
+    width: 100%;
+    max-width: 360px;
+  }
 `;
 
 export const SRow = styled.div`
@@ -84,6 +90,7 @@ export const SNum = styled.span`
 `;
 
 export const SMuted = styled.span`
+  font-weight: ${({ theme }) => theme.typography.weights.regular};
   color: ${({ theme }) => theme.colors.text.secondary};
   font-size: ${({ theme }) => theme.typography.sizes.sm};
 `;

@@ -29,15 +29,10 @@ export const ONBOARDING_SECTIONS: ReadonlyArray<{
   { key: 'plan', label: 'Paket', steps: ['PACKAGE_SELECTION', 'REVIEW'] },
 ];
 
+/** Packages differ by sex, so there are two answers; `UNSPECIFIED` remains only in old profiles. */
 export const SEX_OPTIONS: TPictureOption<TSex>[] = [
   { value: 'FEMALE', label: 'Žensko', illustration: 'personFemale' },
   { value: 'MALE', label: 'Muško', illustration: 'personMale' },
-  {
-    value: 'UNSPECIFIED',
-    label: 'Ne želim da kažem',
-    description: 'Računamo prosek',
-    illustration: 'personNeutral',
-  },
 ];
 
 export const ACTIVITY_OPTIONS: TPictureOption<TActivity>[] = [
@@ -141,12 +136,14 @@ export const foodsWord = (n: number) =>
   n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'namirnice' : 'namirnica';
 
 /** Diet programs are admin-defined; pick a picture from the name, plate otherwise. */
-export const programIllustration = (name: string) =>
-  /vegan|vegetar|biljn/i.test(name)
-    ? 'salad'
-    : /protein|sport|mišić/i.test(name)
-      ? 'protein'
-      : 'plate';
+export const programIllustration = (name: string) => {
+  if (/rib|morsk/i.test(name)) return 'fish';
+  if (/keto/i.test(name)) return 'avocado';
+  if (/vegan|biljn/i.test(name)) return 'broccoli';
+  if (/vegetar/i.test(name)) return 'salad';
+  if (/protein|sport|mišić/i.test(name)) return 'protein';
+  return 'plate';
+};
 
 export const SLOT_ILLUSTRATIONS: Record<string, string> = {
   BREAKFAST: 'coffee',
@@ -182,19 +179,134 @@ export const ALLERGEN_DECLARATION_HINTS = {
   },
 } as const;
 
-export const PORTION_DESCRIPTIONS = {
-  STANDARD: 'Uravnotežena porcija za većinu dana.',
-  LARGE: 'Oko trećinu više hrane po obroku.',
-} as const;
-
 export const WEEKDAY_RANGE: Record<5 | 6 | 7, string> = {
   5: 'Ponedeljak – petak, vikendom ne',
   6: 'Ponedeljak – subota',
   7: 'Svakog dana, i subotom i nedeljom',
 };
 
-/** "≈ 1.830 kcal dnevno, 89% vaše procene" */
-export const fitText = (fit: { estimatedKcal: number; coveragePercent: number } | undefined) =>
-  fit
-    ? `≈ ${fit.estimatedKcal.toLocaleString('sr-RS')} kcal dnevno, ${fit.coveragePercent}% vaše procene`
-    : null;
+/** Steps the customer goes through; one the server has answered itself is left out (ADR 044). */
+export const askedSteps = (onboarding: { steps: { step: string; available: boolean }[] }) =>
+  onboarding.steps.filter((s) => s.available).map((s) => s.step);
+
+/**
+ * Names of the screens inside a step, as listed in the stepper. Those in `base` are listed even
+ * before the step is opened; the others appear when an answer asks for them.
+ */
+export const ONBOARDING_SCREENS: Record<
+  string,
+  { base: readonly string[]; labels: Record<string, string> }
+> = {
+  PROFILE: {
+    base: ['name', 'body', 'phone'],
+    labels: {
+      name: 'Ime',
+      body: 'Preporuka kalorija',
+      sex: 'Pol',
+      birth: 'Datum rođenja',
+      height: 'Visina',
+      weight: 'Težina',
+      activity: 'Kretanje',
+      training: 'Treninzi',
+      trainingType: 'Vrsta treninga',
+      goal: 'Cilj',
+      pregnancy: 'Trudnoća i dojenje',
+      results: 'Vaša procena',
+      phone: 'Telefon',
+    },
+  },
+  ADDRESS: {
+    base: ['city', 'pin', 'street', 'extras'],
+    labels: {
+      city: 'Grad',
+      list: 'Izbor adrese',
+      pin: 'Mesto na mapi',
+      street: 'Ulica i broj',
+      extras: 'Detalji za dostavljača',
+    },
+  },
+  PREFERENCES: {
+    base: ['program', 'exclusions'],
+    labels: { program: 'Vrsta ishrane', exclusions: 'Šta ne jedete' },
+  },
+  ALLERGEN_SAFETY: {
+    base: ['declaration'],
+    labels: { declaration: 'Alergije', list: 'Vaši alergeni', policy: 'Pravila o alergenima' },
+  },
+  MEAL_PREFERENCES: {
+    base: ['package', 'level'],
+    labels: { package: 'Broj obroka', meals: 'Koji obroci', level: 'Kalorije' },
+  },
+  DELIVERY_MODE: { base: ['mode'], labels: { mode: 'Način dostave' } },
+  DELIVERY_WINDOW: { base: ['window'], labels: { window: 'Termin' } },
+  PACKAGE_SELECTION: { base: ['duration'], labels: { duration: 'Trajanje' } },
+  REVIEW: { base: ['review'], labels: { review: 'Pregled i cena' } },
+};
+
+/** Name of a screen; delivery windows have one screen per period, named by number. */
+export const onboardingScreenLabel = (step: string, key: string, index: number, count: number) =>
+  ONBOARDING_SCREENS[step]?.labels[key] ?? (count > 1 ? `Termin ${index + 1}` : 'Termin');
+
+/**
+ * Filled part (0–1) of a section. It only grows: finished steps and screens already seen stay
+ * filled when the customer goes back to change something.
+ */
+export const sectionProgress = (
+  steps: readonly string[],
+  completed: ReadonlySet<string>,
+  seen: Readonly<Record<string, { count: number; of: number }>>,
+) => {
+  if (steps.length === 0) return 0;
+  const parts = steps.map((s) => {
+    if (completed.has(s)) return 1;
+    const part = seen[s];
+    // The open screen counts as half answered.
+    return part && part.count > 0 ? (part.count - 0.5) / Math.max(part.of, part.count) : 0;
+  });
+  return parts.reduce((sum, p) => sum + p, 0) / steps.length;
+};
+
+type TFoodTile = {
+  id: string;
+  name: string;
+  category: string | null;
+  illustration: string | null;
+  svgMarkup: string | null;
+};
+
+/** "Losos, file" is "Losos" on a tile, unless two tiles would then read the same. */
+const shortNames = (names: readonly string[]) => {
+  const short = names.map((name) => name.split(',')[0]!.trim());
+  return names.map((name, i) =>
+    short.filter((s) => s === short[i]).length > 1 ? name : short[i]!,
+  );
+};
+
+/** "Foods I do not eat" by ingredient category, in the order they arrive in. */
+export const groupFoodTiles = <T extends TFoodTile>(tiles: readonly T[]) => {
+  const names = shortNames(tiles.map((t) => t.name));
+  const groups = new Map<string, { name: string; tiles: (T & { label: string })[] }>();
+  tiles.forEach((tile, i) => {
+    const name = tile.category ?? 'Ostalo';
+    const group = groups.get(name) ?? { name, tiles: [] };
+    group.tiles.push({ ...tile, label: names[i]! });
+    groups.set(name, group);
+  });
+  return [...groups.values()];
+};
+
+type TAddress = {
+  street: string;
+  houseNumber: string | null;
+  district: string | null;
+  lat: number;
+  lng: number;
+};
+
+/** A found address as a line of the suggestion list. */
+export const addressSuggestion = <T extends TAddress>(address: T) => ({
+  key: `${address.lat},${address.lng},${address.houseNumber ?? ''}`,
+  label: [address.street, address.houseNumber].filter(Boolean).join(' '),
+  description: address.district ?? undefined,
+  address,
+});

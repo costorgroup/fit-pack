@@ -173,7 +173,7 @@ describe('announcements (ADR 035)', () => {
   });
 
   it('audiences: active plans count the household, staff banners stay in the console', async () => {
-    const plan = await helpers.activated([], { pkg: 'LUNCH', durationCode: 'W1' });
+    const plan = await helpers.activated([], { pkg: 'PART_LD', durationCode: 'W1' });
     const owner = (await as(plan.c.accessToken).get('/v1/me').expect(200)).body.id as string;
     const fresh = await createVerifiedCustomer(app);
     const { audienceWhere } = await import('../src/modules/announcements/announcements.service.js');

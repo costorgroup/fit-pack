@@ -144,7 +144,7 @@ describe('dispatch, driver and cash on delivery', { timeout: 30_000 }, () => {
     expect(closed.events.some((e) => e.type === 'SUBSCRIPTION_COMPLETED')).toBe(true);
     expect(
       await prisma.packageUnit.count({ where: { userId: closed.userId, status: 'DELIVERED' } }),
-    ).toBe(5);
+    ).toBe(15); // 5 days × 3 meals
 
     // Customer sees delivered boxes (clock is on the last dispatch day).
     const mine = (await a.c.get('/v1/me/deliveries').expect(200)).body;
@@ -403,7 +403,7 @@ describe('dispatch, driver and cash on delivery', { timeout: 30_000 }, () => {
         .expect(200)
     ).body.days as { date: string; meals: number; consumingCustomers: number; stops: number }[];
     const eaten = days.find((d) => d.date === date)!;
-    expect(eaten).toMatchObject({ meals: 3, consumingCustomers: 3 });
+    expect(eaten).toMatchObject({ meals: 9, consumingCustomers: 3 });
     const report = days.find((d) => d.date === dispatch)!;
     expect(report).toMatchObject({
       boxes: 3,

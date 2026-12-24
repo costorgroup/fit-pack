@@ -1,7 +1,7 @@
 'use client';
 
-import { t } from '@fitpack/i18n';
 import { useId } from 'react';
+import { useT } from '../../../providers/locale';
 import { useThemeMode } from '../../../providers/theme-mode';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
@@ -14,6 +14,7 @@ import type { TThemeModalProps } from './types';
 
 /** Light / dark / system as previewed cards; the choice applies immediately. */
 export const ThemeModal = ({ open, onClose }: TThemeModalProps) => {
+  const t = useT();
   const { mode, setMode } = useThemeMode();
   const name = useId();
   return (

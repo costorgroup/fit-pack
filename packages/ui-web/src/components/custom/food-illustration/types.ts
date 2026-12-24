@@ -14,6 +14,8 @@ export type TFoodGroupPictureProps = {
   illustration?: string | null;
   /** Uploaded SVG (validated by the API); shown as an image, never as markup. */
   svgMarkup?: string | null;
+  /** Photo of the finished meal; shown instead of the picture when there is one. */
+  photoUrl?: string | null;
   size?: number;
   fallback?: TIllustrationName;
   className?: string;

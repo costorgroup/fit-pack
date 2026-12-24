@@ -15,9 +15,13 @@ import {
   combineSafety,
   menuDaysByDate,
   optionDisplayName,
+  optionNameEn,
   type TMenuOptionRow,
 } from './rotation-data.js';
 import { loadCustomerSafetyProfile, loadKitchenControls, loadRecipeSafety } from './safety-data.js';
+import { type TPortionTier } from '../catalog/calc/calorie-levels.js';
+import { poolOptions } from './calc/slot-pool.js';
+import { mealPhotoPath } from '../catalog/photo.js';
 
 type TDb = Prisma.TransactionClient;
 
@@ -29,20 +33,26 @@ export type TMenuOptionItemView = {
   name: string;
   illustration: string | null;
   svgMarkup: string | null;
+  photoPath: string | null;
   finishedWeightGrams: string | null;
 };
 
 export type TMenuOptionView = {
   optionId: string;
+  /** The slot the menu lists it under; other slots of the same kind offer it too. */
+  slotId: string;
   /** Every recipe served in this option (one meal-selection row each). */
   recipeVersionIds: string[];
   items: TMenuOptionItemView[];
   recipeSlug: string;
   name: string;
+  nameEn: string | null;
   description: string | null;
   illustration: string | null;
   svgMarkup: string | null;
-  portionTiers: ('STANDARD' | 'LARGE')[];
+  photoPath: string | null;
+  photoCredit: string | null;
+  portionTiers: TPortionTier[];
   priceSupplement: string;
   defaultPriority: number;
   allergens: { contains: string[]; mayContain: string[]; crossContact: string[] } | null;
@@ -60,19 +70,30 @@ export type TMenuOptionView = {
 
 export type TMenuDayView = {
   date: TLocalDate;
-  slots: { slotId: string; code: string; label: string; options: TMenuOptionView[] }[];
+  slots: {
+    slotId: string;
+    code: string;
+    label: string;
+    category: string;
+    options: TMenuOptionView[];
+  }[];
 };
 
 export type TMenuView = {
   kitchenId: string;
   days: TMenuDayView[];
   profileSafety: TProfileSafety | null;
+  /** The customer's program allows only its own meals as defaults (ADR 038). */
+  strictProgram: boolean;
 };
 
 export type TCustomerContext = {
   profile: TCustomerSafetyProfile;
   programId: string | null;
   modeMinHoldingHours: number | null;
+  strictProgram: boolean;
+  /** Portion size whose weight and nutrition are shown (the standard one otherwise). */
+  portionTier: TPortionTier | null;
 };
 
 /**
@@ -88,10 +109,16 @@ export class MenuViewService {
     userId: string,
     programId: string | null,
     modeMinHoldingHours: number | null,
+    portionTier: TPortionTier | null = null,
   ): Promise<TCustomerContext> => ({
     profile: await loadCustomerSafetyProfile(this.prisma, userId),
     programId,
     modeMinHoldingHours,
+    portionTier,
+    strictProgram: programId
+      ? ((await this.prisma.dietProgram.findUnique({ where: { id: programId } }))?.isStrict ??
+        false)
+      : false,
   });
 
   async publishedMenu(
@@ -116,28 +143,32 @@ export class MenuViewService {
       ? assessProfile(customer.profile, await loadKitchenControls(db, kitchenId))
       : null;
 
+    const portionOf = <T extends { tier: TPortionTier }>(portions: readonly T[]) =>
+      portions.find((p) => p.tier === customer?.portionTier) ??
+      portions.find((p) => p.tier === 'STANDARD');
     const view = (o: TMenuOptionRow): TMenuOptionView => {
       const info = combineSafety(o.items.map((i) => safety.get(i.recipeVersionId)));
       const totals = new Map<string, TDec>();
       let estimate = false;
       let weight: TDec | null = ZERO;
       for (const item of o.items) {
-        const standard = item.recipeVersion.portions.find((p) => p.tier === 'STANDARD');
-        const snapshot = standard?.nutritionSnapshots[0];
+        const portion = portionOf(item.recipeVersion.portions);
+        const snapshot = portion?.nutritionSnapshots[0];
         if (!snapshot || snapshot.isEstimate) estimate = true;
         for (const [code, amount] of Object.entries(
           (snapshot?.values ?? {}) as Record<string, string>,
         ))
           totals.set(code, (totals.get(code) ?? ZERO).plus(dec(amount)));
         weight =
-          weight && standard?.finishedWeightGrams
-            ? weight.plus(dec(standard.finishedWeightGrams))
+          weight && portion?.finishedWeightGrams
+            ? weight.plus(dec(portion.finishedWeightGrams))
             : null;
       }
       const first = o.items[0]!.recipeVersion;
       const programIds = o.programs.map((p) => p.programId);
       return {
         optionId: o.id,
+        slotId: o.mealSlotId,
         recipeVersionIds: o.items.map((i) => i.recipeVersionId),
         items: o.items.map((i) => ({
           recipeVersionId: i.recipeVersionId,
@@ -145,19 +176,21 @@ export class MenuViewService {
           name: i.recipeVersion.recipe.name,
           illustration: i.recipeVersion.recipe.illustration,
           svgMarkup: i.recipeVersion.recipe.svgMarkup,
+          photoPath: mealPhotoPath(i.recipeVersion.recipe),
           finishedWeightGrams:
-            i.recipeVersion.portions
-              .find((p) => p.tier === 'STANDARD')
-              ?.finishedWeightGrams?.toFixed(0) ?? null,
+            portionOf(i.recipeVersion.portions)?.finishedWeightGrams?.toFixed(0) ?? null,
         })),
         recipeSlug: first.recipe.slug,
         name: optionDisplayName(o),
+        nameEn: optionNameEn(o),
         description:
           o.items.length === 1
             ? first.recipe.description
             : o.items.map((i) => i.recipeVersion.recipe.name).join(', '),
         illustration: first.recipe.illustration,
         svgMarkup: first.recipe.svgMarkup,
+        photoPath: mealPhotoPath(first.recipe),
+        photoCredit: first.recipe.photoCredit,
         portionTiers: o.portionTiers,
         priceSupplement: o.priceSupplement.toFixed(2),
         defaultPriority: o.defaultPriority,
@@ -192,20 +225,22 @@ export class MenuViewService {
     return {
       kitchenId,
       profileSafety,
+      strictProgram: customer?.strictProgram ?? false,
       days: [...byDate.entries()]
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([date, day]) => ({
           date,
-          slots: slots
-            .map((slot) => ({
+          slots: poolOptions(
+            slots.map((slot) => ({
               slotId: slot.id,
               code: slot.code,
               label: slot.label,
+              category: slot.mealCategory,
               options: day.options
                 .filter((o) => o.mealSlotId === slot.id && o.items.length > 0)
                 .map(view),
-            }))
-            .filter((s) => s.options.length > 0),
+            })),
+          ).filter((s) => s.options.length > 0),
         })),
     };
   }

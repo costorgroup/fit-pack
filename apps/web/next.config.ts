@@ -6,11 +6,12 @@ import type { NextConfig } from 'next';
 const rootEnv = resolve(import.meta.dirname, '../../.env');
 if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
+// The location is for "Koristi moju lokaciju" on the delivery map.
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'X-Frame-Options', value: 'DENY' },
-  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(self)' },
 ];
 
 const config: NextConfig = {
@@ -30,6 +31,9 @@ const config: NextConfig = {
     { source: '/terms-and-conditions', destination: '/terms', permanent: true },
     { source: '/privacy-policy', destination: '/privacy', permanent: true },
     { source: '/cookie-policy', destination: '/cookies', permanent: true },
+    // Plans and prices are one page (ADR 042).
+    { source: '/pricing', destination: '/meal-plans', permanent: false },
+    { source: '/en/pricing', destination: '/en/meal-plans', permanent: false },
   ],
   headers: async () => [
     {

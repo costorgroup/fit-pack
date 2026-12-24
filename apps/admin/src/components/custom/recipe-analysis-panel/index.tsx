@@ -109,7 +109,9 @@ export const RecipeAnalysisPanel = ({ version, stale }: TRecipeAnalysisPanelProp
                       {issue.ingredient ??
                         issue.recipe ??
                         issue.packaging ??
-                        (issue.portionTier ? TIER_LABELS[issue.portionTier as 'STANDARD'] : '')}
+                        (issue.portionTier
+                          ? TIER_LABELS[issue.portionTier as keyof typeof TIER_LABELS]
+                          : '')}
                     </strong>
                     {': '}
                     {ISSUE_LABELS[issue.code] ?? issue.code}

@@ -1,5 +1,6 @@
 'use client';
 
+import type { TPortionTier } from '@fitpack/contracts';
 import { type TRecipeVersion, unwrap } from '@fitpack/api-client';
 import { Alert, Button, IconButton, Input, Modal, Select, Textarea } from '@fitpack/ui-web';
 import { useQuery } from '@tanstack/react-query';
@@ -301,7 +302,7 @@ export const PortionModal = ({
   onClose,
 }: {
   version: TRecipeVersion;
-  tier: 'STANDARD' | 'LARGE';
+  tier: TPortionTier;
   open: boolean;
   onClose: () => void;
 }) => {
@@ -359,7 +360,7 @@ export const PortionModal = ({
     <Modal
       open={open}
       onClose={onClose}
-      title={`${TIER_LABELS[tier]} porcija`}
+      title={tier.startsWith('KCAL') ? `Porcija ${TIER_LABELS[tier]}` : TIER_LABELS[tier]}
       description="Svaka porcija mora imati ambalažu odobrenu za kontakt sa hranom."
       actions={
         <>

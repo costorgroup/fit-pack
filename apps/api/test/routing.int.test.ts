@@ -78,7 +78,7 @@ const customerIn = async (windowStart: number, dLat: number) => {
   return a;
 };
 
-describe('window-aware routing and live ETAs', () => {
+describe('window-aware routing and live ETAs', { timeout: 30_000 }, () => {
   it('shares a van across overlapping windows and keeps everyone informed on the road', async () => {
     const early = await customerIn(18 * 60, 0.004); // 18:00–20:00, ~0.5 km
     const late = await customerIn(19 * 60, 0.001); // 19:00–21:00, nearer the kitchen

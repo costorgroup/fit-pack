@@ -132,17 +132,40 @@ Point each to the app's default address (`fitpack-xxxxx.ondigitalocean.app`, sho
 Use these addresses, not `*.ondigitalocean.app`. Sign-in cookies are `SameSite=strict`, and
 they only work when the API and the app share the domain `fitpack.rs`.
 
-## 6. Demo data (optional, once)
+## 6. Data (once)
 
-App → **Console** → component `api`:
+App → **Console** → component `api`. Choose one:
+
+**Without demo data** (ADR 048), on a new, empty database. It asks for the administrator's e-mail and
+password, and refuses a database that already has accounts:
 
 ```bash
-pnpm exec tsx prisma/seed.ts
+pnpm db:setup
 ```
 
-Demo accounts are `*@fitpack.test`, with the `SEED_DEV_PASSWORD` you chose.
+Then, in the admin: enter the kitchen's address and approve it (until then nobody can order), add
+vans, drivers and the contact channels.
 
-**Close account sign-up:** sign in to `https://admin.fitpack.rs` as `admin@fitpack.test`. Open
+**With demo data**, for trying things out. Demo accounts are `*@fitpack.test`, with the
+`SEED_DEV_PASSWORD` you chose:
+
+```bash
+pnpm db:seed
+```
+
+### Replacing a demo database with a clean one
+
+Accounts and orders do not move to the new database.
+
+1. Cluster → **Users & Databases**: add an empty database, e.g. `fitpack_live`. The old one stays as it
+   is, as a backup.
+2. App → **Settings → App Spec**: change `db_name` to the new name and save. The app deploys again and
+   the API applies the migrations.
+3. Run `pnpm db:setup` in the `api` console.
+
+To go back, put the old `db_name` back.
+
+**Close account sign-up:** sign in to `https://admin.fitpack.rs` as the administrator. Open
 **Sistem › Funkcije**, switch **Otvaranje naloga** off, give a reason and save. New sign-ups on
 the web and phone are then refused at once. Existing accounts keep working.
 

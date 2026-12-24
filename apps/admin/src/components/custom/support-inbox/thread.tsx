@@ -87,7 +87,12 @@ export const SupportThread = ({ id }: { id: string }) => {
                   S-{t.number} · {t.subject}
                 </SSectionTitle>
                 <p>
-                  {t.channel === 'APP' ? 'Iz aplikacije' : 'E-pošta'} · {t.contactEmail}
+                  {t.channel === 'EMAIL'
+                    ? 'E-pošta'
+                    : t.channel === 'WEB'
+                      ? 'Sa sajta'
+                      : 'Iz aplikacije'}{' '}
+                  · {t.contactEmail}
                 </p>
               </div>
               <Badge tone={supportTone(t.status)}>{SUPPORT_STATUS_LABELS[t.status]}</Badge>

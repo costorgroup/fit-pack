@@ -69,9 +69,9 @@ describe('household', () => {
     await ana.put('/v1/me/onboarding/steps/address', { addressId: address.body.id }).expect(200);
     await plans.configure(
       { ...ana, addressId: address.body.id },
-      { pkg: 'LUNCH', durationCode: 'W1', allergens: ['MILK'] },
+      { pkg: 'PART_LD', durationCode: 'W1', allergens: ['MILK'] },
     );
-    await plans.configure(owner, { pkg: 'LUNCH', durationCode: 'W1' });
+    await plans.configure(owner, { pkg: 'PART_LD', durationCode: 'W1' });
     // Allergens stay per person; the audit shows the owner did it.
     const anaAllergens = await prisma.customerAllergen.count({ where: { userId: memberId } });
     expect(anaAllergens).toBe(1);

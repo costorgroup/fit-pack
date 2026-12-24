@@ -1,16 +1,26 @@
 import { bodyBackground, DARK_BG, expect, test, URLS } from './fixtures';
-import { API, latestMail, staffLogin, uniqueEmail } from './fixtures-auth';
+import { API, dismissCookieNotice, latestMail, staffLogin, uniqueEmail } from './fixtures-auth';
 
 test.describe('customer journey', () => {
   test('register → verify by code → log in → onboarding profile and serviceable address', async ({
     page,
     request,
   }) => {
+    // The whole way from registration to a paid plan: more screens than the default time allows.
+    test.slow();
     const email = uniqueEmail('kupac');
     const password = 'e2e-password-123';
 
-    await page.goto(`${URLS.app}/register`);
-    await page.waitForLoadState('networkidle');
+    // ADR 043: the package picked on the website's price page is filled in after sign-up.
+    const programs = (await (await request.get(`${API}/public/programs`)).json()) as Array<{
+      id: string;
+      name: string;
+    }>;
+    const fish = programs.find((p) => p.name === 'Riblje')!.id;
+    await page.goto(
+      `${URLS.app}/register?ishrana=${fish}&pol=m&kcal=2600&paket=parcijalni&dana=15`,
+    );
+    await dismissCookieNotice(page);
     await page.getByLabel('Ime (opciono)').fill('Ana');
     await page.getByLabel('E-pošta').fill(email);
     await page.getByLabel('Lozinka').fill(password);
@@ -46,30 +56,61 @@ test.describe('customer journey', () => {
     await next();
     await page.getByLabel('Telefon (opciono)').fill('064 123 4567');
     await next();
+    // Going back shows the earlier answer; the finished part stays finished.
+    await heading('U kom gradu želite dostavu?');
+    await page.getByRole('button', { name: 'Nazad', exact: true }).click();
+    await expect(page.getByLabel('Telefon (opciono)')).toHaveValue(/64 ?123 ?4567$/);
+    await next();
 
     // ADR 034: the city first; the address must be in it.
     await heading('U kom gradu želite dostavu?');
     await page.getByRole('radio', { name: /^Kragujevac/ }).check();
     await next();
     await heading('Označite gde dostavljamo');
-    // Pan with the keyboard (also proves the map is keyboard-operable); the demo zone covers
-    // the city center where the map starts.
+    // The answer of the address search is fixed; the rest of the way is real.
+    await page.route('**/v1/public/address-search*', async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({
+        response,
+        status: 200,
+        contentType: 'application/json',
+        json: [
+          {
+            street: 'Kralja Petra I',
+            houseNumber: '12',
+            district: null,
+            lat: 44.0128,
+            lng: 20.9114,
+          },
+        ],
+      });
+    });
+    await page.getByRole('combobox', { name: 'Ulica i broj' }).fill('kralja petra 12');
+    await page.getByRole('option', { name: 'Kralja Petra I 12' }).click();
+    // Pan with the keyboard (also proves the map is keyboard-operable).
     const map = page.getByLabel('Mapa za izbor lokacije').locator('.leaflet-container');
     await expect(map).toBeVisible();
     await map.focus();
     await page.keyboard.press('ArrowUp');
+    // The pan ends first: a new place is checked again, and "Nastavi" waits for the answer.
+    await expect(map.locator('.leaflet-map-pane')).not.toHaveClass(/leaflet-pan-anim/);
     await expect(page.getByText(/Dostavljamo na ovu lokaciju/)).toBeVisible();
     await next();
-    await page.getByLabel('Ulica').fill('Kralja Petra I');
-    await page.getByLabel('Broj', { exact: true }).fill('12');
+    await expect(page.getByLabel('Ulica')).toHaveValue('Kralja Petra I');
+    await expect(page.getByLabel('Broj', { exact: true })).toHaveValue('12');
     await next();
     await next('Sačuvaj adresu');
 
     // Phase 3: food profile, meal plan, delivery and the server quote.
-    await heading('Kakav stil ishrane vam prija?');
+    await heading('Koju ishranu želite?');
+    for (const name of ['Visokoproteinsko', 'Riblje', 'Vegansko', 'Vegetarijansko', 'Keto'])
+      await expect(page.getByRole('radio', { name: new RegExp(`^${name}`) })).toBeVisible();
+    await expect(page.getByRole('radio', { name: /^Riblje/ })).toBeChecked();
+    await page.getByRole('radio', { name: /^Raznovrsno/ }).check();
     await next();
     await heading('Ima li nešto što ne jedete?');
     // Picture tiles stand for real catalog ingredients; tapping toggles the exclusion.
+    await page.getByRole('button', { name: /^Povrće/ }).click();
     const garlic = page.getByRole('checkbox', { name: 'Beli luk' });
     await garlic.check();
     await expect(page.getByText(/Isključeno: 1/)).toBeVisible();
@@ -78,27 +119,51 @@ test.describe('customer journey', () => {
     await heading('Imate li alergiju na hranu?');
     await page.getByRole('radio', { name: /Nemam alergije na hranu/ }).check();
     await next();
-    await heading('Koje obroke želite svakog dana?');
-    await page.getByRole('radio', { name: /^Trio/ }).check();
+    // ADR 038: a partial package is two meals of three and a snack; then the calorie level.
+    await heading('Koliko obroka želite dnevno?');
+    await expect(page.getByRole('radio', { name: /^Parcijalni paket/ })).toBeChecked();
+    await page.getByRole('radio', { name: /^Parcijalni paket/ }).check();
     await next();
-    await heading('Kolika porcija vam odgovara?');
+    await heading('Koja dva obroka želite?');
+    await page.getByRole('checkbox', { name: 'Doručak' }).check();
+    await expect(page.getByRole('button', { name: 'Nastavi', exact: true })).toBeDisabled();
+    await page.getByRole('checkbox', { name: 'Ručak', exact: true }).check();
     await next();
-    await heading('Samo radnim danima ili i vikendom?');
-    await expect(page.getByRole('radio')).toHaveCount(2);
-    await page.getByRole('radio', { name: /^Radnim danima/ }).check();
+    await heading('Koji paket vam odgovara?');
+    await expect(page.getByRole('radio', { name: 'Za muškarce' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: /^FitPower · 2600 kcal/ })).toBeChecked();
+    await page.getByRole('radio', { name: 'Za žene' }).check();
+    await expect(page.getByRole('radio', { name: /^FitLight · 1300 kcal/ })).toBeVisible();
+    await page.getByRole('radio', { name: 'Za muškarce' }).check();
+    await expect(page.getByRole('radio', { name: /^FitLight · 1300 kcal/ })).toHaveCount(0);
+    await expect(page.getByRole('radio', { name: /^FitMax · 3000 kcal.*gojenje/ })).toBeVisible();
+    await page.getByRole('radio', { name: /^FitBalance · 2000 kcal.*Proteini/ }).check();
     await next();
-    await heading('Kako da vam dostavljamo?');
-    await page.getByRole('radio', { name: /Jedna dostava dnevno/ }).check();
-    await next();
+    // With one delivery mode the question is left out (ADR 044).
+    const mode = page.getByRole('heading', { name: 'Kako da vam dostavljamo?' });
+    await expect(mode.or(page.getByRole('radio', { name: /18:00–20:00/ }))).toBeVisible();
+    if (await mode.isVisible()) {
+      await page.getByRole('radio', { name: /Jedna dostava dnevno/ }).check();
+      await next();
+    }
     await page.getByRole('radio', { name: /18:00–20:00/ }).check();
     await next();
     await heading('Koliko dugo?');
-    // ADR 029: trial day, 7 or 21 days; with weekdays only, 21 days = 15 days with meals.
-    await expect(page.getByRole('radio', { name: /^Probni dan/ })).toBeVisible();
+    // Five choices in three groups: a test day, one week and three weeks, both ± weekends.
+    await expect(page.getByRole('radio')).toHaveCount(5);
     await expect(
-      page.getByRole('radio', { name: /^7 dana.*5 dana sa obrocima, radnim danima/ }),
+      page.getByRole('group', { name: /^Test obrok/ }).getByRole('radio', { name: /^1 dan/ }),
     ).toBeVisible();
-    await page.getByRole('radio', { name: /^21 dan/ }).check();
+    await expect(
+      page
+        .getByRole('group', { name: /^Nedeljna pretplata/ })
+        .getByRole('radio', { name: /^Sa vikendom/ }),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole('group', { name: /^Tronedeljna pretplata/ })
+        .getByRole('radio', { name: /^Bez vikenda/ }),
+    ).toBeChecked();
     await next('Izračunaj ponudu');
     await expect(page.getByRole('heading', { name: 'Pregled i cena' })).toBeVisible();
     await expect(page.getByText('Ukupno')).toBeVisible();
@@ -129,7 +194,7 @@ test.describe('customer journey', () => {
     await expect(page.getByRole('heading', { name: 'Kalendar', exact: true })).toBeVisible();
     await expect(page.getByText(/Pred vama 15 dana/)).toBeVisible();
     await page.getByRole('button', { name: 'Izaberi obroke' }).first().click();
-    const lunch = page.getByRole('group', { name: 'Ručak', exact: true });
+    const lunch = page.getByRole('group', { name: /^Ručak · biraš 1 od/ });
     await expect(lunch).toBeVisible();
     // The choice is saved on the server first; the radio then reflects the saved value.
     const other = lunch.getByRole('radio', { checked: false, disabled: false }).first();
@@ -162,6 +227,7 @@ test.describe('nutrition profile', () => {
     const next = (name = 'Nastavi') => page.getByRole('button', { name, exact: true }).click();
     const heading = (name: string) => expect(page.getByRole('heading', { name })).toBeVisible();
     await page.goto(`${URLS.app}/onboarding`);
+    await dismissCookieNotice(page);
     await page.getByLabel('Ime').fill('Marko');
     await next();
     await page.getByRole('radio', { name: /Da, izračunajte mi/ }).check();
@@ -196,6 +262,41 @@ test.describe('nutrition profile', () => {
     await expect(
       page.getByRole('table', { name: 'Istorija merenja' }).getByRole('row'),
     ).toHaveCount(3);
+
+    // ADR 038: the packages for men, with the one for this body and goal marked and preselected.
+    const put = async (step: string, data: object) =>
+      expect(
+        (await page.request.put(`${API}/me/onboarding/steps/${step}`, { headers, data })).ok(),
+      ).toBe(true);
+    const address = await page.request.post(`${API}/me/addresses`, {
+      headers,
+      data: {
+        street: 'Kralja Petra I',
+        houseNumber: '12',
+        locationSource: 'USER_PINNED',
+        lat: 44.0128,
+        lng: 20.9114,
+      },
+    });
+    await put('profile', { displayName: 'Marko' });
+    await put('address', { addressId: (await address.json()).id });
+    await put('preferences', { programId: null, excludedIngredients: [] });
+    await put('allergens', {
+      declaration: 'NONE',
+      allergenCodes: [],
+      acceptAllergenPolicy: false,
+    });
+    await page.goto(`${URLS.app}/onboarding`);
+    await page.getByRole('radio', { name: /^Celodnevni paket/ }).check();
+    await next();
+    await heading('Koji paket vam odgovara?');
+    await expect(page.getByRole('radio')).toHaveCount(4);
+    await expect(
+      page.getByRole('radio', { name: /Preporuka za vas.*Za mršavljenje/ }),
+    ).toBeChecked();
+    await expect(
+      page.getByRole('radio', { name: /^FitMax · 3000 kcal.*Za gojenje/ }),
+    ).toBeVisible();
   });
 });
 
@@ -213,6 +314,7 @@ test.describe('household', () => {
     await page.request.post(`${API}/auth/login`, { headers, data: { email, password } });
 
     await page.goto(`${URLS.app}/household`);
+    await dismissCookieNotice(page);
     await expect(page.getByRole('heading', { name: 'Domaćinstvo', level: 1 })).toBeVisible();
     await page.getByRole('button', { name: 'Dodaj osobu' }).click();
     const dialog = page.getByRole('dialog', { name: 'Nova osoba u domaćinstvu' });
@@ -227,7 +329,7 @@ test.describe('household', () => {
       .filter({ hasText: 'Partnerka' })
       .getByRole('button', { name: 'Podesi plan' })
       .click();
-    await expect(page.getByText('Plan za: Ana')).toBeVisible();
+    await expect(page.getByText('Plan za: Ana').filter({ visible: true })).toBeVisible();
     await page.goto(`${URLS.app}/dashboard`);
     const switcher = page.getByRole('navigation', { name: 'Prikaz za osobu' });
     await expect(switcher.getByRole('button', { name: 'Ana' })).toHaveAttribute(
@@ -252,6 +354,7 @@ test.describe('household', () => {
     await page.request.post(`${API}/auth/login`, { headers, data: { email, password } });
 
     await page.goto(`${URLS.app}/household`);
+    await dismissCookieNotice(page);
     await page.getByRole('button', { name: 'Dodaj osobu' }).click();
     const add = page.getByRole('dialog', { name: 'Nova osoba u domaćinstvu' });
     await add.getByLabel('Ime', { exact: true }).fill('Sara');
@@ -303,6 +406,7 @@ test.describe('profile', () => {
     await page.request.post(`${API}/auth/login`, { headers, data: { email, password } });
 
     await page.goto(`${URLS.app}/profile`);
+    await dismissCookieNotice(page);
     await expect(page.getByRole('heading', { name: 'Jelena', level: 1 })).toBeVisible();
     for (const group of ['Nalog', 'Ishrana i domaćinstvo', 'Plan i plaćanja', 'Aplikacija']) {
       await expect(page.getByRole('region', { name: group })).toBeVisible();

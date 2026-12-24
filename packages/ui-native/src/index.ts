@@ -22,6 +22,7 @@ export { Textarea } from './components/ui/textarea';
 export { Select } from './components/ui/select';
 export type { TSelectOption, TSelectProps } from './components/ui/select/types';
 export { Switch } from './components/ui/switch';
+export { CheckboxGroup } from './components/ui/checkbox-group';
 export { RadioGroup } from './components/ui/radio-group';
 export type { TRadioOption } from './components/ui/radio-group/types';
 export { Chip } from './components/ui/chip';

@@ -1,9 +1,9 @@
 'use client';
 
-import { t } from '@fitpack/i18n';
 import { DEFAULT_COMPANY_NAME } from '@fitpack/theme';
 import { useState } from 'react';
 import { useOptionalCookieConsent } from '../../../providers/cookie-consent/context';
+import { useT } from '../../../providers/locale';
 import { Alert } from '../../ui/alert';
 import { Button } from '../../ui/button';
 import { Modal } from '../../ui/modal';
@@ -18,6 +18,7 @@ import { SPolicy } from './styles';
  * without saving changes nothing.
  */
 export const CookiePreferencesModal = () => {
+  const t = useT();
   const consent = useOptionalCookieConsent();
   const [draft, setDraft] = useState<Record<string, boolean>>({});
   const [openedFor, setOpenedFor] = useState(false);

@@ -8,4 +8,7 @@ export type TAlertProps = {
   children?: ReactNode;
   /** Optional action area (e.g. a button) shown under the message. */
   action?: ReactNode;
+  /** Shows a close button on the right. */
+  onClose?: () => void;
+  closeLabel?: string;
 };

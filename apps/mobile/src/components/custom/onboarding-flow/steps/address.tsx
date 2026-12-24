@@ -4,7 +4,7 @@ import { addressSchema, type TAddressForm } from '@fitpack/contracts';
 import { Alert, Input } from '@fitpack/ui-native';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { LocationMap } from '../../location-map';
 import type { TLatLng } from '../../location-map/types';
@@ -13,7 +13,9 @@ import { WizardStep } from '../../wizard-step';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import type { TStepProps } from '../types';
-import { useScreens } from '../use-screens';
+import { useDraft, useDrafts, useScreens } from '../use-screens';
+
+const FORM_DRAFT = 'ADDRESS.form';
 
 const SCoverage = styled.Text<{ $ok: boolean | null }>(({ theme, $ok }) => ({
   ...theme.typography.fonts.semibold,
@@ -48,7 +50,7 @@ const LABELS: Record<TField, string> = {
   deliveryNotes: 'Napomena za dostavljača (opciono)',
 };
 
-type TCity = { id: string; name: string; centerLat: number; centerLng: number };
+type TCity = { id: string; name: string; slug: string; centerLat: number; centerLng: number };
 
 /**
  * City first (ADR 034), then a saved address in that city or a new one in three screens: map
@@ -126,8 +128,11 @@ const AddressFlow = ({
       screens.next();
     },
   });
-  const [location, setLocation] = useState<TLatLng | null>(null);
-  const [source, setSource] = useState<'USER_PINNED' | 'DEVICE_LOCATION'>('USER_PINNED');
+  const [location, setLocation] = useDraft<TLatLng | null>('ADDRESS.location', null);
+  const [source, setSource] = useDraft<'USER_PINNED' | 'DEVICE_LOCATION'>(
+    'ADDRESS.source',
+    'USER_PINNED',
+  );
   const [formError, setFormError] = useState<string | null>(null);
   const coverage = useQuery({
     queryKey: [
@@ -149,10 +154,22 @@ const AddressFlow = ({
     location && coverage.data
       ? coverage.data.serviceable && coverage.data.cityId === city.id
       : null;
-  const { control, handleSubmit, formState, trigger } = useForm<TAddressForm>({
+  const drafts = useDrafts();
+  const { control, handleSubmit, formState, trigger, getValues, setValue } = useForm<TAddressForm>({
     resolver: zodResolver(addressSchema),
-    defaultValues: { street: '', houseNumber: '', postalCode: '34000' },
+    defaultValues: drafts.has(FORM_DRAFT)
+      ? (drafts.get(FORM_DRAFT) as TAddressForm)
+      : { street: '', houseNumber: '', postalCode: '34000' },
   });
+  const { isDirty, isSubmitSuccessful } = formState;
+  // A half-written address is kept on "Nazad"; a saved one is offered in the list instead.
+  useEffect(
+    () => () => {
+      if (isSubmitSuccessful) drafts.clear('ADDRESS.');
+      else if (isDirty) drafts.set(FORM_DRAFT, getValues());
+    },
+    [drafts, getValues, isDirty, isSubmitSuccessful],
+  );
   const choose = useMutation({
     mutationFn: (addressId: string) =>
       unwrap(api.PUT('/v1/me/onboarding/steps/address', { body: { addressId } })),
@@ -265,13 +282,19 @@ const AddressFlow = ({
       <WizardStep
         screenKey="pin"
         title="Označite gde dostavljamo"
-        hint="Pomerite mapu tako da je pin na ulazu u zgradu."
+        hint="Ukucajte ulicu i broj ili pomerite mapu do ulaza u zgradu."
         submitDisabled={!location || ok !== true}
         onBack={screens.back}
         onSubmit={screens.next}
       >
         <LocationMap
+          citySlug={city.slug}
           initialCenter={location ?? center}
+          isPlaced={!!location}
+          onFound={(address) => {
+            setValue('street', address.street, { shouldDirty: true });
+            setValue('houseNumber', address.houseNumber ?? '', { shouldDirty: true });
+          }}
           onChange={(value, how) => {
             setLocation(value);
             setSource(how);
@@ -279,11 +302,13 @@ const AddressFlow = ({
         />
         <SCoverage $ok={location ? ok : null} accessibilityLiveRegion="polite">
           {!location
-            ? `Grad: ${cityName}. Pomerite mapu do vaše adrese.`
+            ? `Grad: ${cityName}. Potražite adresu ili pomerite mapu.`
             : ok === null
               ? 'Proveravam zonu dostave…'
               : ok
-                ? `Dostavljamo na ovu lokaciju (${coverage.data?.zoneName}).`
+                ? Number(coverage.data?.surcharge ?? 0) > 0
+                  ? 'Dostavljamo ovde. Preko 5 km od centra paketi mogu biti skuplji.'
+                  : 'Dostavljamo na ovu lokaciju.'
                 : 'Ova lokacija je van zone dostave.'}
         </SCoverage>
       </WizardStep>

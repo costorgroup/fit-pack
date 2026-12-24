@@ -1,3 +1,9 @@
+import {
+  CALORIE_TIER_NAMES,
+  isCalorieTier,
+  tierKcal,
+  type TPortionTier,
+} from '../catalog/calc/calorie-levels.js';
 import { minuteLabel } from '../../common/time/local-date.js';
 
 export const MODE_LABELS = {
@@ -9,11 +15,23 @@ export const MODE_LABELS = {
 /** Modes that can be configured and offered (ADR 026: per-meal delivery is gone). */
 export const MODE_ORDER = ['DAILY', 'EVERY_TWO_DAYS'] as const;
 export const OFFERED_DAYS = [5, 7] as const;
-export const isOfferedCombo = (p: { deliveryMode: string; daysPerWeek: number }) =>
+/** Sold today: a calorie level (ADR 038) with offered delivery and days (ADR 026). */
+export const isOfferedCombo = (p: {
+  deliveryMode: string;
+  daysPerWeek: number;
+  portionTier: string;
+}) =>
+  isCalorieTier(p.portionTier) &&
   (MODE_ORDER as readonly string[]).includes(p.deliveryMode) &&
   (OFFERED_DAYS as readonly number[]).includes(p.daysPerWeek);
 
-export const TIER_LABELS = { STANDARD: 'standardna porcija', LARGE: 'velika porcija' } as const;
+/** Partial packages have the same meals as a full day of the level, only fewer of them. */
+export const tierLabel = (tier: TPortionTier, kind: 'FULL_DAY' | 'PARTIAL') => {
+  if (!isCalorieTier(tier)) return tier === 'LARGE' ? 'velika porcija' : 'standardna porcija';
+  return kind === 'FULL_DAY'
+    ? `${CALORIE_TIER_NAMES[tier]} · ${tierKcal(tier)} kcal dnevno`
+    : `${CALORIE_TIER_NAMES[tier]} · obroci za dan od ${tierKcal(tier)} kcal`;
+};
 
 export const WEEKDAY_NAMES = [
   'ponedeljak',

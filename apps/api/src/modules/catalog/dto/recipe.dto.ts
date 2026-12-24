@@ -43,6 +43,11 @@ export class RecipeQueryDto extends PageQueryDto {
 
 export class CreateRecipeDto {
   @IsString() @MinLength(2) @MaxLength(160) @ApiProperty() name: string;
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'English name (website)' })
+  nameEn?: string | null;
   @IsIn(MEAL_CATEGORIES) @ApiProperty({ enum: MEAL_CATEGORIES }) mealCategory: TMealCategory;
   @IsOptional()
   @IsString()
@@ -69,6 +74,11 @@ export class CreateRecipeDto {
 
 export class UpdateRecipeDto {
   @IsOptional() @IsString() @MinLength(2) @MaxLength(160) @ApiPropertyOptional() name?: string;
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'English name (website)' })
+  nameEn?: string | null;
   @IsOptional()
   @IsIn(MEAL_CATEGORIES)
   @ApiPropertyOptional({ enum: MEAL_CATEGORIES })
@@ -251,6 +261,12 @@ export class RecipeSummaryDto {
   @ApiProperty({ enum: MEAL_CATEGORIES }) mealCategory: TMealCategory;
   @ApiProperty({ type: String, nullable: true }) illustration: string | null;
   @ApiProperty({ type: String, nullable: true }) svgMarkup: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Path of the photo on the API host (/media/meals/…)',
+  })
+  photoPath: string | null;
   @ApiProperty({ description: 'Ingredients and sub-recipes in the latest version' })
   lineCount: number;
   @ApiProperty({ description: 'Steps in the latest version' }) stepCount: number;
@@ -273,10 +289,19 @@ export class RecipeDetailDto {
   @ApiProperty() id: string;
   @ApiProperty() slug: string;
   @ApiProperty() name: string;
+  @ApiProperty({ type: String, nullable: true }) nameEn: string | null;
   @ApiProperty({ type: String, nullable: true }) description: string | null;
   @ApiProperty({ enum: MEAL_CATEGORIES }) mealCategory: TMealCategory;
   @ApiProperty({ type: String, nullable: true }) illustration: string | null;
   @ApiProperty({ type: String, nullable: true }) svgMarkup: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Path of the photo on the API host (/media/meals/…)',
+  })
+  photoPath: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Photo author and licence' })
+  photoCredit: string | null;
   @ApiProperty({ description: 'Only drafts so far: the whole recipe can be deleted' })
   canDelete: boolean;
   @ApiProperty({ type: [VersionSummaryDto] }) versions: VersionSummaryDto[];
@@ -349,6 +374,7 @@ export class RecipeVersionDto {
   @ApiProperty() recipeId: string;
   @ApiProperty() recipeName: string;
   @ApiProperty() recipeSlug: string;
+  @ApiProperty({ type: String, nullable: true }) recipeNameEn: string | null;
   @ApiProperty({ type: String, nullable: true }) recipeDescription: string | null;
   @ApiProperty({ type: String, nullable: true }) recipeIllustration: string | null;
   @ApiProperty({ type: String, nullable: true }) recipeSvgMarkup: string | null;

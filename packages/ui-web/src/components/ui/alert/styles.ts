@@ -25,6 +25,7 @@ export const SDot = styled.span<{ $tone: TAlertTone }>`
 export const SContent = styled.div`
   display: flex;
   flex-direction: column;
+  flex: 1;
   gap: ${({ theme }) => theme.spacing[2]};
   min-width: 0;
 `;
@@ -36,4 +37,26 @@ export const STitle = styled.p<{ $tone: TAlertTone }>`
 
 export const SBody = styled.div`
   color: ${({ theme }) => theme.colors.text.primary};
+`;
+
+export const SClose = styled.button`
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: ${({ theme }) => theme.minTouchTarget}px;
+  height: ${({ theme }) => theme.minTouchTarget}px;
+  margin: -10px -10px 0 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  cursor: pointer;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+  &:focus-visible {
+    outline: 3px solid ${({ theme }) => theme.colors.accent.focusRing};
+    outline-offset: -2px;
+  }
 `;

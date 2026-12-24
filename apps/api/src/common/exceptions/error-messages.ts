@@ -29,7 +29,7 @@ export const DEFAULT_ERROR_MESSAGES: Record<TApiErrorCode, string> = {
   DELIVERY_MODE_UNAVAILABLE: 'Izabrani način dostave nije dostupan na ovoj adresi.',
   WINDOW_UNAVAILABLE: 'Izabrani termin dostave nije dostupan.',
   PROMOTION_INVALID: 'Promo kod nije važeći.',
-  TRIAL_ALREADY_USED: 'Probni dan je moguć jednom po kupcu i adresi.',
+  TRIAL_ALREADY_USED: 'Test dan je moguć jednom po kupcu i adresi.',
   QUOTE_EXPIRED: 'Ponuda je istekla. Izračunajte je ponovo.',
   KITCHEN_UNAVAILABLE: 'Za ovu adresu trenutno nema aktivne kuhinje.',
   PAYMENT_METHOD_UNAVAILABLE: 'Izabrani način plaćanja nije dostupan za ovu porudžbinu.',

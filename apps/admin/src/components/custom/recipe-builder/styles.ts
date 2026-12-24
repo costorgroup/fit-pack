@@ -114,7 +114,7 @@ export const SStepBadge = styled.span`
   height: 32px;
   border-radius: 50%;
   background: ${({ theme }) => theme.colors.accent.soft};
-  color: ${({ theme }) => theme.colors.accent.text};
+  color: ${({ theme }) => theme.colors.accent.onSoft};
   font-family: ${({ theme }) => theme.typography.fontFamilyDisplay};
   font-weight: 600;
 `;

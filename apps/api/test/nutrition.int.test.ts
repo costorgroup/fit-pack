@@ -87,16 +87,16 @@ describe('nutrition profile', () => {
     expect(snoozed.reminderDue).toBe(false);
     clock.now = realNow;
 
-    // Package fit from the published menu at this customer's kitchen.
+    // Which calorie levels suit this customer (ADR 038): a man who wants to lose weight.
     const fit = (await c.get('/v1/me/nutrition/recommendation').expect(200)).body;
     expect(fit.targetKcal).toBe(updated.targets.targetKcal);
-    if (fit.available) {
-      expect(fit.options.length).toBeGreaterThan(0);
-      expect(fit.recommended).not.toBeNull();
-      for (const o of fit.options) expect(o.estimatedKcal).toBeGreaterThan(0);
-    } else {
-      expect(fit.message).toBeTruthy();
-    }
+    expect(fit.available).toBe(true);
+    expect(fit.levels.map((l: { kcal: number }) => l.kcal)).toEqual([1300, 1600, 2000, 2600, 3000]);
+    const recommended = fit.levels.find(
+      (l: { portionTier: string }) => l.portionTier === fit.recommendedTier,
+    );
+    expect(recommended).toMatchObject({ effect: 'LOSE', notAdvised: false });
+    expect(fit.levels.at(-1).effect).not.toBe('LOSE');
 
     const exported = (await c.get('/v1/me/data-export').expect(200)).body;
     expect(exported.nutritionProfile).toMatchObject({ goal: 'LOSE', heightCm: '180' });

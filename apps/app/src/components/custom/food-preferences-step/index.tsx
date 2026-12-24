@@ -1,24 +1,22 @@
 'use client';
 
 import { type TExclusionTile, unwrap } from '@fitpack/api-client';
+import { foodsWord } from '@fitpack/contracts';
 import { Input, Skeleton } from '@fitpack/ui-web';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { apiErrorText } from '@/lib/form-errors';
 import type { TStepProps } from '@/lib/plan';
-import { useScreens } from '@/lib/wizard';
+import { readPlanIntent } from '@/lib/plan-intent';
+import { useDraft, useScreens } from '@/lib/wizard';
 import { ChoiceChips } from '../choice-chips';
-import { ChoiceTiles } from '../choice-tiles';
+import { FoodGroups } from '../food-groups';
 import { programIllustration } from '../onboarding-flow/illustration-map';
 import { OptionCards } from '../option-cards';
 import { WizardStep } from '../wizard-step';
 import { SSearch, SSummary } from './styles';
 
-const NO_PROGRAM = 'NONE';
-/** 1 namirnica · 2–4 namirnice · 5+ namirnica (21 namirnica, 22 namirnice). */
-const foodsWord = (n: number) =>
-  n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'namirnice' : 'namirnica';
 const SCREENS = ['program', 'exclusions'] as const;
 
 /** Program style, then foods to leave out (preferences, never safety constraints). */
@@ -57,9 +55,17 @@ const PreferencesFlow = ({
     queryKey: ['public', 'programs'],
     queryFn: () => unwrap(api.GET('/v1/public/programs')),
   });
-  const [programId, setProgramId] = useState(onboarding.plan.programId ?? NO_PROGRAM);
+  const [picked, setPicked] = useDraft<string | null>(
+    'PREFERENCES.program',
+    () => onboarding.plan.programId ?? readPlanIntent()?.programId ?? null,
+  );
+  // The first program (varied) is the default, also when the saved one is no longer offered.
+  const programId = (programs.data?.find((p) => p.id === picked) ?? programs.data?.[0])?.id ?? '';
   // Every exclusion is an ingredient id; tiles are just the pictured ones.
-  const [excluded, setExcluded] = useState<Map<string, string>>(() => new Map(initial));
+  const [excluded, setExcluded] = useDraft<Map<string, string>>(
+    'PREFERENCES.excluded',
+    () => new Map(initial),
+  );
   const tileIds = new Set(tiles.map((t) => t.id));
   const [term, setTerm] = useState('');
   const [debounced, setDebounced] = useState('');
@@ -84,7 +90,7 @@ const PreferencesFlow = ({
       unwrap(
         api.PUT('/v1/me/onboarding/steps/preferences', {
           body: {
-            programId: programId === NO_PROGRAM ? null : programId,
+            programId: programId || null,
             excludedIngredients: [...excluded.keys()].map((ingredientId) => ({
               ingredientId,
               reason: 'DISLIKE' as const,
@@ -100,9 +106,9 @@ const PreferencesFlow = ({
       <WizardStep
         screenKey="program"
         eyebrow="Ishrana"
-        title="Kakav stil ishrane vam prija?"
-        hint="Program bira obroke koji vam se podrazumevano šalju; uvek možete izabrati bilo koji obrok iz menija. Nije medicinska preporuka."
-        illustration="salad"
+        title="Koju ishranu želite?"
+        hint="Po ovome biramo obroke koje vam šaljemo; uvek možete izabrati bilo koji obrok iz menija. Nije medicinska preporuka."
+        submitDisabled={!programId}
         onBack={screens.back}
         onSubmit={(event) => {
           event.preventDefault();
@@ -112,21 +118,13 @@ const PreferencesFlow = ({
         <OptionCards
           legend="Program ishrane"
           value={programId}
-          onChange={setProgramId}
-          options={[
-            ...(programs.data ?? []).map((p) => ({
-              value: p.id,
-              label: p.name,
-              description: p.description,
-              illustration: programIllustration(p.name),
-            })),
-            {
-              value: NO_PROGRAM,
-              label: 'Bez posebnog programa',
-              description: 'Birate iz celog menija.',
-              illustration: 'bowl' as const,
-            },
-          ]}
+          onChange={setPicked}
+          options={(programs.data ?? []).map((p) => ({
+            value: p.id,
+            label: p.name,
+            description: p.description,
+            illustration: programIllustration(p.name),
+          }))}
         />
       </WizardStep>
     );
@@ -137,8 +135,7 @@ const PreferencesFlow = ({
     <WizardStep
       screenKey="exclusions"
       title="Ima li nešto što ne jedete?"
-      hint="Dodirnite namirnicu i sklonićemo je iz vaših obroka. Alergije prijavljujete u sledećem koraku."
-      wide
+      hint="Otvorite grupu i dodirnite namirnicu; sklonićemo je iz vaših obroka. Alergije prijavljujete u sledećem koraku."
       error={save.isError ? apiErrorText(save.error) : null}
       submitting={save.isPending}
       submitLabel={count === 0 ? 'Jedem sve' : 'Nastavi'}
@@ -149,22 +146,14 @@ const PreferencesFlow = ({
       }}
     >
       {tiles.length > 0 && (
-        <ChoiceTiles
-          legend="Namirnice koje izbegavate"
-          hideLegend
-          tone="exclude"
-          options={tiles.map((g) => ({
-            value: g.id,
-            label: g.name,
-            illustration: g.illustration,
-            svgMarkup: g.svgMarkup,
-          }))}
-          selected={[...excluded.keys()].filter((id) => tileIds.has(id))}
-          onChange={(selected) =>
+        <FoodGroups
+          tiles={tiles}
+          excluded={new Set(excluded.keys())}
+          onChange={(ids) =>
             setExcluded(
               new Map([
                 ...others,
-                ...tiles.filter((t) => selected.includes(t.id)).map((t) => [t.id, t.name] as const),
+                ...tiles.filter((t) => ids.includes(t.id)).map((t) => [t.id, t.name] as const),
               ]),
             )
           }

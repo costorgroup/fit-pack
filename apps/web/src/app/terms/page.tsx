@@ -1,22 +1,21 @@
-import type { Metadata, Route } from 'next';
 import { LegalArticle } from '@/components/custom/legal-article';
 import { PageContainer } from '@/components/custom/page-container';
+import { getLocale, pageMetadata } from '@/lib/i18n/server';
 import { getActiveLegal } from '@/lib/legal';
 
-export const metadata: Metadata = {
-  title: 'Uslovi korišćenja',
-  description: 'Uslovi korišćenja usluge FitPack.',
-  alternates: { canonical: '/terms' },
+const META = {
+  sr: { title: 'Uslovi korišćenja', description: 'Uslovi korišćenja usluge FitPack.' },
+  en: { title: 'Terms of use', description: 'Terms of use of the FitPack service.' },
 };
 
-export const revalidate = 60;
+export const generateMetadata = () => pageMetadata('/terms', META);
 
 const Page = async () => (
   <PageContainer>
     <LegalArticle
       document={await getActiveLegal('terms')}
-      fallbackTitle="Uslovi korišćenja"
-      historyHref={'/legal/terms/versions' as Route}
+      fallbackTitle={META[await getLocale()].title}
+      historyHref="/legal/terms/versions"
     />
   </PageContainer>
 );

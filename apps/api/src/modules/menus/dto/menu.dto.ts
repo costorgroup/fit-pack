@@ -17,6 +17,7 @@ import {
   MinLength,
 } from 'class-validator';
 import { MONEY, OptionalDecimalField, PORTION_TIERS } from '../../catalog/dto/common.js';
+import { PRICE_GROUPS, type TPriceGroup } from '../../pricing/calc/price-group.js';
 
 /** Every mode that may appear in history (MULTIPLE_DAILY is no longer offered, ADR 026). */
 export const DELIVERY_MODES = ['MULTIPLE_DAILY', 'DAILY', 'EVERY_TWO_DAYS'] as const;
@@ -128,6 +129,14 @@ export class ProgramDto {
   @ApiProperty() code: string;
   @ApiProperty() name: string;
   @ApiProperty() description: string;
+  @ApiProperty({ description: 'Planned share of energy; the three add up to 100' })
+  proteinPercent: number;
+  @ApiProperty() carbsPercent: number;
+  @ApiProperty() fatPercent: number;
+  @ApiProperty({ description: 'Default meals only ever come from this program' })
+  isStrict: boolean;
+  @ApiProperty({ enum: PRICE_GROUPS, description: 'Which prices this diet pays (ADR 040)' })
+  priceGroup: TPriceGroup;
   @ApiProperty() sortOrder: number;
   @ApiProperty() isActive: boolean;
 }
@@ -140,6 +149,14 @@ export class CreateProgramDto {
   @IsString() @MinLength(2) @MaxLength(80) @ApiProperty() name: string;
   @IsString() @MaxLength(500) @ApiProperty() description: string;
   @IsOptional() @IsInt() @ApiPropertyOptional() sortOrder?: number;
+  @IsOptional() @IsInt() @Min(0) @Max(100) @ApiPropertyOptional() proteinPercent?: number;
+  @IsOptional() @IsInt() @Min(0) @Max(100) @ApiPropertyOptional() carbsPercent?: number;
+  @IsOptional() @IsInt() @Min(0) @Max(100) @ApiPropertyOptional() fatPercent?: number;
+  @IsOptional() @IsBoolean() @ApiPropertyOptional() isStrict?: boolean;
+  @IsOptional()
+  @IsIn(PRICE_GROUPS)
+  @ApiPropertyOptional({ enum: PRICE_GROUPS })
+  priceGroup?: TPriceGroup;
 }
 
 export class UpdateProgramDto {
@@ -147,6 +164,14 @@ export class UpdateProgramDto {
   @IsOptional() @IsString() @MaxLength(500) @ApiPropertyOptional() description?: string;
   @IsOptional() @IsInt() @ApiPropertyOptional() sortOrder?: number;
   @IsOptional() @IsBoolean() @ApiPropertyOptional() isActive?: boolean;
+  @IsOptional() @IsInt() @Min(0) @Max(100) @ApiPropertyOptional() proteinPercent?: number;
+  @IsOptional() @IsInt() @Min(0) @Max(100) @ApiPropertyOptional() carbsPercent?: number;
+  @IsOptional() @IsInt() @Min(0) @Max(100) @ApiPropertyOptional() fatPercent?: number;
+  @IsOptional() @IsBoolean() @ApiPropertyOptional() isStrict?: boolean;
+  @IsOptional()
+  @IsIn(PRICE_GROUPS)
+  @ApiPropertyOptional({ enum: PRICE_GROUPS })
+  priceGroup?: TPriceGroup;
 }
 
 // ── Menu rotations (admin, ADR 025) ──────────────────────────────────────────
@@ -216,6 +241,12 @@ export class MenuOptionItemAdminDto {
   @ApiProperty() mealCategory: string;
   @ApiProperty({ type: String, nullable: true }) illustration: string | null;
   @ApiProperty({ type: String, nullable: true }) svgMarkup: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Path of the photo on the API host (/media/meals/…)',
+  })
+  photoPath: string | null;
   @ApiProperty({ enum: PORTION_TIERS, isArray: true }) tiers: string[];
 }
 
@@ -356,6 +387,12 @@ export class MenuRecipeOptionDto {
   @ApiProperty() mealCategory: string;
   @ApiProperty({ type: String, nullable: true }) illustration: string | null;
   @ApiProperty({ type: String, nullable: true }) svgMarkup: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Path of the photo on the API host (/media/meals/…)',
+  })
+  photoPath: string | null;
   @ApiProperty({ enum: PORTION_TIERS, isArray: true }) tiers: string[];
   @ApiProperty({ type: Number, nullable: true }) holdingHours: number | null;
   @ApiProperty({ type: AllergenSetDto, nullable: true }) allergens: AllergenSetDto | null;
@@ -395,6 +432,12 @@ export class MenuOptionItemDto {
   @ApiProperty() name: string;
   @ApiProperty({ type: String, nullable: true }) illustration: string | null;
   @ApiProperty({ type: String, nullable: true }) svgMarkup: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Path of the photo on the API host (/media/meals/…)',
+  })
+  photoPath: string | null;
   @ApiProperty({ type: String, nullable: true }) finishedWeightGrams: string | null;
 }
 
@@ -403,13 +446,25 @@ export class MenuOptionDto {
   @ApiProperty({ description: 'First recipe (see items for combined meals)' }) recipeSlug: string;
   @ApiProperty({ description: 'Recipe names joined with " + " unless named by staff' })
   name: string;
+  @ApiProperty({ type: String, nullable: true, description: 'English name (website)' })
+  nameEn: string | null;
   @ApiProperty({ type: String, nullable: true }) description: string | null;
   @ApiProperty({ type: [MenuOptionItemDto], description: 'Recipes served together' })
   items: MenuOptionItemDto[];
   @ApiProperty({ type: String, nullable: true }) illustration: string | null;
   @ApiProperty({ type: String, nullable: true }) svgMarkup: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Path of the photo on the API host (/media/meals/…)',
+  })
+  photoPath: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Photo author and licence' })
+  photoCredit: string | null;
   @ApiProperty({ description: "Tagged with the customer's program (preferred default)" })
   inProgram: boolean;
+  @ApiProperty({ type: [String], description: 'Programs that offer it; empty = every program' })
+  programIds: string[];
   @ApiProperty({ enum: PORTION_TIERS, isArray: true }) portionTiers: string[];
   @ApiProperty() priceSupplement: string;
   @ApiProperty({ type: [AllergenLabelDto] }) contains: AllergenLabelDto[];
@@ -428,6 +483,9 @@ export class MenuOptionDto {
 export class MenuSlotDto {
   @ApiProperty() code: string;
   @ApiProperty() label: string;
+  @ApiProperty() mealCategory: string;
+  @ApiProperty({ description: 'Dishes a day includes (2 = both snacks from one list, ADR 041)' })
+  choose: number;
   @ApiProperty({ type: [MenuOptionDto] }) options: MenuOptionDto[];
 }
 

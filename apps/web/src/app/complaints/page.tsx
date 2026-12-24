@@ -1,19 +1,24 @@
-import type { Metadata } from 'next';
 import { CmsArticle } from '@/components/custom/cms-article';
 import { PageContainer } from '@/components/custom/page-container';
 import { getPage } from '@/lib/content';
+import { getLocale, pageMetadata } from '@/lib/i18n/server';
 
-export const metadata: Metadata = {
-  title: 'Reklamacije i otkazivanje',
-  description: 'Kako prijaviti problem sa dostavom ili obrokom.',
-  alternates: { canonical: '/complaints' },
+const META = {
+  sr: {
+    title: 'Reklamacije i otkazivanje',
+    description: 'Kako prijaviti problem sa dostavom ili obrokom.',
+  },
+  en: {
+    title: 'Complaints and cancellation',
+    description: 'How to report a problem with a delivery or a meal.',
+  },
 };
 
-export const revalidate = 300;
+export const generateMetadata = () => pageMetadata('/complaints', META);
 
 const Page = async () => (
   <PageContainer>
-    <CmsArticle page={await getPage('complaints')} fallbackTitle="Reklamacije i otkazivanje" />
+    <CmsArticle page={await getPage('complaints')} fallbackTitle={META[await getLocale()].title} />
   </PageContainer>
 );
 

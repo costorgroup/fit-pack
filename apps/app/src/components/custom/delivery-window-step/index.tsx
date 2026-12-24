@@ -4,11 +4,10 @@ import { unwrap } from '@fitpack/api-client';
 import { periodsForPlan } from '@fitpack/contracts';
 import { Alert, Skeleton } from '@fitpack/ui-web';
 import { useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
 import { api } from '@/lib/api';
 import { apiErrorText } from '@/lib/form-errors';
 import { type TStepProps, usePlanOptions } from '@/lib/plan';
-import { useScreens } from '@/lib/wizard';
+import { useDraft, useScreens } from '@/lib/wizard';
 import { ChoiceTiles } from '../choice-tiles';
 import { windowIllustration } from '../onboarding-flow/illustration-map';
 import { WizardStep } from '../wizard-step';
@@ -26,7 +25,10 @@ const WindowFlow = (props: TStepProps) => {
   const { onboarding, onDone } = props;
   const options = usePlanOptions();
   const plan = onboarding.plan;
-  const [windows, setWindows] = useState<Record<string, string>>(plan.windows ?? {});
+  const [windows, setWindows] = useDraft<Record<string, string>>(
+    'DELIVERY_WINDOW.windows',
+    plan.windows ?? {},
+  );
   const pkg = options.data?.packages.find((p) => p.id === plan.packageTemplateId);
   const labels = new Map(pkg?.slots.map((s) => [s.code, s.label]) ?? []);
   const periods = periodsForPlan(

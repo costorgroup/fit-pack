@@ -33,6 +33,8 @@ export type TTargets =
       carbsG: number;
       /** The goal actually applied (a deficit can be withheld for safety). */
       appliedGoal: TGoal;
+      /** False in pregnancy, while breastfeeding and at a low weight for the height. */
+      deficitAdvised: boolean;
       notes: string[];
     };
 
@@ -57,7 +59,7 @@ export const TRAINING_FACTOR: Record<TTrainingType, number> = {
 const MAX_ACTIVITY_FACTOR = 2;
 const SEX_CONSTANT: Record<TSex, number> = { MALE: 5, FEMALE: -161, UNSPECIFIED: -78 };
 /** Lowest suggested intake when losing weight. */
-const KCAL_FLOOR: Record<TSex, number> = { MALE: 1500, FEMALE: 1200, UNSPECIFIED: 1350 };
+export const KCAL_FLOOR: Record<TSex, number> = { MALE: 1500, FEMALE: 1200, UNSPECIFIED: 1350 };
 const LOSE_FACTOR = 0.85;
 const GAIN_FACTOR = 1.1;
 const FAT_SHARE = 0.28;
@@ -126,6 +128,7 @@ export const estimateTargets = (input: TTargetInput): TTargets => {
     fatG,
     carbsG,
     appliedGoal: goal,
+    deficitAdvised: !input.pregnantOrBreastfeeding && bmi >= 18.5,
     notes,
   };
 };

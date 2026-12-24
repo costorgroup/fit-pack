@@ -1,113 +1,159 @@
 'use client';
 
-import { DELIVERY_MODE_LABELS, type TDeliveryMode } from '@fitpack/contracts';
-import { Alert, ButtonLink } from '@fitpack/ui-web';
-import { formatRsd } from '@fitpack/utils';
-import { SFrom, SHeader, SModes, SMuted, SPlan, SPlanName, SPlans, STable, SWrap } from './styles';
+import { useState } from 'react';
+import {
+  CALORIE_TIER_NAMES,
+  levelCards,
+  LEVELS_BY_SEX,
+  planIntentQuery,
+  PORTION_TIER_LABELS,
+  tierKcal,
+  type TCalorieTier,
+  type TLevelSex,
+} from '@fitpack/contracts';
+import { Checkbox, SegmentedControl, Select } from '@fitpack/ui-web';
+import { splitWindows } from '@/lib/delivery-windows';
+import { programName } from '@/lib/i18n/content';
+import { ClosableNote } from '../closable-note';
+import { FilterRow } from '../filter-row';
+import { useSiteLocale, useText } from '../locale-provider';
+import { TEXT } from './data';
+import { savingsOf, toGroups } from './groups';
+import { PackageItem } from './package-item';
+import { SGroup, SHeader, SMuted, SPartial, SWrap } from './styles';
 import type { TPlanPricingProps } from './types';
 
-const MODE_ORDER: TDeliveryMode[] = ['DAILY', 'EVERY_TWO_DAYS'];
-const lowest = (amounts: string[]) =>
-  amounts.sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))[0];
-
 /**
- * Published gross prices (VAT included) for the standard portion and five days a week.
- * The binding amount for an address comes from the quote in the app.
+ * Published gross prices (VAT included) for one diet and calorie level (ADR 038, ADR 040).
+ * The partial packages differ only in the meals, so one checkbox switches all prices; the binding
+ * amount for an address comes from the quote in the app.
  */
-export const PlanPricing = ({ plans, registerUrl }: TPlanPricingProps) => {
+export const PlanPricing = ({ plans, programs, registerUrl, noteHidden }: TPlanPricingProps) => {
+  const text = useText(TEXT);
+  const locale = useSiteLocale();
+  const [diet, setDiet] = useState(programs[0]?.id);
+  const [partial, setPartial] = useState(false);
+  const [sex, setSex] = useState<TLevelSex>('FEMALE');
+  const [picked, setPicked] = useState<TCalorieTier>('KCAL_2000');
   if (!plans || plans.plans.length === 0) {
     return (
       <SWrap>
         <SHeader>
-          <h1>Cene</h1>
-          <p>Cene za ovaj grad još nisu objavljene. Svratite uskoro.</p>
+          <h1>{text.title}</h1>
+          <p>{text.none}</p>
         </SHeader>
       </SWrap>
     );
   }
-  const modes = MODE_ORDER.filter((m) => plans.modes.some((x) => x.mode === m));
+  const program = programs.find((p) => p.id === diet) ?? programs[0];
+  const group = program?.priceGroup ?? 'STANDARD';
+  const tiers = LEVELS_BY_SEX[sex].filter((t) =>
+    plans.plans.some((p) => p.prices.some((r) => r.portionTier === t)),
+  );
+  // The other sex may not have the picked level: take the nearest one.
+  const tier =
+    [...tiers].sort(
+      (a, b) => Math.abs(tierKcal(a) - tierKcal(picked)) - Math.abs(tierKcal(b) - tierKcal(picked)),
+    )[0] ?? picked;
+  const effect = levelCards(sex, null).find((l) => l.tier === tier)?.effect;
+  const pricesOf = (kind: 'FULL_DAY' | 'PARTIAL') =>
+    plans.plans
+      .filter((p) => p.kind === kind)
+      .flatMap((p) => p.prices)
+      .filter((p) => p.priceGroup === group && p.portionTier === tier);
+  const partialPrices = pricesOf('PARTIAL');
+  const isPartial = partial && partialPrices.length > 0;
+  const groups = toGroups(
+    isPartial ? partialPrices : pricesOf('FULL_DAY'),
+    isPartial ? text.two : text.full,
+    text,
+  );
+  const oneDay = groups.flatMap((g) => g.items).find((i) => i.key === '1');
+  const { evening, morning } = splitWindows(plans.windows);
+  const slots = [
+    ...(evening.length > 0 ? [text.evening(evening.join(text.or))] : []),
+    ...(morning.length > 0 ? [text.morning(morning.join(text.or))] : []),
+  ];
   return (
     <SWrap>
       <SHeader>
-        <h1>Cene paketa — {plans.cityName}</h1>
-        <p>
-          Sve cene su u dinarima, sa uključenim PDV-om, za standardnu porciju i obroke radnim danima
-          (pon–pet). Obroke i vikendom birate pri poručivanju. Tačan iznos za vašu adresu (dodatak
-          za zonu, promo kod) vidite pre plaćanja. Cena važi za kupljeni period; sledeći period
-          plaća se po ceni važećoj u trenutku obnove.
-        </p>
+        <h1>
+          {text.title} — {plans.cityName}
+        </h1>
+        {effect && <p>{text.intro(CALORIE_TIER_NAMES[tier], sex === 'MALE', effect)}</p>}
       </SHeader>
-      <SPlans>
-        {plans.plans.map((plan) => {
-          const rows = plan.prices.filter(
-            (p) => p.portionTier === 'STANDARD' && p.daysPerWeek === 5,
-          );
-          const durations = [...new Map(rows.map((r) => [r.durationLabel, r.consumptionDays]))];
-          const from = lowest(plan.prices.map((p) => p.perDay));
-          return (
-            <SPlan key={plan.code}>
-              <div>
-                <SPlanName>{plan.name}</SPlanName>
-                <SMuted>{plan.slots.map((s) => s.label).join(' · ')}</SMuted>
-              </div>
-              {from && (
-                <SFrom>
-                  od {formatRsd(from)} <span>po danu</span>
-                </SFrom>
-              )}
-              <SMuted>{plan.description}</SMuted>
-              <STable aria-label={`Cene paketa ${plan.name}`}>
-                <thead>
-                  <tr>
-                    <th scope="col">Trajanje</th>
-                    {modes.map((m) => (
-                      <th key={m} scope="col">
-                        {DELIVERY_MODE_LABELS[m]}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {durations.map(([label, days]) => (
-                    <tr key={label}>
-                      <th scope="row">
-                        {label}
-                        <br />
-                        <SMuted>
-                          {days === 1 ? '1 dan sa obrocima' : `${days} dana sa obrocima`}
-                        </SMuted>
-                      </th>
-                      {modes.map((m) => {
-                        const price = rows.find(
-                          (r) => r.durationLabel === label && r.deliveryMode === m,
-                        );
-                        return <td key={m}>{price ? formatRsd(price.grossAmount) : '—'}</td>;
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </STable>
-              {registerUrl && <ButtonLink href={registerUrl}>Izaberi {plan.name}</ButtonLink>}
-            </SPlan>
-          );
-        })}
-      </SPlans>
-      <section aria-labelledby="modes-title">
-        <h2 id="modes-title">Načini dostave</h2>
-        <SModes>
-          {plans.modes.map((m) => (
-            <li key={m.mode}>
-              <h3>{m.label}</h3>
-              <SMuted>{m.description}</SMuted>
-              {m.storageNote && <SMuted>{m.storageNote}</SMuted>}
-            </li>
-          ))}
-        </SModes>
-      </section>
-      <Alert tone="info">
-        Dostava na dva dana važi samo za obroke kojima je kuhinja potvrdila rok čuvanja; dostupnost
-        načina dostave zavisi od adrese.
-      </Alert>
+      {slots.length > 0 && (
+        <ClosableNote note="delivery" initiallyHidden={noteHidden} title={text.deliveryTitle}>
+          {text.delivery} {slots.join(text.or)}.
+        </ClosableNote>
+      )}
+      <FilterRow
+        pills={
+          program && (
+            <SegmentedControl
+              legend={text.diet}
+              options={programs.map((p) => ({ value: p.id, label: programName(p, locale) }))}
+              value={program.id}
+              onChange={setDiet}
+            />
+          )
+        }
+        aside={
+          <SegmentedControl
+            legend={text.sex}
+            options={[
+              { value: 'FEMALE', label: text.women },
+              { value: 'MALE', label: text.men },
+            ]}
+            value={sex}
+            onChange={setSex}
+          />
+        }
+        select={
+          <Select
+            label={text.calories}
+            hideLabel
+            options={tiers.map((t) => ({ value: t, label: PORTION_TIER_LABELS[t] }))}
+            value={tier}
+            onChange={(event) => setPicked(event.target.value as TCalorieTier)}
+          />
+        }
+      />
+      {groups.map((g) => (
+        <SGroup key={g.title} aria-label={g.title}>
+          <h2>{g.title}</h2>
+          <ul>
+            {g.items.map((item) => (
+              <li key={item.key}>
+                <PackageItem
+                  item={item}
+                  savings={savingsOf(item, oneDay)}
+                  registerUrl={
+                    registerUrl &&
+                    `${registerUrl}?${planIntentQuery({
+                      programId: program?.id ?? null,
+                      sex,
+                      tier,
+                      kind: isPartial ? 'PARTIAL' : 'FULL_DAY',
+                      mealDays: item.prices[0]?.consumptionDays ?? null,
+                    })}`
+                  }
+                />
+              </li>
+            ))}
+          </ul>
+        </SGroup>
+      ))}
+      {partialPrices.length > 0 && (
+        <SPartial>
+          <Checkbox
+            label={text.partial}
+            checked={partial}
+            onChange={(event) => setPartial(event.target.checked)}
+          />
+        </SPartial>
+      )}
+      <SMuted>{text.note}</SMuted>
     </SWrap>
   );
 };

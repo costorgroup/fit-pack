@@ -1,6 +1,6 @@
 'use client';
 
-import { t } from '@fitpack/i18n';
+import { useT } from '../../../providers/locale';
 import { useOptionalCookieConsent } from '../../../providers/cookie-consent/context';
 import { Icon } from '../../ui/icon';
 import { IconButton } from '../../ui/icon-button';
@@ -11,6 +11,7 @@ export const CookieSettingsButton = ({
   className,
   variant = 'ghost',
 }: TCookieSettingsButtonProps) => {
+  const t = useT();
   const consent = useOptionalCookieConsent();
   if (!consent) return null;
   return (

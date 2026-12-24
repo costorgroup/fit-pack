@@ -366,7 +366,7 @@ export class AnalyticsService {
         tone: 'warning',
         title: 'Gotovina čeka usaglašavanje',
         count: await db.driverCashShift.count({ where: { status: 'SUBMITTED' } }),
-        href: '/drivers',
+        href: '/drivers/cash',
       },
       {
         key: 'expiring-stock',
@@ -394,7 +394,7 @@ export class AnalyticsService {
         count: await db.purchaseOrder.count({
           where: { status: 'SENT', expectedDeliveryDate: { lt: toDbDate(today) } },
         }),
-        href: '/procurement',
+        href: '/procurement/orders',
       },
       {
         key: 'privacy',

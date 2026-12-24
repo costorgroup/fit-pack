@@ -230,7 +230,10 @@ export class ReadinessService {
       area: 'Kupci',
       title: 'Kontakt podrške',
       status: brand?.supportEmail || brand?.supportPhone ? 'PASS' : 'WARN',
-      detail: brand?.supportEmail ?? brand?.supportPhone ?? 'Nije podešen (Podešavanja → Brend).',
+      detail:
+        brand?.supportEmail ??
+        brand?.supportPhone ??
+        'Nije podešen (Sadržaj sajta → Kontakt i mreže).',
       owner: 'Operacije',
     });
     add({

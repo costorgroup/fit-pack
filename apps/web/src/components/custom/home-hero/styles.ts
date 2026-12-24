@@ -36,7 +36,7 @@ export const SSection = styled.section`
     content: '';
     position: absolute;
     z-index: -1;
-    bottom: -30%;
+    bottom: 0;
     left: -15%;
     width: 55%;
     height: 70%;

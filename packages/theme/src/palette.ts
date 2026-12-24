@@ -17,6 +17,8 @@ import type {
 
 /** WCAG 2.2: 4.5:1 for normal text, 3:1 for UI components and large text. */
 export const MIN_TEXT_CONTRAST = 4.5;
+/** Accent text on the accent's own soft tint (WCAG AAA with a margin). */
+export const MIN_ON_SOFT_CONTRAST = 8;
 export const MIN_UI_CONTRAST = 3;
 
 const BLACK: THexColor = '#000000';
@@ -102,6 +104,8 @@ export const createPalette = (
     MIN_TEXT_CONTRAST,
     towardContrast,
   );
+  // Text on the tint of the same hue needs more than the 4.5:1 minimum to look distinct.
+  const onSoft = adjustForContrastAll(accentHex, [soft], MIN_ON_SOFT_CONTRAST, towardContrast);
 
   return {
     background: n.background,
@@ -124,7 +128,7 @@ export const createPalette = (
       strong,
       hover: resolveHover(solid, onSolid),
       soft,
-      onSoft: text,
+      onSoft,
       text,
       focusRing: text,
     },

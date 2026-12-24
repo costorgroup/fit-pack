@@ -15,6 +15,7 @@ const MEAL_OPTIONS = Object.entries(MEAL_LABELS).map(([value, label]) => ({ valu
 
 const EMPTY = {
   name: '',
+  nameEn: '',
   mealCategory: 'LUNCH' as TMeal,
   description: '',
   illustration: 'plate' as string | null,
@@ -32,7 +33,7 @@ export const RecipeFormModal = ({
 }: {
   recipe: Pick<
     TRecipeDetail,
-    'id' | 'name' | 'mealCategory' | 'description' | 'illustration' | 'svgMarkup'
+    'id' | 'name' | 'nameEn' | 'mealCategory' | 'description' | 'illustration' | 'svgMarkup'
   > | null;
   open: boolean;
   onClose: () => void;
@@ -48,6 +49,7 @@ export const RecipeFormModal = ({
       recipe
         ? {
             name: recipe.name,
+            nameEn: recipe.nameEn ?? '',
             mealCategory: recipe.mealCategory,
             description: recipe.description ?? '',
             illustration: recipe.illustration,
@@ -132,6 +134,13 @@ export const RecipeFormModal = ({
                   error={fieldError(save.error, 'name')}
                   placeholder="npr. Pire sa piletinom"
                   data-autofocus
+                />
+                <Input
+                  label="Naziv na engleskom (opciono)"
+                  value={form.nameEn}
+                  onChange={(e) => setForm((f) => ({ ...f, nameEn: e.target.value }))}
+                  error={fieldError(save.error, 'nameEn')}
+                  hint="Za englesku verziju sajta. Prazno: prikazuje se naziv na srpskom."
                 />
                 <Select
                   label="Vrsta"

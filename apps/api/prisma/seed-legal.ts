@@ -125,6 +125,39 @@ const NECESSARY_ENTRIES: TEntry[] = [
     applications: ['APP', 'ADMIN'],
   },
   {
+    name: 'fp-plan-choice',
+    label: 'Paket izabran na sajtu',
+    provider: 'FitPack',
+    technology: 'LOCAL_STORAGE',
+    purpose:
+      'Pamti ishranu, pol, kalorije i trajanje koje ste izabrali na sajtu, da bi bili popunjeni posle registracije.',
+    durationUnit: 'DAYS',
+    durationValue: 7,
+    applications: ['APP'],
+  },
+  {
+    name: 'fp-allergen-note',
+    label: 'Zatvorena napomena o alergenima',
+    provider: 'FitPack',
+    technology: 'HTTP_COOKIE',
+    purpose: 'Pamti da ste zatvorili napomenu na nedeljnom meniju, da se ne bi ponovo pojavila.',
+    path: '/',
+    durationUnit: 'MONTHS',
+    durationValue: 12,
+    applications: ['WEBSITE'],
+  },
+  {
+    name: 'fp-delivery-note',
+    label: 'Zatvorena napomena o dostavi',
+    provider: 'FitPack',
+    technology: 'HTTP_COOKIE',
+    purpose: 'Pamti da ste zatvorili napomenu uz cene paketa, da se ne bi ponovo pojavila.',
+    path: '/',
+    durationUnit: 'MONTHS',
+    durationValue: 12,
+    applications: ['WEBSITE'],
+  },
+  {
     name: 'fp.session.*',
     label: 'Prijava u mobilnoj aplikaciji',
     provider: 'FitPack',
@@ -217,7 +250,7 @@ export const seedLegal = async (prisma: PrismaClient, options: { publishConsent:
       categoryVersions: nextCategoryVersions({}, snapshot, []),
       materialKeys: [],
       changeSummary:
-        'Početna revizija iz razvojnog seed-a: samo neophodne tehnologije. Pre pokretanja proveriti sa advokatom.',
+        'Početna revizija: samo neophodne tehnologije. Pre pokretanja proveriti sa advokatom.',
       publishedById: publisher.id,
     },
   });

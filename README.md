@@ -27,7 +27,8 @@ pnpm install
 pnpm db:up            # or, without Docker: pnpm db:up:native  (keep it running)
 pnpm db:migrate:deploy
 pnpm db:seed
-pnpm dev              # API + web (website) + app + admin (+ Expo dev server)
+pnpm dev              # local database if needed + API + web (website) + app + admin (+ Expo)
+pnpm dev:stop         # stops dev servers left over from an earlier run
 ```
 
 ## See it running (Phase 7)
@@ -54,6 +55,8 @@ pnpm dev              # API + web (website) + app + admin (+ Expo dev server)
 
    The seeded "DEMO zona — centar" covers central Kragujevac; pins outside it are refused.
 
+   A database without any demo data: `pnpm db:setup` on a new, empty database (ADR 048).
+
 4. Catalog (admin → Katalog / Nabavka): demo ingredients, suppliers and three approved demo
    recipes with live cost, nutrition and allergens. Open **Recepti → Piletina, kinoa i
    avokado → v1**, or create a recipe and take it through draft → review → approval
@@ -63,8 +66,8 @@ pnpm dev              # API + web (website) + app + admin (+ Expo dev server)
    server quote (try promo `PROBA10`, or declare a milk allergy to see meals blocked through
    the yogurt sauce sub-recipe; nuts are "not controlled" in the demo kitchen and block
    checkout). Then open **Meni** in the app. In admin: **Cenovnici** (margins per price,
-   guarded publishing), **Meniji**, **Bezbednost kuhinje**, **Načini i termini**, **Paketi i
-   programi**, **Troškovi i marže**, **Promocije**. Website: `/pricing`, `/weekly-menu`.
+   guarded publishing), **Meniji**, **Unakrsni kontakt**, **Načini dostave**, **Periodi i
+   termini**, **Paketi**, **Programi ishrane**, **Troškovi i marže**, **Promocije**. Website: `/pricing`, `/weekly-menu`.
    Already seeded? Run `pnpm db:migrate:deploy && pnpm db:seed` again — the seed is idempotent
    and adds the demo data of each phase.
 
@@ -72,8 +75,8 @@ pnpm dev              # API + web (website) + app + admin (+ Expo dev server)
    the development payment page simulates the bank — no money moves. Cash on delivery is
    offered for packages up to 5 days. Then open **Kalendar**: choose meals before each day's
    cutoff, pause a day (it moves to the end), or send a change request after the cutoff. In
-   admin: **Porudžbine**, **Pretplate**, **Zahtevi za izmenu**, **Načini plaćanja**, **Rokovi i
-   neradni dani**. Days lock automatically at their cutoff (in-process job, `JOBS_ENABLED`).
+   admin: **Porudžbine**, **Pretplate**, **Zahtevi za izmenu**, **Načini plaćanja**, **Rokovi za
+   izmene**, **Neradni dani**. Days lock automatically at their cutoff (in-process job, `JOBS_ENABLED`).
 
 7. Kitchen (Phase 5), in admin: **Proizvodnja** — pick the dispatch date, see what blocks the
    lock, then lock it; **Trebovanje** — compute a requisition (pack-rounded), approve it into
@@ -89,8 +92,8 @@ pnpm dev              # API + web (website) + app + admin (+ Expo dev server)
    per customer, day and window (ready once verified at packing), with failed deliveries and
    the daily report; **Rute** — tick the drivers working that day and plan (addresses are split
    by neighbourhood, ADR 027), see each route on the map, move a customer to another driver
-   ("Drugi vozač"), assign driver and refrigerated van; **Vozači i gotovina** — drivers with
-   their 30-day averages, vans and cash reconciliation. Sign in as `vozac@fitpack.test` on a
+   ("Drugi vozač"), assign driver and refrigerated van; **Vozači** — drivers with their 30-day
+   averages; **Vozila** and **Gotovina vozača** — vans and cash reconciliation. Sign in as `vozac@fitpack.test` on a
    phone for **Današnja ruta** (map and navigation through the whole route, scan meals into
    the van, cargo temperature, stops, cash, "Dostavljeno" / "Nije dostavljeno" with
    confirmation) and **Predaja gotovine**. To give that driver routes for today, run
@@ -102,18 +105,18 @@ pnpm dev              # API + web (website) + app + admin (+ Expo dev server)
 
 9. Launch readiness (Phase 7), in admin: **Analitika** (period vs previous), **Plaćanja i
    usaglašavanje**, **Fiskalizacija** (development receipts `DEV-…`), refunds on an order
-   (**Porudžbine → order → Povraćaji i kredit**), **Sadržaj sajta** (pages, legal texts with
-   review, FAQ — rendered on the website), **Zahtevi za privatnost**, **Spremnost za
-   pokretanje** (what blocks launch) and **Bezbednost naloga** (two-factor sign-in with an
+   (**Porudžbine → order → Povraćaji i kredit**), the **Sajt** category (pages, legal texts with
+   review, FAQ, testimonials, contacts — rendered on the website), **Zahtevi za privatnost**, **Spremnost**
+   (what blocks launch) and **Bezbednost naloga** (two-factor sign-in with an
    authenticator app). Customers: **Profil** → notifications, download my data, delete account.
    Operations: `pnpm --filter @fitpack/api ops:integrity`, `ops:load-test`, `ops:backup`,
    `ops:restore-drill` (see docs/ops-runbooks/) and the checklist in docs/launch-readiness.md.
 
-10. Multi-city (Phase 8), in admin: **Gradovi i kuhinje** — pick **Kraljevo (DEMO)** to see a
+10. Multi-city (Phase 8), in admin: **Sistem → Gradovi** — pick **Kraljevo (DEMO)** to see a
     second city set up entirely here. It shows the launch checklist, the area, the zone
     polygon, two kitchens with daily capacity and priorities, and safety approval. Use **Novi
     grad** to start another city; it stays hidden from customers until its checklist passes.
-    **Kuhinja → Opterećenje kuhinja** shows planned meals vs capacity per kitchen and day. On
+    **Kuhinja → Opterećenje** shows planned meals vs capacity per kitchen and day. On
     the website, **Cene** and **Nedeljni meni** have a city switcher (`?grad=kraljevo`). To hide
     the demo city, open it and choose **Sakrij grad od kupaca**.
 
@@ -126,6 +129,7 @@ pnpm dev              # API + web (website) + app + admin (+ Expo dev server)
       screen) reorders what is left.
     - Customers see an arrival range in **Dostave** and get one "Dostava je na putu" e-mail.
     - For road times, run OSRM and set `MAPS_PROVIDER=osrm` and `OSRM_URL` (ADR 015).
+    - Address suggestions on the customer maps need `pnpm db:addresses` once (ADR 047).
 
 ### On your phone (Expo Go)
 
@@ -148,18 +152,23 @@ every push to `master`), follow `docs/ops-runbooks/digitalocean-deploy.md` with 
 
 ## Commands
 
-| Command                                              | What it does                                                      |
-| ---------------------------------------------------- | ----------------------------------------------------------------- |
-| `pnpm dev`                                           | Run every app in watch mode                                       |
-| `pnpm build`                                         | Build all apps (mobile: Metro export of iOS/Android bundles)      |
-| `pnpm lint` / `pnpm typecheck` / `pnpm format:check` | Static checks (zero warnings allowed)                             |
-| `pnpm test`                                          | Unit and component tests (Vitest, jest-expo)                      |
-| `pnpm test:integration`                              | API tests against the database in `DATABASE_URL`                  |
-| `pnpm --filter @fitpack/e2e test:e2e`                | Playwright smoke tests (run `pnpm build` and start the API first) |
-| `pnpm db:migrate`                                    | Create/apply a development migration (`prisma migrate dev`)       |
-| `pnpm db:migrate:deploy`                             | Apply committed migrations (CI, staging, production)              |
-| `pnpm db:seed`                                       | Idempotent development seed (refuses `NODE_ENV=production`)       |
-| `pnpm api:generate`                                  | Export the OpenAPI document and regenerate `@fitpack/api-client`  |
+| Command                                              | What it does                                                            |
+| ---------------------------------------------------- | ----------------------------------------------------------------------- |
+| `pnpm dev`                                           | Run every app in watch mode                                             |
+| `pnpm build`                                         | Build all apps (mobile: Metro export of iOS/Android bundles)            |
+| `pnpm lint` / `pnpm typecheck` / `pnpm format:check` | Static checks (zero warnings allowed)                                   |
+| `pnpm test`                                          | Unit and component tests (Vitest, jest-expo)                            |
+| `pnpm test:integration`                              | API tests against the database in `DATABASE_URL`                        |
+| `pnpm --filter @fitpack/e2e test:e2e`                | Playwright smoke tests (run `pnpm build` and start the API first)       |
+| `pnpm db:migrate`                                    | Create/apply a development migration (`prisma migrate dev`)             |
+| `pnpm db:migrate:deploy`                             | Apply committed migrations (CI, staging, production)                    |
+| `pnpm db:seed`                                       | Idempotent development seed (refuses `NODE_ENV=production`)             |
+| `pnpm db:menu`                                       | Installs the real menu and retires the demo one (ADR 039); repeatable   |
+| `pnpm db:prices`                                     | Publishes the price list for Kragujevac (ADR 040); once                 |
+| `pnpm db:delivery`                                   | Zones up to 5 and 10 km, delivery times (ADR 044); repeatable           |
+| `pnpm db:english`                                    | Fills missing English texts of the website (ADR 044); repeatable        |
+| `pnpm db:addresses`                                  | Streets and house numbers for address suggestions (ADR 047); repeatable |
+| `pnpm api:generate`                                  | Export the OpenAPI document and regenerate `@fitpack/api-client`        |
 
 After changing API DTOs or routes, run `pnpm api:generate` and commit the result. CI fails if the
 generated client is out of date.

@@ -17,20 +17,25 @@ datasource db {
 /// Distinct from each user's light/dark preference. Exactly one row per `key`
 /// (`default` today); `version` increments on every change for cache invalidation.
 model PublicBrandSetting {
-  id           String   @id @default(uuid()) @db.Uuid
-  key          String   @unique @db.VarChar(64)
-  companyName  String   @db.VarChar(120)
-  accentHex    String   @db.Char(7)
-  logoLightUrl String?  @db.VarChar(2048)
-  logoDarkUrl  String?  @db.VarChar(2048)
-  supportEmail String?  @db.VarChar(254)
-  supportPhone String?  @db.VarChar(32)
+  id            String   @id @default(uuid()) @db.Uuid
+  key           String   @unique @db.VarChar(64)
+  companyName   String   @db.VarChar(120)
+  accentHex     String   @db.Char(7)
+  logoLightUrl  String?  @db.VarChar(2048)
+  logoDarkUrl   String?  @db.VarChar(2048)
+  supportEmail  String?  @db.VarChar(254)
+  supportPhone  String?  @db.VarChar(32)
+  viberPhone    String?  @db.VarChar(32)
+  whatsappPhone String?  @db.VarChar(32)
+  instagramUrl  String?  @db.VarChar(2048)
+  facebookUrl   String?  @db.VarChar(2048)
+  tiktokUrl     String?  @db.VarChar(2048)
   /// Set only once a verified, published store listing exists. Never placeholder URLs.
-  appStoreUrl  String?  @db.VarChar(2048)
-  playStoreUrl String?  @db.VarChar(2048)
-  version      Int      @default(1)
-  createdAt    DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+  appStoreUrl   String?  @db.VarChar(2048)
+  playStoreUrl  String?  @db.VarChar(2048)
+  version       Int      @default(1)
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
 
   @@map("public_brand_setting")
 }
@@ -383,8 +388,42 @@ model City {
   cityChangesTo   CityChangeRequest[] @relation("CityChangeTo")
 
   announcements Announcement[] @relation("AnnouncementCity")
+  streets       CityStreet[]
 
   @@map("city")
+}
+
+/// Streets for address suggestions, from OpenStreetMap (`pnpm db:addresses`, ADR 047).
+model CityStreet {
+  id        String  @id @default(uuid()) @db.Uuid
+  cityId    String  @db.Uuid
+  name      String  @db.VarChar(160)
+  /// Plain words, each after a space (address-text.ts).
+  searchKey String  @db.VarChar(255)
+  /// Set only when the city has several streets of this name.
+  district  String? @db.VarChar(120)
+  lat       Decimal @db.Decimal(9, 6)
+  lng       Decimal @db.Decimal(9, 6)
+
+  city   City              @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  houses CityHouseNumber[]
+
+  @@index([cityId])
+  @@map("city_street")
+}
+
+model CityHouseNumber {
+  id         String  @id @default(uuid()) @db.Uuid
+  streetId   String  @db.Uuid
+  number     String  @db.VarChar(20)
+  sortNumber Int
+  lat        Decimal @db.Decimal(9, 6)
+  lng        Decimal @db.Decimal(9, 6)
+
+  street CityStreet @relation(fields: [streetId], references: [id], onDelete: Cascade)
+
+  @@unique([streetId, number])
+  @@map("city_house_number")
 }
 
 model ServiceArea {
@@ -629,8 +668,21 @@ enum RecipeVersionStatus {
 }
 
 enum PortionTier {
+  /// Base serving of a recipe; portion of plans bought before ADR 038.
   STANDARD
   LARGE
+  /// Calorie levels (ADR 038): this meal's share of a full day of N kcal.
+  KCAL_1300
+  KCAL_1600
+  KCAL_2000
+  KCAL_2600
+  KCAL_3000
+}
+
+/// A full day of meals, or two main meals and a snack (ADR 038).
+enum PackageKind {
+  FULL_DAY
+  PARTIAL
 }
 
 enum ExclusionReason {
@@ -927,11 +979,17 @@ model Recipe {
   id           String       @id @default(uuid()) @db.Uuid
   slug         String       @unique @db.VarChar(120)
   name         String       @db.VarChar(160)
+  /// Shown on the English website; null shows `name` (ADR 044).
+  nameEn       String?      @db.VarChar(160)
   description  String?      @db.VarChar(2000)
   mealCategory MealCategory
   /// Built-in picture key, or an uploaded SVG (validated; wins) — shown on menu cards (ADR 024).
   illustration String?      @db.VarChar(40)
   svgMarkup    String?      @db.Text
+  /// File name of the meal's photo, served by the API under /media/meals (ADR 039).
+  photoFile    String?      @db.VarChar(120)
+  /// Author and licence shown with the photo.
+  photoCredit  String?      @db.VarChar(200)
   createdAt    DateTime     @default(now()) @db.Timestamptz(3)
   updatedAt    DateTime     @updatedAt @db.Timestamptz(3)
   createdById  String?      @db.Uuid
@@ -1243,16 +1301,24 @@ model MealSlot {
   @@map("meal_slot")
 }
 
-/// Dietary style (not a medical programme). Filters menu options; not a health claim.
+/// Dietary style (not a medical programme): picks the default meals; not a health claim.
 model DietProgram {
-  id          String   @id @default(uuid()) @db.Uuid
-  code        String   @unique @db.VarChar(40)
-  name        String   @db.VarChar(80)
-  description String   @db.VarChar(500)
-  sortOrder   Int      @default(100)
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+  id             String     @id @default(uuid()) @db.Uuid
+  code           String     @unique @db.VarChar(40)
+  name           String     @db.VarChar(80)
+  description    String     @db.VarChar(500)
+  /// Planned share of energy from each macronutrient, together 100 (ADR 038).
+  proteinPercent Int        @default(25)
+  carbsPercent   Int        @default(45)
+  fatPercent     Int        @default(30)
+  /// Never fill a meal automatically with one that is not tagged with this program.
+  isStrict       Boolean    @default(false)
+  /// Which prices of the price book this diet pays (ADR 040).
+  priceGroup     PriceGroup @default(STANDARD)
+  sortOrder      Int        @default(100)
+  isActive       Boolean    @default(true)
+  createdAt      DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime   @updatedAt @db.Timestamptz(3)
 
   options MenuOptionProgram[]
 
@@ -1363,6 +1429,7 @@ model PackageTemplate {
   name        String        @db.VarChar(80)
   description String        @db.VarChar(500)
   status      PackageStatus @default(DRAFT)
+  kind        PackageKind   @default(FULL_DAY)
   displayRank Int           @default(100)
   createdAt   DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime      @updatedAt @db.Timestamptz(3)
@@ -1541,6 +1608,12 @@ model PriceBook {
   @@map("price_book")
 }
 
+/// Diets of a dearer group cost more (ADR 040).
+enum PriceGroup {
+  STANDARD
+  PLUS
+}
+
 /// Gross RSD price of a whole package configuration (VAT included).
 model PackagePrice {
   id                String       @id @default(uuid()) @db.Uuid
@@ -1550,6 +1623,7 @@ model PackagePrice {
   portionTier       PortionTier
   deliveryMode      DeliveryMode
   daysPerWeek       Int
+  priceGroup        PriceGroup   @default(STANDARD)
   grossAmount       Decimal      @db.Decimal(14, 2)
   vatRatePercent    Decimal      @db.Decimal(5, 2)
 
@@ -1558,7 +1632,7 @@ model PackagePrice {
   duration        PlanDuration    @relation(fields: [durationId], references: [id], onDelete: Restrict)
   quotes          Quote[]
 
-  @@unique([priceBookId, packageTemplateId, durationId, portionTier, deliveryMode, daysPerWeek], name: "combo", map: "package_price_combo_key")
+  @@unique([priceBookId, packageTemplateId, durationId, portionTier, deliveryMode, daysPerWeek, priceGroup], name: "combo", map: "package_price_combo_key")
   @@map("package_price")
 }
 
@@ -3063,6 +3137,10 @@ model CmsPage {
   summary         String?   @db.VarChar(300)
   /// Limited Markdown (headings, paragraphs, lists, bold, links).
   body            String
+  /// English version for the website; null shows the Serbian text (ADR 044).
+  titleEn         String?   @db.VarChar(160)
+  summaryEn       String?   @db.VarChar(300)
+  bodyEn          String?   @db.Text
   status          CmsStatus @default(DRAFT)
   version         Int       @default(1)
   legalReviewedAt DateTime? @db.Timestamptz(3)
@@ -3081,6 +3159,8 @@ model FaqEntry {
   category    String   @db.VarChar(60)
   question    String   @db.VarChar(300)
   answer      String   @db.VarChar(3000)
+  questionEn  String?  @db.VarChar(300)
+  answerEn    String?  @db.VarChar(3000)
   sortOrder   Int      @default(100)
   isPublished Boolean  @default(false)
   updatedById String?  @db.Uuid
@@ -3089,6 +3169,25 @@ model FaqEntry {
 
   @@index([isPublished, category, sortOrder])
   @@map("faq_entry")
+}
+
+/// What a real customer said, entered by staff; published only with the customer's consent (ADR 044).
+model Testimonial {
+  id               String   @id @default(uuid()) @db.Uuid
+  authorName       String   @db.VarChar(80)
+  /// Short context under the name, e.g. the package or the town.
+  detail           String?  @db.VarChar(120)
+  quote            String   @db.VarChar(600)
+  quoteEn          String?  @db.VarChar(600)
+  consentConfirmed Boolean  @default(false)
+  sortOrder        Int      @default(100)
+  isPublished      Boolean  @default(false)
+  updatedById      String?  @db.Uuid
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([isPublished, sortOrder])
+  @@map("testimonial")
 }
 
 enum PrivacyRequestStatus {
@@ -3308,6 +3407,8 @@ enum SupportChannel {
   EMAIL
   /// Written in the customer app (web or phone).
   APP
+  /// Contact form of the public site; the sender's e-mail is not verified.
+  WEB
 }
 
 enum SupportMessageKind {

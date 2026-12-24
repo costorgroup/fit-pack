@@ -1,6 +1,8 @@
 export type TSiteHeaderProps = {
   companyName: string;
-  /** `null` while sign-up is closed: "Započni" is hidden. */
+  /** Support phone from the brand settings; `null` hides it. */
+  phone: string | null;
+  /** `null` while sign-up is closed: "Napravi nalog" is hidden. */
   registerUrl: string | null;
   loginUrl: string;
   appStoreUrl: string | null;

@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { resolve } from 'node:path';
 import { PERSON_HEADER } from './common/auth/auth.decorators.js';
 import { type INestApplication, type ModuleMetadata, VersioningType } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
@@ -11,6 +12,7 @@ import { createOriginCheck } from './common/http/origin-check.js';
 import { requestIdMiddleware } from './common/request-id/request-id.js';
 import { createValidationPipe } from './common/validation/validation.pipe.js';
 import { type TAppConfig } from './config/env.js';
+import { MEAL_PHOTO_ROUTE } from './modules/catalog/photo.js';
 import { setupOpenApi } from './openapi.js';
 
 /** Applies HTTP-level configuration shared by the server, tests and the OpenAPI exporter. */
@@ -21,6 +23,14 @@ export const configureApp = (app: INestApplication, config: TAppConfig): void =>
   express.set('fp.authRateLimit', config.authRateLimitPerMinute);
   app.use(requestIdMiddleware);
   app.use(helmet());
+  // Meal photos (ADR 039): public files, shown by the sites and apps on other origins.
+  express.useStaticAssets(resolve(import.meta.dirname, '../assets/meals'), {
+    prefix: MEAL_PHOTO_ROUTE,
+    index: false,
+    maxAge: '7d',
+    setHeaders: (res: { setHeader: (name: string, value: string) => void }) =>
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin'),
+  });
   app.use(cookieParser());
   app.enableCors({
     origin: config.corsAllowedOrigins,

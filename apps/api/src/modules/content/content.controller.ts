@@ -16,11 +16,15 @@ import { CurrentPrincipal, Public, RequirePermissions } from '../../common/auth/
 import { type TAuthPrincipal } from '../../common/auth/principal.js';
 import {
   CmsPageDto,
+  ContactChannelsDto,
   FaqEntryDto,
   LegalReviewDto,
   PublicPageDto,
+  PublicTestimonialDto,
   SaveFaqDto,
   SavePageDto,
+  SaveTestimonialDto,
+  TestimonialDto,
 } from './content.dto.js';
 import { ContentService } from './content.service.js';
 
@@ -135,6 +139,65 @@ export class AdminContentController {
   ) {
     return this.content.deleteFaq(id, p.userId, req);
   }
+
+  @Get('testimonials')
+  @ApiOperation({ operationId: 'listTestimonialsAdmin' })
+  @ApiOkResponse({ type: [TestimonialDto] })
+  testimonials() {
+    return this.content.testimonials();
+  }
+
+  @Post('testimonials')
+  @ApiOperation({ operationId: 'createTestimonial' })
+  @ApiOkResponse({ type: [TestimonialDto] })
+  createTestimonial(
+    @Body() dto: SaveTestimonialDto,
+    @CurrentPrincipal() p: TAuthPrincipal,
+    @Req() req: Request,
+  ) {
+    return this.content.saveTestimonial(null, dto, p.userId, req);
+  }
+
+  @Put('testimonials/:id')
+  @ApiOperation({ operationId: 'updateTestimonial' })
+  @ApiOkResponse({ type: [TestimonialDto] })
+  updateTestimonial(
+    @Param('id', uuid) id: string,
+    @Body() dto: SaveTestimonialDto,
+    @CurrentPrincipal() p: TAuthPrincipal,
+    @Req() req: Request,
+  ) {
+    return this.content.saveTestimonial(id, dto, p.userId, req);
+  }
+
+  @Delete('testimonials/:id')
+  @ApiOperation({ operationId: 'deleteTestimonial' })
+  @ApiOkResponse({ type: [TestimonialDto] })
+  deleteTestimonial(
+    @Param('id', uuid) id: string,
+    @CurrentPrincipal() p: TAuthPrincipal,
+    @Req() req: Request,
+  ) {
+    return this.content.deleteTestimonial(id, p.userId, req);
+  }
+
+  @Get('contact')
+  @ApiOperation({ operationId: 'getContactChannels' })
+  @ApiOkResponse({ type: ContactChannelsDto })
+  contact() {
+    return this.content.contact();
+  }
+
+  @Put('contact')
+  @ApiOperation({ operationId: 'updateContactChannels' })
+  @ApiOkResponse({ type: ContactChannelsDto })
+  updateContact(
+    @Body() dto: ContactChannelsDto,
+    @CurrentPrincipal() p: TAuthPrincipal,
+    @Req() req: Request,
+  ) {
+    return this.content.saveContact(dto, p.userId, req);
+  }
 }
 
 @ApiTags('public')
@@ -163,5 +226,12 @@ export class PublicContentController {
   @ApiOkResponse({ type: [FaqEntryDto] })
   faq() {
     return this.content.faq(true);
+  }
+
+  @Get('testimonials')
+  @ApiOperation({ operationId: 'listTestimonials' })
+  @ApiOkResponse({ type: [PublicTestimonialDto] })
+  testimonials() {
+    return this.content.publicTestimonials();
   }
 }

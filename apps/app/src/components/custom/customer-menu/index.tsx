@@ -1,7 +1,12 @@
 'use client';
 
 import { unwrap } from '@fitpack/api-client';
-import { DELIVERY_MODE_LABELS, formatLocalDate, type TDeliveryMode } from '@fitpack/contracts';
+import {
+  choiceHint,
+  DELIVERY_MODE_LABELS,
+  formatLocalDate,
+  type TDeliveryMode,
+} from '@fitpack/contracts';
 import { Alert, ButtonLink, Chip, Skeleton } from '@fitpack/ui-web';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -79,7 +84,10 @@ export const CustomerMenu = () => {
         );
         return (
           <SSlot key={slot.code} aria-labelledby={`slot-${slot.code}`}>
-            <SSlotTitle id={`slot-${slot.code}`}>{slot.label}</SSlotTitle>
+            <SSlotTitle id={`slot-${slot.code}`}>
+              {slot.label}
+              {offered.length > 0 && ` · ${choiceHint(slot.choose, offered.length)}`}
+            </SSlotTitle>
             {offered.length === 0 && (
               <Alert tone="warning">
                 Za ovaj obrok danas nema izbora koji odgovara vašem profilu. Nikad ga ne zamenjujemo

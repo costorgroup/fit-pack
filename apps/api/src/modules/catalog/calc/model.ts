@@ -1,5 +1,6 @@
 import type { TDec } from './decimal.js';
 import type { TCanonicalUnit, TMeasureUnit, TUnitProfile } from './units.js';
+import { type TPortionTier } from './calorie-levels.js';
 
 /** Inputs to the calculators, resolved from the database for one `asOf` instant. */
 
@@ -73,7 +74,7 @@ export type TPackagingInfo = {
 
 export type TPortionModel = {
   portionId: string;
-  tier: 'STANDARD' | 'LARGE';
+  tier: TPortionTier;
   multiplier: TDec;
   finishedWeightGrams: TDec | null;
   packaging: TPackagingInfo[];

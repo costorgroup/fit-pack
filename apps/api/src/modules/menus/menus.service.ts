@@ -38,6 +38,9 @@ import type {
 } from './dto/menu.dto.js';
 import { combineSafety, optionDisplayName, toRotation } from './rotation-data.js';
 import { loadRecipeSafety } from './safety-data.js';
+import { PORTION_TIERS, type TPortionTier } from '../catalog/calc/calorie-levels.js';
+import { mealPhotoPath } from '../catalog/photo.js';
+import { toProgramDto } from './program-dto.js';
 
 type TDb = Prisma.TransactionClient;
 type TModeReq = { mode: string; minHoldingHours: number };
@@ -261,20 +264,32 @@ export class MenusService {
     const rows = await this.prisma.dietProgram.findMany({
       orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
     });
-    return rows.map(({ id, code, name, description, sortOrder, isActive }) => ({
-      id,
-      code,
-      name,
-      description,
-      sortOrder,
-      isActive,
-    }));
+    return rows.map(toProgramDto);
   }
 
+  /** The planned protein, carbohydrate and fat shares of a program always add up to 100%. */
+  private static checkMacros = (p: {
+    proteinPercent: number;
+    carbsPercent: number;
+    fatPercent: number;
+  }) => {
+    if (p.proteinPercent + p.carbsPercent + p.fatPercent !== 100) {
+      throw new AppException('VALIDATION_FAILED', HttpStatus.UNPROCESSABLE_ENTITY, undefined, {
+        proteinPercent: ['Proteini, ugljeni hidrati i masti zajedno moraju biti 100%.'],
+      });
+    }
+  };
+
   async createProgram(dto: CreateProgramDto, actorId: string, req: Request) {
+    const macros = {
+      proteinPercent: dto.proteinPercent ?? 25,
+      carbsPercent: dto.carbsPercent ?? 45,
+      fatPercent: dto.fatPercent ?? 30,
+    };
+    MenusService.checkMacros(macros);
     try {
       const row = await this.prisma.dietProgram.create({
-        data: { ...dto, sortOrder: dto.sortOrder ?? 100 },
+        data: { ...dto, ...macros, sortOrder: dto.sortOrder ?? 100 },
       });
       await this.audit.record({
         action: 'program.create',
@@ -296,6 +311,11 @@ export class MenusService {
   async updateProgram(id: string, dto: UpdateProgramDto, actorId: string, req: Request) {
     const before = await this.prisma.dietProgram.findUnique({ where: { id } });
     if (!before) throw notFound();
+    MenusService.checkMacros({
+      proteinPercent: dto.proteinPercent ?? before.proteinPercent,
+      carbsPercent: dto.carbsPercent ?? before.carbsPercent,
+      fatPercent: dto.fatPercent ?? before.fatPercent,
+    });
     await this.prisma.dietProgram.update({ where: { id }, data: dto });
     await this.audit.record({
       action: 'program.update',
@@ -626,6 +646,7 @@ export class MenusService {
         mealCategory: i.recipeVersion.recipe.mealCategory,
         illustration: i.recipeVersion.recipe.illustration,
         svgMarkup: i.recipeVersion.recipe.svgMarkup,
+        photoPath: mealPhotoPath(i.recipeVersion.recipe),
         tiers: i.recipeVersion.portions.map((p) => p.tier),
       })),
       portionTiers: o.portionTiers,
@@ -715,6 +736,7 @@ export class MenusService {
       mealCategory: v.recipe.mealCategory,
       illustration: v.recipe.illustration,
       svgMarkup: v.recipe.svgMarkup,
+      photoPath: mealPhotoPath(v.recipe),
       tiers: v.portions.map((p) => p.tier),
       holdingHours: safety.get(v.id)?.holdingHours ?? null,
       allergens: safety.get(v.id)?.allergens ?? null,
@@ -739,7 +761,7 @@ export class MenusService {
     ) {
       throw new AppException('NO_APPROVED_RECIPE', HttpStatus.UNPROCESSABLE_ENTITY);
     }
-    const tiers = (['STANDARD', 'LARGE'] as const).filter((t) =>
+    const tiers = PORTION_TIERS.filter((t) =>
       versions.every((v) => v.portions.some((p) => p.tier === t)),
     );
     return { tiers, names: versions.map((v) => v.recipe.name) };
@@ -747,15 +769,15 @@ export class MenusService {
 
   private static checkTiers(
     requested: readonly string[] | undefined,
-    allowed: readonly ('STANDARD' | 'LARGE')[],
+    allowed: readonly TPortionTier[],
   ) {
     const tiers = requested ? [...new Set(requested)] : [...allowed];
-    if (tiers.length === 0 || tiers.some((t) => !allowed.includes(t as 'STANDARD'))) {
+    if (tiers.length === 0 || tiers.some((t) => !allowed.includes(t as TPortionTier))) {
       throw new AppException('VALIDATION_FAILED', HttpStatus.UNPROCESSABLE_ENTITY, undefined, {
         portionTiers: ['Svaki recept u obroku mora imati izabranu veličinu porcije.'],
       });
     }
-    return tiers as ('STANDARD' | 'LARGE')[];
+    return tiers as TPortionTier[];
   }
 
   /** New option (an alternative) in a slot of a rotation day; one or more recipes. */

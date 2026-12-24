@@ -24,23 +24,6 @@ export const SMeals = styled.span`
   }
 `;
 
-export const SWeek = styled.span`
-  display: inline-grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 4px;
-  margin-top: ${({ theme }) => theme.spacing[1]};
-
-  > i {
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: ${({ theme }) => theme.colors.border.subtle};
-  }
-  > i[data-on='true'] {
-    background: ${({ theme }) => theme.colors.accent.strong};
-  }
-`;
-
 export const SNote = styled.p`
   color: ${({ theme }) => theme.colors.text.secondary};
   font-size: ${({ theme }) => theme.typography.sizes.sm};

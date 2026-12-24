@@ -2,6 +2,7 @@
 
 - Status: Accepted (rework phase 4 of 4, after ADR 023–025)
 - Date: 2026-11-29
+- Changed by: ADR 038 (the days-per-week choice moved to the plan length step, and prices are per calorie level)
 - Changes: ADR 008 (days per week 5/6/7, three delivery modes)
 
 ## Context

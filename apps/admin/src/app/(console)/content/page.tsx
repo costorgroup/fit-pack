@@ -1,13 +1,16 @@
 import type { Metadata } from 'next';
-import { ContentManager } from '@/components/custom/content-manager';
+import { PageList } from '@/components/custom/content-manager';
 import { PageHeader } from '@/components/custom/page-header';
 
-export const metadata: Metadata = { title: 'Sadržaj sajta' };
+export const metadata: Metadata = { title: 'Stranice' };
 
 const Page = () => (
   <>
-    <PageHeader title="Sadržaj sajta" description="Stranice, pravni tekstovi i česta pitanja." />
-    <ContentManager />
+    <PageHeader
+      title="Stranice"
+      description="Tekstovi strana na sajtu. Pravne dokumente uređujete u delu „Pravno“."
+    />
+    <PageList />
   </>
 );
 

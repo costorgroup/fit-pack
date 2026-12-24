@@ -11,6 +11,7 @@ import { CATALOG_KEYS, errorMessage, formatUnitCost } from '@/lib/catalog';
 import { useIngredientCategories } from '@/lib/ingredient-categories';
 import { useCan } from '@/lib/session';
 import { SMuted, SNum, SPager, SRow, SRowLink, SStack, SToolbar } from '../catalog-layout';
+import { PageAction } from '../page-action';
 import { ConfirmDialog } from '../confirm-dialog';
 import { IngredientFormModal } from '../ingredient-form';
 import { PictureThumb } from '../picture-field';
@@ -75,9 +76,9 @@ export const IngredientCatalog = () => {
   return (
     <SStack>
       {canWrite && (
-        <SRow>
+        <PageAction>
           <Button onClick={() => setCreating(true)}>Nova namirnica</Button>
-        </SRow>
+        </PageAction>
       )}
       <SToolbar role="search" onSubmit={(e) => e.preventDefault()}>
         <Input

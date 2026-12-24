@@ -1,4 +1,5 @@
 import { type Prisma } from '../../generated/prisma/client.js';
+import { isCalorieTier, type TCalorieTier } from '../catalog/calc/calorie-levels.js';
 
 type TDb = Prisma.TransactionClient;
 
@@ -7,7 +8,7 @@ export type TPlanDraft = {
   addressId: string | null;
   programId: string | null;
   packageTemplateId: string | null;
-  portionTier: 'STANDARD' | 'LARGE' | null;
+  portionTier: TCalorieTier | null;
   daysPerWeek: 5 | 7 | null;
   deliveryMode: 'DAILY' | 'EVERY_TWO_DAYS' | null;
   windows: Record<string, string>;
@@ -23,7 +24,8 @@ export const loadPlanDraft = async (db: TDb, userId: string): Promise<TPlanDraft
   const answer = (step: string) =>
     (rows.find((r) => r.step === step)?.answer ?? {}) as Record<string, unknown>;
   const meals = answer('MEAL_PREFERENCES');
-  const days = meals.daysPerWeek;
+  // Chosen together with the plan length (ADR 038).
+  const days = answer('PACKAGE_SELECTION').daysPerWeek;
   const windows = answer('DELIVERY_WINDOW').windows;
   const tier = meals.portionTier;
   const mode = answer('DELIVERY_MODE').deliveryMode;
@@ -31,8 +33,8 @@ export const loadPlanDraft = async (db: TDb, userId: string): Promise<TPlanDraft
     addressId: str(answer('ADDRESS').addressId),
     programId: str(answer('PREFERENCES').programId),
     packageTemplateId: str(meals.packageTemplateId),
-    portionTier: tier === 'STANDARD' || tier === 'LARGE' ? tier : null,
-    // Answers saved before ADR 026 (6 days, per-meal delivery) count as not answered yet.
+    portionTier: isCalorieTier(tier) ? tier : null,
+    // Answers that are no longer offered (ADR 026, ADR 038) count as not answered yet.
     daysPerWeek: days === 5 || days === 7 ? days : null,
     deliveryMode: mode === 'DAILY' || mode === 'EVERY_TWO_DAYS' ? mode : null,
     windows:

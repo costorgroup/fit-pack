@@ -91,8 +91,9 @@ const BatchCard = ({ batch, onChanged }: TBatchCardProps) => {
           <div>
             <h3>{batch.recipeName}</h3>
             <p>
-              <SNum>{batch.code}</SNum> · {TIER_LABELS[batch.portionTier as 'STANDARD' | 'LARGE']}{' '}
-              porcija · <SNum>{batch.plannedPortions}</SNum> porcija
+              <SNum>{batch.code}</SNum> ·{' '}
+              {TIER_LABELS[batch.portionTier as keyof typeof TIER_LABELS]} porcija ·{' '}
+              <SNum>{batch.plannedPortions}</SNum> porcija
               {batch.producedPortions !== null && (
                 <>
                   {' '}

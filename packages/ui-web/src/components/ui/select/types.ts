@@ -6,6 +6,8 @@ export type TSelectProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, 'id' | 
   label: string;
   id?: string;
   hint?: ReactNode;
+  /** Visually hide the label (it stays available to assistive technology). */
+  hideLabel?: boolean;
   error?: string;
   options: readonly TSelectOption[];
   /** Disabled first option shown while nothing is chosen. */

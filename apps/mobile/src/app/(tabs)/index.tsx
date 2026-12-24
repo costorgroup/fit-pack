@@ -104,9 +104,7 @@ const HomeScreen = () => {
         <Alert
           tone="info"
           title={
-            overview.data.renewal.trial
-              ? 'Kako vam se dopao probni dan?'
-              : 'Paket se uskoro završava'
+            overview.data.renewal.trial ? 'Kako vam se dopao test dan?' : 'Paket se uskoro završava'
           }
           message={
             overview.data.renewal.trial

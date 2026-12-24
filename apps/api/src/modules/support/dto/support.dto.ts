@@ -61,7 +61,7 @@ export class SupportPersonDto {
 export class SupportThreadSummaryDto {
   @ApiProperty() id: string;
   @ApiProperty({ example: 1042 }) number: number;
-  @ApiProperty({ enum: ['EMAIL', 'APP'] }) channel: string;
+  @ApiProperty({ enum: ['EMAIL', 'APP', 'WEB'] }) channel: string;
   @ApiProperty({ enum: SUPPORT_STATUSES }) status: string;
   @ApiProperty() subject: string;
   @ApiProperty() contactEmail: string;
@@ -136,6 +136,24 @@ export class UpdateSupportThreadDto {
   @ApiPropertyOptional({ type: String, nullable: true })
   assignedToId?: string | null;
   @IsOptional() @IsBoolean() @ApiPropertyOptional() unassign?: boolean;
+}
+
+// ── Contact form of the public site ──────────────────────────────────────────
+
+export class ContactFormDto {
+  @IsString() @MinLength(2) @MaxLength(120) @ApiProperty() name: string;
+  @IsEmail() @MaxLength(254) @ApiProperty() email: string;
+  @IsOptional() @IsString() @MaxLength(32) @ApiPropertyOptional() phone?: string;
+  @IsString() @MinLength(5) @MaxLength(5_000) @ApiProperty() message: string;
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  @ApiPropertyOptional({ description: 'Hidden from people; a filled one is dropped as spam' })
+  website?: string;
+}
+
+export class ContactReceiptDto {
+  @ApiProperty() received: boolean;
 }
 
 // ── Customer side ────────────────────────────────────────────────────────────

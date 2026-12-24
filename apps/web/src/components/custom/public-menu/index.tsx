@@ -1,78 +1,97 @@
 'use client';
 
-import { formatLocalDate } from '@fitpack/contracts';
-import { Alert, Badge, ButtonLink } from '@fitpack/ui-web';
-import { SBadges, SDay, SHeader, SMeal, SMeals, SMuted, SSlot, SWrap } from './styles';
+import { useState } from 'react';
+import { SegmentedControl, Select } from '@fitpack/ui-web';
+import { isOffered } from '@/lib/diet';
+import { dishName, programName, slotName } from '@/lib/i18n/content';
+import { dayLabel } from '@/lib/i18n/dates';
+import { ClosableNote } from '../closable-note';
+import { CtaCard } from '../cta-card';
+import { FilterRow } from '../filter-row';
+import { useSiteLocale, useText } from '../locale-provider';
+import { PhotoCredits } from '../photo-credits';
+import { PublicMealCard } from './meal-card';
+import { TEXT } from './data';
+import { SHeader, SMeals, SMuted, SSlot, SSlotTitle, SWrap } from './styles';
 import type { TPublicMenuProps } from './types';
 
-const DAYS_SHOWN = 7;
-
-/** Published weekly menu with ingredients-level allergen disclosure and nutrition estimates. */
-export const PublicMenu = ({ menu, registerUrl }: TPublicMenuProps) => {
-  const days = menu?.days.slice(0, DAYS_SHOWN) ?? [];
+/** One day of the published menu for one diet: every meal of the day with its alternatives. */
+export const PublicMenu = ({ menu, programs, registerUrl, noteHidden }: TPublicMenuProps) => {
+  const text = useText(TEXT);
+  const locale = useSiteLocale();
+  const [diet, setDiet] = useState(programs[0]?.id);
+  const [date, setDate] = useState<string>();
+  const program = programs.find((p) => p.id === diet) ?? programs[0];
+  const days = (menu?.days ?? [])
+    .map((day) => ({
+      ...day,
+      slots: day.slots
+        .map((slot) => ({
+          ...slot,
+          options: slot.options.filter((o) => isOffered(o, program?.id)),
+        }))
+        .filter((slot) => slot.options.length > 0),
+    }))
+    .filter((day) => day.slots.length > 0);
+  const day = days.find((d) => d.date === date) ?? days[0];
   return (
     <SWrap>
       <SHeader>
-        <h1>Nedeljni meni{menu ? ` — ${menu.cityName}` : ''}</h1>
-        <p>
-          Obroci iz objavljenog menija sa alergenima i procenjenim nutritivnim vrednostima po
-          standardnoj porciji. U aplikaciji vidite samo obroke koji odgovaraju vašem profilu.
-        </p>
+        <h1>
+          {text.title}
+          {menu ? ` — ${menu.cityName}` : ''}
+        </h1>
+        <p>{text.intro}</p>
       </SHeader>
-      <Alert tone="info" title="Alergeni">
-        Kuhinja je zajednička: pored alergena koje obrok sadrži, navodimo i one koje „može sadržati”
-        ili sa kojima postoji rizik unakrsnog kontakta. Potpuno odsustvo alergena ne garantujemo.
-      </Alert>
-      {days.length === 0 && <SMuted>Meni za naredne dane još nije objavljen.</SMuted>}
-      {days.map((day) => (
-        <SDay key={day.date} aria-labelledby={`d-${day.date}`}>
-          <h2 id={`d-${day.date}`}>{formatLocalDate(day.date)}</h2>
+      <ClosableNote note="allergens" initiallyHidden={noteHidden} title={text.noteTitle}>
+        {text.noteBody}
+      </ClosableNote>
+      <FilterRow
+        pills={
+          program && (
+            <SegmentedControl
+              legend={text.diet}
+              options={programs.map((p) => ({ value: p.id, label: programName(p, locale) }))}
+              value={program.id}
+              onChange={setDiet}
+            />
+          )
+        }
+        select={
+          day && (
+            <Select
+              label={text.day}
+              hideLabel
+              options={days.map((d) => ({ value: d.date, label: dayLabel(d.date, locale) }))}
+              value={day.date}
+              onChange={(event) => setDate(event.target.value)}
+            />
+          )
+        }
+      />
+      {!day && <SMuted>{menu?.days.length ? text.noneForDiet : text.none}</SMuted>}
+      {day?.slots.map((slot) => (
+        <SSlot key={slot.code} aria-labelledby={`slot-${slot.code}`}>
+          <SSlotTitle>
+            <h2 id={`slot-${slot.code}`}>{slotName(slot, locale)}</h2>
+            {/* `choose` is missing in an answer cached before ADR 041. */}
+            <p>
+              {text.choose(Math.min(slot.choose || 1, slot.options.length), slot.options.length)}
+            </p>
+          </SSlotTitle>
           <SMeals>
-            {day.slots.flatMap((slot) =>
-              slot.options.map((o) => {
-                const kcal = o.nutrition.find((n) => n.code === 'ENERGY_KCAL');
-                const protein = o.nutrition.find((n) => n.code === 'PROTEIN');
-                return (
-                  <SMeal key={o.optionId}>
-                    <SSlot>{slot.label}</SSlot>
-                    <h3>{o.name}</h3>
-                    {o.description && <SMuted>{o.description}</SMuted>}
-                    {kcal && (
-                      <SMuted>
-                        ≈ {kcal.amount.split('.')[0]} kcal
-                        {protein ? ` · ${protein.amount} g proteina` : ''}
-                        {o.finishedWeightGrams ? ` · ${o.finishedWeightGrams} g` : ''}
-                      </SMuted>
-                    )}
-                    <SBadges>
-                      {o.contains.map((a) => (
-                        <Badge key={a.code} tone="warning">
-                          {a.label}
-                        </Badge>
-                      ))}
-                      {o.mayContain.map((a) => (
-                        <Badge key={`m-${a.code}`} tone="neutral">
-                          može sadržati: {a.label.toLowerCase()}
-                        </Badge>
-                      ))}
-                      {o.crossContact.map((a) => (
-                        <Badge key={`x-${a.code}`} tone="neutral">
-                          unakrsni kontakt: {a.label.toLowerCase()}
-                        </Badge>
-                      ))}
-                    </SBadges>
-                  </SMeal>
-                );
-              }),
-            )}
+            {slot.options.map((option) => (
+              <PublicMealCard key={option.optionId} option={option} />
+            ))}
           </SMeals>
-        </SDay>
+        </SSlot>
       ))}
-      {registerUrl && (
-        <div>
-          <ButtonLink href={registerUrl}>Napravi plan</ButtonLink>
-        </div>
-      )}
+      <CtaCard registerUrl={registerUrl} />
+      <PhotoCredits
+        photos={(menu?.days ?? [])
+          .flatMap((d) => d.slots.flatMap((l) => l.options))
+          .map((o) => ({ name: dishName(o, locale), photoCredit: o.photoCredit }))}
+      />
     </SWrap>
   );
 };

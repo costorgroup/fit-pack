@@ -1,16 +1,16 @@
 import type { Metadata } from 'next';
-import { GeographySettings } from '@/components/custom/geography-settings';
+import { CitySettings } from '@/components/custom/geography-settings';
 import { PageHeader } from '@/components/custom/page-header';
 
-export const metadata: Metadata = { title: 'Gradovi i kuhinje' };
+export const metadata: Metadata = { title: 'Gradovi' };
 
 const Page = () => (
   <>
     <PageHeader
-      title="Gradovi i kuhinje"
-      description="Gradovi, oblasti i zone dostave, kuhinje sa kapacitetom i spremnost za pokretanje."
+      title="Gradovi"
+      description="Grad postaje vidljiv kupcima tek kad ispuni sve uslove za pokretanje."
     />
-    <GeographySettings />
+    <CitySettings />
   </>
 );
 

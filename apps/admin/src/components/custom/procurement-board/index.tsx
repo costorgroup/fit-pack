@@ -2,19 +2,22 @@
 
 import { type TProcurementItem, type TProcurementPlan, unwrap } from '@fitpack/api-client';
 import { formatInstant, formatLocalDate } from '@fitpack/contracts';
-import { Alert, Badge, Button, Card, Checkbox, Input, Table } from '@fitpack/ui-web';
+import {
+  Alert,
+  Badge,
+  Button,
+  ButtonLink,
+  Card,
+  Checkbox,
+  Input,
+  Select,
+  Table,
+} from '@fitpack/ui-web';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '@/lib/api';
 import { errorLines, errorMessage, formatQty, formatRsd } from '@/lib/catalog';
-import {
-  KITCHEN_KEYS,
-  localToday,
-  PO_STATUS_LABELS,
-  plusDays,
-  poTone,
-  positive,
-} from '@/lib/kitchen';
+import { KITCHEN_KEYS, localToday, plusDays, positive } from '@/lib/kitchen';
 import { useCan } from '@/lib/session';
 import {
   SGrid,
@@ -25,8 +28,9 @@ import {
   SSectionTitle,
   SStack,
 } from '../catalog-layout';
+import { FormModal } from '../form-modal';
 import { KitchenPicker } from '../kitchen-picker';
-import { PurchaseOrderPanel } from '../purchase-order-panel';
+import { PageAction } from '../page-action';
 import { SPacks } from './styles';
 
 const PacksEditor = ({
@@ -102,23 +106,13 @@ export const ProcurementBoard = () => {
     };
   });
   const [planId, setPlanId] = useState<string | null>(null);
-  const [orderId, setOrderId] = useState<string | null>(null);
+  const [isCreating, setIsCreating] = useState(false);
 
   const plans = useQuery({
     queryKey: KITCHEN_KEYS.procurementPlans(kitchenId),
     queryFn: () =>
       unwrap(
         api.GET('/v1/admin/kitchens/{id}/procurement-plans', {
-          params: { path: { id: kitchenId! } },
-        }),
-      ),
-    enabled: !!kitchenId,
-  });
-  const orders = useQuery({
-    queryKey: KITCHEN_KEYS.orders(kitchenId),
-    queryFn: () =>
-      unwrap(
-        api.GET('/v1/admin/kitchens/{id}/purchase-orders', {
           params: { path: { id: kitchenId! } },
         }),
       ),
@@ -145,7 +139,10 @@ export const ProcurementBoard = () => {
           },
         }),
       ),
-    onSuccess: onPlan,
+    onSuccess: (p) => {
+      onPlan(p);
+      setIsCreating(false);
+    },
   });
   const approve = useMutation({
     mutationFn: (id: string) =>
@@ -155,28 +152,45 @@ export const ProcurementBoard = () => {
       void queryClient.invalidateQueries({ queryKey: KITCHEN_KEYS.orders(kitchenId) });
     },
   });
-  const error = generate.error ?? approve.error;
+  const error = approve.error;
   const canApprove = can('procurement.approve');
   const items = plan?.items.filter((i) => positive(i.shortage) || i.packs > 0) ?? [];
   const covered = (plan?.items.length ?? 0) - items.length;
 
   return (
     <SStack>
-      <KitchenPicker value={kitchenId} onChange={setKitchenId} />
+      {canApprove && kitchenId && (
+        <PageAction>
+          <Button onClick={() => setIsCreating(true)}>Novo trebovanje</Button>
+        </PageAction>
+      )}
+      <SGrid>
+        <KitchenPicker value={kitchenId} onChange={setKitchenId} />
+        {plan && (plans.data?.length ?? 0) > 1 && (
+          <Select
+            label="Trebovanje"
+            value={plan.id}
+            onChange={(e) => setPlanId(e.target.value)}
+            options={(plans.data ?? []).map((p) => ({
+              value: p.id,
+              label: `${formatLocalDate(p.fromDate, false)}–${formatLocalDate(p.toDate, false)} · ${p.status === 'APPROVED' ? 'odobreno' : 'nacrt'}`,
+            }))}
+          />
+        )}
+      </SGrid>
       {error && (
         <Alert tone="danger">{[errorMessage(error), ...errorLines(error)].join(' ')}</Alert>
       )}
-      {canApprove && kitchenId && (
-        <Card as="section" padding="lg" aria-labelledby="generate">
-          <SSectionHeader>
-            <div>
-              <SSectionTitle id="generate">Novo trebovanje</SSectionTitle>
-              <p>
-                Nedostaje = potreba + rezerva − slobodne zalihe (koje važe do kraja perioda) −
-                otvorene narudžbenice, zaokruženo na cela pakovanja dobavljača.
-              </p>
-            </div>
-          </SSectionHeader>
+      {isCreating && (
+        <FormModal
+          title="Novo trebovanje"
+          description="Nedostaje = potreba + rezerva − slobodne zalihe − otvorene narudžbenice, zaokruženo na cela pakovanja dobavljača."
+          onClose={() => setIsCreating(false)}
+          onSubmit={() => generate.mutate()}
+          submitLabel="Izračunaj"
+          submitting={generate.isPending}
+          error={generate.error}
+        >
           <SGrid $min={170}>
             <Input
               label="Od"
@@ -203,27 +217,13 @@ export const ProcurementBoard = () => {
               checked={form.includeForecast}
               onChange={(e) => setForm({ ...form, includeForecast: e.target.checked })}
             />
-            <Button onClick={() => generate.mutate()} loading={generate.isPending}>
-              Izračunaj
-            </Button>
           </SGrid>
-        </Card>
+        </FormModal>
       )}
-
-      {plans.data && plans.data.length > 0 && (
-        <SRow>
-          {plans.data.slice(0, 6).map((p) => (
-            <Button
-              key={p.id}
-              size="sm"
-              variant={p.id === plan?.id ? 'secondary' : 'ghost'}
-              onClick={() => setPlanId(p.id)}
-            >
-              {formatLocalDate(p.fromDate, false)}–{formatLocalDate(p.toDate, false)} ·{' '}
-              {p.status === 'APPROVED' ? 'odobreno' : 'nacrt'}
-            </Button>
-          ))}
-        </SRow>
+      {plans.data?.length === 0 && (
+        <SMuted>
+          Još nema trebovanja za ovu kuhinju. Napravite prvo dugmetom „Novo trebovanje“.
+        </SMuted>
       )}
 
       {plan && (
@@ -332,6 +332,13 @@ export const ProcurementBoard = () => {
           {covered > 0 && (
             <SMuted>{covered} stavki je pokriveno zalihama ili narudžbenicama.</SMuted>
           )}
+          {plan.status === 'APPROVED' && (
+            <SRow>
+              <ButtonLink href="/procurement/orders" variant="outline" size="sm">
+                Otvori narudžbenice
+              </ButtonLink>
+            </SRow>
+          )}
           {plan.status === 'DRAFT' && canApprove && items.some((i) => i.packs > 0) && (
             <SRow>
               <Button onClick={() => approve.mutate(plan.id)} loading={approve.isPending}>
@@ -341,53 +348,6 @@ export const ProcurementBoard = () => {
           )}
         </Card>
       )}
-
-      {orders.data && orders.data.length > 0 && (
-        <Card as="section" padding="lg" aria-labelledby="orders">
-          <SSectionHeader>
-            <SSectionTitle id="orders">Narudžbenice</SSectionTitle>
-          </SSectionHeader>
-          <Table caption="Narudžbenice dobavljačima">
-            <thead>
-              <tr>
-                <th scope="col">Broj</th>
-                <th scope="col">Dobavljač</th>
-                <th scope="col">Iznos</th>
-                <th scope="col">Stanje</th>
-                <th scope="col">Radnja</th>
-              </tr>
-            </thead>
-            <tbody>
-              {orders.data.map((o) => (
-                <tr key={o.id}>
-                  <td>
-                    <SNum>{o.number}</SNum>
-                    <br />
-                    <SMuted>{formatInstant(o.createdAt)}</SMuted>
-                  </td>
-                  <td>{o.supplierName}</td>
-                  <td>
-                    <SNum>{formatRsd(o.estimatedTotal)}</SNum>
-                  </td>
-                  <td>
-                    <Badge tone={poTone(o.status)}>{PO_STATUS_LABELS[o.status] ?? o.status}</Badge>
-                  </td>
-                  <td>
-                    <Button
-                      size="sm"
-                      variant={o.id === orderId ? 'primary' : 'outline'}
-                      onClick={() => setOrderId(o.id)}
-                    >
-                      Otvori
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        </Card>
-      )}
-      {orderId && <PurchaseOrderPanel key={orderId} orderId={orderId} />}
     </SStack>
   );
 };

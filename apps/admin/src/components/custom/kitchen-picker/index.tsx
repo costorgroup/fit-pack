@@ -19,6 +19,8 @@ export const KitchenPicker = ({ value, onChange, label = 'Kuhinja' }: TKitchenPi
     // Selecting a default is a parent-state sync with server data (no render loop).
     if (!value && first) onChange(first.id);
   }, [value, first, onChange]);
+  // One kitchen needs no choice.
+  if ((kitchens.data?.length ?? 0) <= 1) return null;
   return (
     <Select
       label={label}

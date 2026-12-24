@@ -8,7 +8,8 @@ import { useState } from 'react';
 import { api } from '@/lib/api';
 import { CATALOG_KEYS, errorMessage, formatRsd } from '@/lib/catalog';
 import { useCan } from '@/lib/session';
-import { SMuted, SNum, SRow, SRowLink, SStack } from '../catalog-layout';
+import { SMuted, SNum, SRowLink, SStack } from '../catalog-layout';
+import { PageAction } from '../page-action';
 import { ConfirmDialog } from '../confirm-dialog';
 import { SupplierFormModal } from '../supplier-forms';
 
@@ -34,9 +35,9 @@ export const SupplierList = () => {
   return (
     <SStack>
       {canWrite && (
-        <SRow>
+        <PageAction>
           <Button onClick={() => setCreating(true)}>Novi dobavljač</Button>
-        </SRow>
+        </PageAction>
       )}
       {query.isError ? (
         <Alert tone="danger">{errorMessage(query.error)}</Alert>

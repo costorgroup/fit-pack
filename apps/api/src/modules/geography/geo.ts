@@ -6,6 +6,36 @@ export type TMultiPolygon = { type: 'MultiPolygon'; coordinates: TPosition[][][]
 export type TZoneGeometry = TPolygon | TMultiPolygon;
 export type TBoundingBox = { minLat: number; maxLat: number; minLng: number; maxLng: number };
 
+const KM_PER_DEGREE_LAT = 111.32;
+const CIRCLE_POINTS = 72;
+
+/**
+ * A circle as a closed GeoJSON ring (GeoJSON has no circles). `innerKm` cuts a hole, so the
+ * outer zone of a city is a ring around the inner one.
+ */
+export const circleZone = (
+  center: { lat: number; lng: number },
+  radiusKm: number,
+  innerKm = 0,
+): TPolygon => {
+  const ring = (km: number): TPosition[] => {
+    const lat = km / KM_PER_DEGREE_LAT;
+    const lng = lat / Math.cos((center.lat * Math.PI) / 180);
+    const points = Array.from({ length: CIRCLE_POINTS }, (_, i): TPosition => {
+      const angle = (2 * Math.PI * i) / CIRCLE_POINTS;
+      return [
+        Number((center.lng + lng * Math.cos(angle)).toFixed(6)),
+        Number((center.lat + lat * Math.sin(angle)).toFixed(6)),
+      ];
+    });
+    return [...points, points[0]!];
+  };
+  return {
+    type: 'Polygon',
+    coordinates: innerKm > 0 ? [ring(radiusKm), ring(innerKm)] : [ring(radiusKm)],
+  };
+};
+
 const isPosition = (p: unknown): p is TPosition =>
   Array.isArray(p) &&
   p.length >= 2 &&

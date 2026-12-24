@@ -1,6 +1,6 @@
 'use client';
 
-import { formatLocalDate, PORTION_TIER_LABELS } from '@fitpack/contracts';
+import { formatLocalDate, macrosText, PORTION_TIER_LABELS } from '@fitpack/contracts';
 import { Alert, Badge } from '@fitpack/ui-web';
 import { formatRsd } from '@fitpack/utils';
 import {
@@ -35,10 +35,18 @@ export const QuoteSummary = ({ quote, maxDeliveries = 4 }: TQuoteSummaryProps) =
         <div>
           <dt>Porcija i dani</dt>
           <dd>
-            {PORTION_TIER_LABELS[quote.portionTier as 'STANDARD' | 'LARGE']} ·{' '}
+            {quote.portionLabel ?? PORTION_TIER_LABELS[quote.portionTier]} ·{' '}
             {quote.daysPerWeek === 7 ? 'svaki dan, i vikendom' : 'radnim danima'}
           </dd>
         </div>
+        {quote.dailyNutrition && (
+          <div>
+            <dt>Dnevno, okvirno</dt>
+            <dd>
+              {quote.dailyNutrition.kcal} kcal · {macrosText(quote.dailyNutrition)}
+            </dd>
+          </div>
+        )}
         <div>
           <dt>Dostava</dt>
           <dd>
@@ -81,7 +89,7 @@ export const QuoteSummary = ({ quote, maxDeliveries = 4 }: TQuoteSummaryProps) =
       </SMuted>
       <SMuted>
         {quote.isTrial
-          ? 'Probni dan se plaća jednom i ne obnavlja se. Posle njega birate paket od 7 ili 21 dan.'
+          ? 'Test dan se plaća jednom i ne obnavlja se. Posle njega birate paket od 7 ili 21 dan.'
           : 'Cena važi za ovaj period. Sledeći period plaća se po ceni važećoj u trenutku obnove; o promeni cene obaveštavamo vas pre obnove.'}
       </SMuted>
 

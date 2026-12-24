@@ -48,7 +48,7 @@ export const RenewalPanel = () => {
   return (
     <SPage>
       <SHeader>
-        <h1>{data.trial ? 'Nastavite posle probnog dana' : 'Obnova paketa'}</h1>
+        <h1>{data.trial ? 'Nastavite posle test dana' : 'Obnova paketa'}</h1>
         <p>
           {data.packageName}
           {data.lastDate && ` · poslednji dan sa obrocima ${formatLocalDate(data.lastDate)}`}

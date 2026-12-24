@@ -66,7 +66,7 @@ export const SFor = styled.Text(({ theme }) => ({
   overflow: 'hidden',
   ...theme.typography.fonts.semibold,
   fontSize: theme.typography.sizesNumber.sm,
-  color: theme.colors.accent.text,
+  color: theme.colors.accent.onSoft,
   backgroundColor: theme.colors.accent.soft,
 }));
 

@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-29
+- Changed by: ADR 038 (the trial is called "Test dan" and the lengths are shown in three groups)
 - Changes: ADR 008 (durations as fixed meal days), ADR 026 (5 or 7 days a week)
 
 ## Context

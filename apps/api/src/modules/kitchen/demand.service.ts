@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { type Prisma } from '../../generated/prisma/client.js';
 import { addDays, fromDbDate, toDbDate, type TLocalDate } from '../../common/time/local-date.js';
 import { ACTIVE_DAY_STATUSES, ScheduleService } from '../subscriptions/schedule.service.js';
+import { type TPortionTier } from '../catalog/calc/calorie-levels.js';
 
 type TDb = Prisma.TransactionClient;
 
@@ -12,7 +13,7 @@ export type TDemandSelection = {
   selectionReason: string | null;
   productionBatchId: string | null;
   quantity: number;
-  portionTier: 'STANDARD' | 'LARGE';
+  portionTier: TPortionTier;
   recipeVersionId: string | null;
   recipeName: string | null;
   slotId: string;

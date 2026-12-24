@@ -85,4 +85,6 @@ export class ExclusionTileDto {
   @ApiProperty() name: string;
   @ApiProperty({ type: String, nullable: true }) illustration: string | null;
   @ApiProperty({ type: String, nullable: true }) svgMarkup: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Ingredient category' })
+  category: string | null;
 }

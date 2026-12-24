@@ -13,7 +13,7 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
-import { PORTION_TIERS } from '../../catalog/dto/common.js';
+import { CALORIE_TIERS, type TCalorieTier } from '../../catalog/calc/calorie-levels.js';
 import { ALLERGEN_DECLARATIONS, ExclusionInputDto } from '../../catalog/dto/food-profile.dto.js';
 import { DELIVERY_MODES, OFFERED_DELIVERY_MODES } from '../../menus/dto/menu.dto.js';
 import { ONBOARDING_STATES } from '../../users/dto/me.dto.js';
@@ -82,10 +82,7 @@ export class AllergenStepDto {
 
 export class MealsStepDto {
   @IsUUID() @ApiProperty() packageTemplateId: string;
-  @IsIn(PORTION_TIERS) @ApiProperty({ enum: PORTION_TIERS }) portionTier: 'STANDARD' | 'LARGE';
-  @IsIn([5, 7])
-  @ApiProperty({ enum: [5, 7], description: '5 = weekdays only, 7 = every day' })
-  daysPerWeek: 5 | 7;
+  @IsIn(CALORIE_TIERS) @ApiProperty({ enum: CALORIE_TIERS }) portionTier: TCalorieTier;
 }
 
 export class DeliveryModeStepDto {
@@ -106,6 +103,9 @@ export class DeliveryWindowStepDto {
 
 export class PackageStepDto {
   @IsUUID() @ApiProperty() durationId: string;
+  @IsIn([5, 7])
+  @ApiProperty({ enum: [5, 7], description: '5 = weekdays only, 7 = every day' })
+  daysPerWeek: 5 | 7;
   @IsOptional()
   @IsString()
   @MaxLength(32)
@@ -120,8 +120,8 @@ export class ReviewStepDto {
 export class PlanDraftDto {
   @ApiProperty({ type: String, nullable: true }) programId: string | null;
   @ApiProperty({ type: String, nullable: true }) packageTemplateId: string | null;
-  @ApiProperty({ enum: PORTION_TIERS, nullable: true, type: String })
-  portionTier: 'STANDARD' | 'LARGE' | null;
+  @ApiProperty({ enum: CALORIE_TIERS, nullable: true, type: String })
+  portionTier: TCalorieTier | null;
   @ApiProperty({ type: Number, nullable: true }) daysPerWeek: number | null;
   @ApiProperty({ enum: DELIVERY_MODES, nullable: true, type: String })
   deliveryMode: (typeof DELIVERY_MODES)[number] | null;

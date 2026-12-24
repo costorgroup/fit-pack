@@ -45,7 +45,7 @@ const reminders = (email: string) =>
 
 describe('renewal (ADR 030)', { timeout: 120_000 }, () => {
   it('shows the deadline and today’s prices, renews in one click right after the plan', async () => {
-    const a = await ops.activated([], { pkg: 'LUNCH', durationCode: 'W1' });
+    const a = await ops.activated([], { pkg: 'PART_LD', durationCode: 'W1' });
     const r = (await a.c.get(`/v1/me/subscriptions/${a.subscriptionId}/renewal`).expect(200))
       .body as TRenewal;
     expect(r.canRenew).toBe(true);
@@ -120,7 +120,7 @@ describe('renewal (ADR 030)', { timeout: 120_000 }, () => {
   });
 
   it('reminds 3 days before the end and again before the deadline, once each', async () => {
-    const a = await ops.activated([], { pkg: 'LUNCH', durationCode: 'W1' });
+    const a = await ops.activated([], { pkg: 'PART_LD', durationCode: 'W1' });
     const sub = await prisma.subscription.findUniqueOrThrow({
       where: { id: a.subscriptionId },
       include: { user: true },
@@ -161,7 +161,7 @@ describe('renewal (ADR 030)', { timeout: 120_000 }, () => {
   });
 
   it('sends nothing when the customer turned renewal reminders off', async () => {
-    const a = await ops.activated([], { pkg: 'LUNCH', durationCode: 'W1' });
+    const a = await ops.activated([], { pkg: 'PART_LD', durationCode: 'W1' });
     await a.c
       .put('/v1/me/notification-preferences', {
         cutoffReminders: true,
