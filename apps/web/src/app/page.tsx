@@ -1,24 +1,72 @@
-import { FeatureGrid } from '@/components/custom/feature-grid';
+import { CtaCard } from '@/components/custom/cta-card';
 import { HomeHero } from '@/components/custom/home-hero';
-import { DELIVERY_MODE_FEATURES, TRUST_FEATURES } from '@/content/home';
+import {
+  HomeApp,
+  HomeColumn,
+  HomeCompare,
+  HomeCredits,
+  HomeDelivery,
+  HomeDishes,
+  HomePackages,
+  HomePageBody,
+  HomeTestimonials,
+} from '@/components/custom/home-sections';
 import { getBrand } from '@/lib/brand';
+import {
+  getDeliveryZones,
+  getPublicMenu,
+  getPublicPlans,
+  getPublicPrograms,
+  resolveCity,
+} from '@/lib/catalog';
+import { getTestimonials } from '@/lib/content';
 import { getRegisterUrl } from '@/lib/features';
+import { localize } from '@/lib/i18n/locale';
+import { getLocale } from '@/lib/i18n/server';
+
+export const generateMetadata = async () => ({
+  alternates: {
+    canonical: localize('/', await getLocale()),
+    languages: { 'sr-Latn': '/', en: '/en', 'x-default': '/' },
+  },
+});
 
 const HomePage = async () => {
-  const brand = await getBrand();
+  const { cities, current } = await resolveCity(undefined);
+  const [brand, registerUrl, menu, programs, plans, zones, testimonials] = await Promise.all([
+    getBrand(),
+    getRegisterUrl(),
+    getPublicMenu(current),
+    getPublicPrograms(),
+    getPublicPlans(current),
+    getDeliveryZones(current),
+    getTestimonials(),
+  ]);
   return (
     <>
       <HomeHero
-        registerUrl={await getRegisterUrl()}
+        city={cities.find((c) => c.slug === current)?.name ?? 'Kragujevac'}
         appStoreUrl={brand.appStoreUrl}
         playStoreUrl={brand.playStoreUrl}
       />
-      <FeatureGrid
-        title="Tri načina dostave"
-        intro="Dostupnost načina dostave zavisi od vaše adrese, izabranih obroka i kapaciteta kuhinje. Tačne opcije i cenu vidite pre plaćanja."
-        features={DELIVERY_MODE_FEATURES}
-      />
-      <FeatureGrid title="Zašto je drugačije" features={TRUST_FEATURES} />
+      <HomePageBody>
+        <HomeDishes menu={menu} programs={programs} />
+        <HomeCompare companyName={brand.companyName} />
+        <HomePackages plans={plans} />
+        <HomeDelivery windows={plans?.windows} zones={zones} />
+        <HomeApp
+          menu={menu}
+          programs={programs}
+          companyName={brand.companyName}
+          appStoreUrl={brand.appStoreUrl}
+          playStoreUrl={brand.playStoreUrl}
+        />
+        <HomeTestimonials testimonials={testimonials} />
+        <HomeColumn>
+          <CtaCard registerUrl={registerUrl} />
+          <HomeCredits menu={menu} programs={programs} />
+        </HomeColumn>
+      </HomePageBody>
     </>
   );
 };

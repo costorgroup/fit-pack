@@ -40,6 +40,15 @@ export const SLink = styled(Link)`
   }
 `;
 
+export const SChannels = styled.div`
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 ${({ theme }) => theme.spacing[4]} ${({ theme }) => theme.spacing[6]};
+  &:empty {
+    display: none;
+  }
+`;
+
 export const SBottom = styled.div`
   display: flex;
   flex-wrap: wrap;

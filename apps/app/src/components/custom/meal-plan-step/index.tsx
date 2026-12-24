@@ -22,7 +22,8 @@ import { api } from '@/lib/api';
 import { apiErrorText } from '@/lib/form-errors';
 import { RECOMMENDATION_KEY, useNutrition } from '@/lib/nutrition';
 import { priceFrom, type TStepProps, usePlanOptions } from '@/lib/plan';
-import { useScreens } from '@/lib/wizard';
+import { readPlanIntent } from '@/lib/plan-intent';
+import { useDraft, useScreens } from '@/lib/wizard';
 import { ChoiceTiles } from '../choice-tiles';
 import { SLOT_ILLUSTRATIONS } from '../onboarding-flow/illustration-map';
 import { OptionCards } from '../option-cards';
@@ -65,8 +66,12 @@ const MealPlanFlow = ({
   profileSex: string | null;
 }) => {
   const { onboarding, onDone } = props;
-  const [kind, setKind] = useState<TKind | null>(savedKind);
-  const [meals, setMeals] = useState<TPartialMeal[]>(savedMeals);
+  const [intent] = useState(readPlanIntent);
+  const [kind, setKind] = useDraft<TKind | null>(
+    'MEAL_PREFERENCES.kind',
+    savedKind ?? intent?.kind ?? null,
+  );
+  const [meals, setMeals] = useDraft<TPartialMeal[]>('MEAL_PREFERENCES.meals', savedMeals);
   const screens = useScreens<'package' | 'meals' | 'level'>(
     kind === 'PARTIAL' ? SCREENS_PARTIAL : SCREENS_FULL,
     props,
@@ -81,13 +86,13 @@ const MealPlanFlow = ({
   const fit = recommendation.data?.available ? recommendation.data : null;
   const knownSex: TLevelSex | null =
     profileSex === 'MALE' || profileSex === 'FEMALE' ? profileSex : null;
-  const savedTier = onboarding.plan.portionTier;
+  const savedTier = onboarding.plan.portionTier ?? intent?.tier ?? null;
   // Without a stated sex the customer picks a list here; it is not stored anywhere.
   const [listSex, setListSex] = useState<TLevelSex>(
-    savedTier && !LEVELS_BY_SEX.FEMALE.includes(savedTier) ? 'MALE' : 'FEMALE',
+    intent?.sex ?? (savedTier && !LEVELS_BY_SEX.FEMALE.includes(savedTier) ? 'MALE' : 'FEMALE'),
   );
   const sex = knownSex ?? listSex;
-  const [picked, setPicked] = useState<TCalorieTier | null>(savedTier);
+  const [picked, setPicked] = useDraft<TCalorieTier | null>('MEAL_PREFERENCES.tier', savedTier);
 
   const data = options.data;
   const pkg =

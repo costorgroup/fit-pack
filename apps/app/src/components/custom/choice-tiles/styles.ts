@@ -19,20 +19,18 @@ export const SLegend = styled.legend<{ $hidden: boolean }>`
       : ''}
 `;
 
-export const SGrid = styled.div<{ $size: 'md' | 'lg' }>`
+export const SGrid = styled.div<{ $size: 'md' | 'lg'; $columns: number }>`
   display: grid;
   gap: ${({ theme }) => theme.spacing[3]};
-  grid-template-columns: ${({ $size }) =>
+  grid-template-columns: ${({ $size, $columns }) =>
     $size === 'lg'
-      ? 'repeat(auto-fit, minmax(150px, 220px))'
+      ? `repeat(${$columns}, minmax(0, 220px))`
       : 'repeat(auto-fill, minmax(104px, 1fr))'};
   justify-content: center;
 
   ${({ theme }) => theme.media.sm} {
-    grid-template-columns: ${({ $size }) =>
-      $size === 'lg'
-        ? 'repeat(auto-fit, minmax(180px, 220px))'
-        : 'repeat(auto-fill, minmax(120px, 1fr))'};
+    ${({ $size }) =>
+      $size === 'md' ? 'grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));' : ''}
   }
 `;
 

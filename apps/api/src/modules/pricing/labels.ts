@@ -1,4 +1,9 @@
-import { isCalorieTier, tierKcal, type TPortionTier } from '../catalog/calc/calorie-levels.js';
+import {
+  CALORIE_TIER_NAMES,
+  isCalorieTier,
+  tierKcal,
+  type TPortionTier,
+} from '../catalog/calc/calorie-levels.js';
 import { minuteLabel } from '../../common/time/local-date.js';
 
 export const MODE_LABELS = {
@@ -24,8 +29,8 @@ export const isOfferedCombo = (p: {
 export const tierLabel = (tier: TPortionTier, kind: 'FULL_DAY' | 'PARTIAL') => {
   if (!isCalorieTier(tier)) return tier === 'LARGE' ? 'velika porcija' : 'standardna porcija';
   return kind === 'FULL_DAY'
-    ? `${tierKcal(tier)} kcal dnevno`
-    : `obroci za dan od ${tierKcal(tier)} kcal`;
+    ? `${CALORIE_TIER_NAMES[tier]} · ${tierKcal(tier)} kcal dnevno`
+    : `${CALORIE_TIER_NAMES[tier]} · obroci za dan od ${tierKcal(tier)} kcal`;
 };
 
 export const WEEKDAY_NAMES = [

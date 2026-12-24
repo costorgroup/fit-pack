@@ -167,7 +167,7 @@ export class PlanOptionsService {
     const city = await this.prisma.city.findUnique({ where: { slug: citySlug } });
     if (!city || !city.isActive) throw new AppException('NOT_FOUND', HttpStatus.NOT_FOUND);
     const book = await effectivePriceBook(this.prisma, city.id, new Date());
-    const [packages, prices, modes] = await Promise.all([
+    const [packages, prices, modes, windows] = await Promise.all([
       this.prisma.packageTemplate.findMany({
         where: { status: 'ACTIVE' },
         include: packageInclude,
@@ -183,11 +183,26 @@ export class PlanOptionsService {
       this.prisma.deliveryModeSetting.findMany({
         where: { serviceArea: { cityId: city.id, status: 'ACTIVE' }, isEnabled: true },
       }),
+      this.prisma.deliveryWindowTemplate.findMany({
+        where: {
+          isActive: true,
+          deliveryPeriod: { mode: 'DAILY', serviceArea: { cityId: city.id, status: 'ACTIVE' } },
+        },
+        distinct: ['dayOffset', 'startMinute', 'endMinute'],
+        orderBy: [{ dayOffset: 'asc' }, { startMinute: 'asc' }],
+      }),
     ]);
     const enabled = new Set(modes.map((m) => m.mode));
     return {
       cityName: city.name,
       effectiveFrom: book?.effectiveFrom?.toISOString() ?? null,
+      windows: enabled.has('DAILY')
+        ? windows.map(({ startMinute, endMinute, dayOffset }) => ({
+            startMinute,
+            endMinute,
+            dayOffset,
+          }))
+        : [],
       modes: MODE_ORDER.filter((m) => enabled.has(m)).map((mode) => {
         const setting = modes.find((m) => m.mode === mode)!;
         return {

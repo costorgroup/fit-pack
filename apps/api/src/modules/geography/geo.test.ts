@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { boundingBox, containsPoint, parseZoneGeometry, type TZoneGeometry } from './geo.js';
+import {
+  boundingBox,
+  circleZone,
+  containsPoint,
+  parseZoneGeometry,
+  type TZoneGeometry,
+} from './geo.js';
 
 const square: TZoneGeometry = {
   type: 'Polygon',
@@ -105,5 +111,27 @@ describe('parseZoneGeometry', () => {
 describe('boundingBox', () => {
   it('spans every ring', () => {
     expect(boundingBox(square)).toEqual({ minLat: 44, maxLat: 45, minLng: 20, maxLng: 21 });
+  });
+});
+
+describe('circleZone', () => {
+  const center = { lat: 44.0128, lng: 20.9114 };
+  /** The point `km` east of the center. */
+  const east = (km: number) =>
+    [center.lat, center.lng + km / (111.32 * Math.cos((center.lat * Math.PI) / 180))] as const;
+
+  it('covers the radius and nothing beyond it', () => {
+    const circle = parseZoneGeometry(circleZone(center, 5));
+    expect(containsPoint(circle, center.lat, center.lng)).toBe(true);
+    expect(containsPoint(circle, ...east(4.9))).toBe(true);
+    expect(containsPoint(circle, ...east(5.1))).toBe(false);
+  });
+
+  it('leaves the inner circle to the other zone', () => {
+    const ring = parseZoneGeometry(circleZone(center, 10, 5));
+    expect(containsPoint(ring, ...east(4.9))).toBe(false);
+    expect(containsPoint(ring, ...east(5.1))).toBe(true);
+    expect(containsPoint(ring, ...east(9.9))).toBe(true);
+    expect(containsPoint(ring, ...east(10.1))).toBe(false);
   });
 });

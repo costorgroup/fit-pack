@@ -17,20 +17,25 @@ datasource db {
 /// Distinct from each user's light/dark preference. Exactly one row per `key`
 /// (`default` today); `version` increments on every change for cache invalidation.
 model PublicBrandSetting {
-  id           String   @id @default(uuid()) @db.Uuid
-  key          String   @unique @db.VarChar(64)
-  companyName  String   @db.VarChar(120)
-  accentHex    String   @db.Char(7)
-  logoLightUrl String?  @db.VarChar(2048)
-  logoDarkUrl  String?  @db.VarChar(2048)
-  supportEmail String?  @db.VarChar(254)
-  supportPhone String?  @db.VarChar(32)
+  id            String   @id @default(uuid()) @db.Uuid
+  key           String   @unique @db.VarChar(64)
+  companyName   String   @db.VarChar(120)
+  accentHex     String   @db.Char(7)
+  logoLightUrl  String?  @db.VarChar(2048)
+  logoDarkUrl   String?  @db.VarChar(2048)
+  supportEmail  String?  @db.VarChar(254)
+  supportPhone  String?  @db.VarChar(32)
+  viberPhone    String?  @db.VarChar(32)
+  whatsappPhone String?  @db.VarChar(32)
+  instagramUrl  String?  @db.VarChar(2048)
+  facebookUrl   String?  @db.VarChar(2048)
+  tiktokUrl     String?  @db.VarChar(2048)
   /// Set only once a verified, published store listing exists. Never placeholder URLs.
-  appStoreUrl  String?  @db.VarChar(2048)
-  playStoreUrl String?  @db.VarChar(2048)
-  version      Int      @default(1)
-  createdAt    DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+  appStoreUrl   String?  @db.VarChar(2048)
+  playStoreUrl  String?  @db.VarChar(2048)
+  version       Int      @default(1)
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
 
   @@map("public_brand_setting")
 }
@@ -940,6 +945,8 @@ model Recipe {
   id           String       @id @default(uuid()) @db.Uuid
   slug         String       @unique @db.VarChar(120)
   name         String       @db.VarChar(160)
+  /// Shown on the English website; null shows `name` (ADR 044).
+  nameEn       String?      @db.VarChar(160)
   description  String?      @db.VarChar(2000)
   mealCategory MealCategory
   /// Built-in picture key, or an uploaded SVG (validated; wins) — shown on menu cards (ADR 024).
@@ -3096,6 +3103,10 @@ model CmsPage {
   summary         String?   @db.VarChar(300)
   /// Limited Markdown (headings, paragraphs, lists, bold, links).
   body            String
+  /// English version for the website; null shows the Serbian text (ADR 044).
+  titleEn         String?   @db.VarChar(160)
+  summaryEn       String?   @db.VarChar(300)
+  bodyEn          String?   @db.Text
   status          CmsStatus @default(DRAFT)
   version         Int       @default(1)
   legalReviewedAt DateTime? @db.Timestamptz(3)
@@ -3114,6 +3125,8 @@ model FaqEntry {
   category    String   @db.VarChar(60)
   question    String   @db.VarChar(300)
   answer      String   @db.VarChar(3000)
+  questionEn  String?  @db.VarChar(300)
+  answerEn    String?  @db.VarChar(3000)
   sortOrder   Int      @default(100)
   isPublished Boolean  @default(false)
   updatedById String?  @db.Uuid
@@ -3122,6 +3135,25 @@ model FaqEntry {
 
   @@index([isPublished, category, sortOrder])
   @@map("faq_entry")
+}
+
+/// What a real customer said, entered by staff; published only with the customer's consent (ADR 044).
+model Testimonial {
+  id               String   @id @default(uuid()) @db.Uuid
+  authorName       String   @db.VarChar(80)
+  /// Short context under the name, e.g. the package or the town.
+  detail           String?  @db.VarChar(120)
+  quote            String   @db.VarChar(600)
+  quoteEn          String?  @db.VarChar(600)
+  consentConfirmed Boolean  @default(false)
+  sortOrder        Int      @default(100)
+  isPublished      Boolean  @default(false)
+  updatedById      String?  @db.Uuid
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([isPublished, sortOrder])
+  @@map("testimonial")
 }
 
 enum PrivacyRequestStatus {
@@ -3341,6 +3373,8 @@ enum SupportChannel {
   EMAIL
   /// Written in the customer app (web or phone).
   APP
+  /// Contact form of the public site; the sender's e-mail is not verified.
+  WEB
 }
 
 enum SupportMessageKind {

@@ -18,9 +18,16 @@ export const latestMail = async (request: APIRequestContext, to: string) => {
   throw new Error(`No email for ${to}`);
 };
 
+/** The cookie notice covers the form on a phone and shifts drags on a desktop. */
+export const dismissCookieNotice = async (page: Page) => {
+  await page.waitForLoadState('networkidle');
+  const decline = page.getByRole('button', { name: 'Samo neophodni' });
+  if (await decline.isVisible()) await decline.click();
+};
+
 export const staffLogin = async (page: Page, email: string) => {
   await page.goto(`${URLS.admin}/login`);
-  await page.waitForLoadState('networkidle');
+  await dismissCookieNotice(page);
   await page.getByLabel('E-pošta').fill(email);
   await page.getByLabel('Lozinka').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Prijavi se' }).click();

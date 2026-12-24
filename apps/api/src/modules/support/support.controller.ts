@@ -20,6 +20,7 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import {
@@ -33,6 +34,8 @@ import { AppException } from '../../common/exceptions/app.exception.js';
 import { APP_CONFIG } from '../../config/config.module.js';
 import type { TAppConfig } from '../../config/env.js';
 import {
+  ContactFormDto,
+  ContactReceiptDto,
   CreateSupportThreadDto,
   InboundEmailDto,
   InboundResultDto,
@@ -90,6 +93,24 @@ export class InboundEmailController {
       throw new AppException('WEBHOOK_INVALID', HttpStatus.UNAUTHORIZED);
     }
     return this.support.ingestEmail(dto);
+  }
+}
+
+/** Contact form of the public site (ADR 045): every message opens a conversation in the inbox. */
+@ApiTags('public')
+@Controller('public/contact')
+export class ContactFormController {
+  constructor(private readonly support: SupportService) {}
+
+  @Post()
+  @Public()
+  @HttpCode(200)
+  @Throttle({ default: { ttl: 10 * 60_000, limit: 5 } })
+  @ApiOperation({ operationId: 'sendContactForm', summary: 'Message from the website to support' })
+  @ApiOkResponse({ type: ContactReceiptDto })
+  async send(@Body() dto: ContactFormDto): Promise<ContactReceiptDto> {
+    await this.support.fromWebsite(dto);
+    return { received: true };
   }
 }
 

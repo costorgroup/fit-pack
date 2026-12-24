@@ -11,14 +11,23 @@ export const CALORIE_TIERS = [
 ] as const;
 export type TCalorieTier = (typeof CALORIE_TIERS)[number];
 
+/** Names of the levels (ADR 042); shown together with the calories, never instead of them. */
+export const CALORIE_TIER_NAMES: Record<TCalorieTier, string> = {
+  KCAL_1300: 'FitLight',
+  KCAL_1600: 'FitSlim',
+  KCAL_2000: 'FitBalance',
+  KCAL_2600: 'FitPower',
+  KCAL_3000: 'FitMax',
+};
+
 export const PORTION_TIER_LABELS = {
   STANDARD: 'Standardna porcija',
   LARGE: 'Velika porcija',
-  KCAL_1300: '1300 kcal',
-  KCAL_1600: '1600 kcal',
-  KCAL_2000: '2000 kcal',
-  KCAL_2600: '2600 kcal',
-  KCAL_3000: '3000 kcal',
+  KCAL_1300: 'FitLight · 1300 kcal',
+  KCAL_1600: 'FitSlim · 1600 kcal',
+  KCAL_2000: 'FitBalance · 2000 kcal',
+  KCAL_2600: 'FitPower · 2600 kcal',
+  KCAL_3000: 'FitMax · 3000 kcal',
 } as const;
 export type TPortionTier = keyof typeof PORTION_TIER_LABELS;
 export const PORTION_TIERS = Object.keys(PORTION_TIER_LABELS) as TPortionTier[];

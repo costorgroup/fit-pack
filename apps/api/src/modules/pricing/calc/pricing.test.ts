@@ -54,6 +54,28 @@ describe('schedule', () => {
   });
 });
 
+describe('delivery beyond 5 km (ADR 045)', () => {
+  it.each<[number, 5 | 7, string]>([
+    [1, 7, '100.00'],
+    [5, 5, '500.00'],
+    [7, 7, '700.00'],
+    [15, 5, '1500.00'],
+    [21, 7, '2100.00'],
+  ])('%i days with meals at %i days a week cost %s more', (days, perWeek, extra) => {
+    const drops = groupDrops(consumptionDates('2026-11-30', days, perWeek), 'DAILY');
+    const total = (surcharge: string) =>
+      computeQuoteAmounts({
+        packageGross: dec('15000'),
+        vatRatePercent: dec('20'),
+        surchargePerDrop: dec(surcharge),
+        dropCount: drops.length,
+        promotion: null,
+        minGross: null,
+      }).total;
+    expect(total('100').minus(total('0')).toFixed(2)).toBe(extra);
+  });
+});
+
 const assumptions: TCostAssumptions = {
   laborPerMeal: dec('50'),
   energyPerMeal: dec('10'),

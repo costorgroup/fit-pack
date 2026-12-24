@@ -37,7 +37,7 @@ import { errorMessage } from '@/lib/errors';
 import { useNutrition, useRecommendation } from '@/lib/nutrition';
 import { priceFrom, usePlanOptions } from '@/lib/plan';
 import type { TStepProps } from '../types';
-import { useScreens } from '../use-screens';
+import { useDraft, useScreens } from '../use-screens';
 
 type TKind = 'FULL_DAY' | 'PARTIAL';
 const SCREENS_FULL = ['package', 'level'] as const;
@@ -101,8 +101,8 @@ const MealFlow = ({
   profileSex: string | null;
 }) => {
   const { onboarding, onDone } = props;
-  const [kind, setKind] = useState<TKind | null>(savedKind);
-  const [meals, setMeals] = useState<TPartialMeal[]>(savedMeals);
+  const [kind, setKind] = useDraft<TKind | null>('MEAL_PREFERENCES.kind', savedKind);
+  const [meals, setMeals] = useDraft<TPartialMeal[]>('MEAL_PREFERENCES.meals', savedMeals);
   const screens = useScreens<'package' | 'meals' | 'level'>(
     kind === 'PARTIAL' ? SCREENS_PARTIAL : SCREENS_FULL,
     props,
@@ -119,7 +119,7 @@ const MealFlow = ({
     savedTier && !LEVELS_BY_SEX.FEMALE.includes(savedTier) ? 'MALE' : 'FEMALE',
   );
   const sex = knownSex ?? listSex;
-  const [picked, setPicked] = useState<TCalorieTier | null>(savedTier);
+  const [picked, setPicked] = useDraft<TCalorieTier | null>('MEAL_PREFERENCES.tier', savedTier);
 
   const data = options.data;
   const pkg =
@@ -306,7 +306,7 @@ export const DeliveryModeStep = (props: TStepProps) => {
   const screens = useScreens(['mode'] as const, props);
   const options = usePlanOptions();
   const plan = onboarding.plan;
-  const [mode, setMode] = useState<string>(plan.deliveryMode ?? '');
+  const [mode, setMode] = useDraft<string>('DELIVERY_MODE.mode', plan.deliveryMode ?? '');
   const save = useMutation({
     mutationFn: () =>
       unwrap(
@@ -376,7 +376,10 @@ const WindowFlow = (props: TStepProps) => {
   const { onboarding, onDone } = props;
   const options = usePlanOptions();
   const plan = onboarding.plan;
-  const [windows, setWindows] = useState<Record<string, string>>(plan.windows ?? {});
+  const [windows, setWindows] = useDraft<Record<string, string>>(
+    'DELIVERY_WINDOW.windows',
+    plan.windows ?? {},
+  );
   const pkg = options.data?.packages.find((p) => p.id === plan.packageTemplateId);
   const labels = new Map(pkg?.slots.map((s) => [s.code, s.label]) ?? []);
   const periods = periodsForPlan(
@@ -450,9 +453,12 @@ export const DurationStep = (props: TStepProps) => {
   const screens = useScreens(['duration'] as const, props);
   const options = usePlanOptions();
   const plan = onboarding.plan;
-  const [picked, setPicked] = useState(`${plan.durationId}:${plan.daysPerWeek}`);
-  const [promo, setPromo] = useState(plan.promoCode ?? '');
-  const [promoOpen, setPromoOpen] = useState(!!plan.promoCode);
+  const [picked, setPicked] = useDraft(
+    'PACKAGE_SELECTION.choice',
+    `${plan.durationId}:${plan.daysPerWeek}`,
+  );
+  const [promo, setPromo] = useDraft('PACKAGE_SELECTION.promo', plan.promoCode ?? '');
+  const [promoOpen, setPromoOpen] = useState(!!promo);
   const groups = planChoices(
     options.data?.durations ?? [],
     pricesForProgram(options.data, plan.programId),

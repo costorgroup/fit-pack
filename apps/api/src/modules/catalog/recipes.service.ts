@@ -125,6 +125,7 @@ export class RecipesService {
       id: r.id,
       slug: r.slug,
       name: r.name,
+      nameEn: r.nameEn,
       description: r.description,
       mealCategory: r.mealCategory,
       illustration: r.illustration,
@@ -151,6 +152,7 @@ export class RecipesService {
         where: { id },
         data: {
           name: dto.name?.trim(),
+          nameEn: dto.nameEn === undefined ? undefined : dto.nameEn?.trim() || null,
           mealCategory: dto.mealCategory,
           description: dto.description === undefined ? undefined : dto.description?.trim() || null,
           ...picture,
@@ -250,6 +252,7 @@ export class RecipesService {
         data: {
           slug,
           name: dto.name.trim(),
+          nameEn: dto.nameEn?.trim() || null,
           description: dto.description?.trim() || null,
           mealCategory: dto.mealCategory,
           ...picture,
@@ -412,6 +415,7 @@ export class RecipesService {
       recipeId: v.recipeId,
       recipeName: v.recipe.name,
       recipeSlug: v.recipe.slug,
+      recipeNameEn: v.recipe.nameEn,
       recipeDescription: v.recipe.description,
       recipeIllustration: v.recipe.illustration,
       recipeSvgMarkup: v.recipe.svgMarkup,

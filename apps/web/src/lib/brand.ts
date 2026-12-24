@@ -6,7 +6,17 @@ import { siteEnv } from './env';
 
 export type TSiteBrand = Pick<
   TPublicBrand,
-  'companyName' | 'accentHex' | 'appStoreUrl' | 'playStoreUrl' | 'supportEmail' | 'supportPhone'
+  | 'companyName'
+  | 'accentHex'
+  | 'appStoreUrl'
+  | 'playStoreUrl'
+  | 'supportEmail'
+  | 'supportPhone'
+  | 'viberPhone'
+  | 'whatsappPhone'
+  | 'instagramUrl'
+  | 'facebookUrl'
+  | 'tiktokUrl'
 >;
 
 const FALLBACK_BRAND: TSiteBrand = {
@@ -16,6 +26,11 @@ const FALLBACK_BRAND: TSiteBrand = {
   playStoreUrl: null,
   supportEmail: null,
   supportPhone: null,
+  viberPhone: null,
+  whatsappPhone: null,
+  instagramUrl: null,
+  facebookUrl: null,
+  tiktokUrl: null,
 };
 
 /** Brand settings with ISR caching; falls back to bundled defaults if the API is unreachable. */

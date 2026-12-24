@@ -1,3 +1,4 @@
+import { defineText } from '@/lib/i18n/locale';
 import type { TExampleMeal } from './types';
 
 /**
@@ -5,17 +6,44 @@ import type { TExampleMeal } from './types';
  * nutrition calculations in Phase 2 and must never be hard-coded.
  */
 export const EXAMPLE_MEAL: TExampleMeal = {
-  name: 'Piletina, kinoa i avokado',
   kcal: 520,
   dayShare: 0.26,
   macros: [
-    { key: 'protein', label: 'Proteini', grams: 42, max: 50 },
-    { key: 'carbs', label: 'Ugljeni hidrati', grams: 48, max: 80 },
-    { key: 'fat', label: 'Masti', grams: 16, max: 40 },
+    { key: 'protein', grams: 42, max: 50 },
+    { key: 'carbs', grams: 48, max: 80 },
+    { key: 'fat', grams: 16, max: 40 },
   ],
-  tags: ['Bez glutena', 'Visok protein'],
-  deliverySlot: '11:00–13:00',
+  deliverySlot: '08:00–10:00',
 };
+
+export const TEXT = defineText({
+  sr: {
+    example: 'Primer obroka',
+    name: 'Piletina, kinoa i avokado',
+    protein: 'Proteini',
+    carbs: 'Ugljeni hidrati',
+    fat: 'Masti',
+    tags: ['Bez glutena', 'Visok protein'],
+    delivery: 'Dostava',
+    energy: 'Energija',
+    share: (percent: number) => `${percent}% od 2000 kcal`,
+    macros: 'Makronutrijenti',
+    caption: 'Primer prikaza — stvarne vrednosti zavise od obroka.',
+  },
+  en: {
+    example: 'Example meal',
+    name: 'Chicken, quinoa and avocado',
+    protein: 'Protein',
+    carbs: 'Carbohydrates',
+    fat: 'Fat',
+    tags: ['Gluten-free', 'High in protein'],
+    delivery: 'Delivery',
+    energy: 'Energy',
+    share: (percent) => `${percent}% of 2000 kcal`,
+    macros: 'Macronutrients',
+    caption: 'Example only. Real values depend on the meal.',
+  },
+});
 
 /** Fixed illustration colors (food looks the same in light and dark mode). */
 export const FOOD = {

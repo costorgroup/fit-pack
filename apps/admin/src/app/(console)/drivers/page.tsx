@@ -1,16 +1,16 @@
 import type { Metadata } from 'next';
-import { FleetAndCash } from '@/components/custom/fleet-and-cash';
+import { DriverList } from '@/components/custom/fleet-and-cash';
 import { PageHeader } from '@/components/custom/page-header';
 
-export const metadata: Metadata = { title: 'Vozači i gotovina' };
+export const metadata: Metadata = { title: 'Vozači' };
 
 const Page = () => (
   <>
     <PageHeader
-      title="Vozači i gotovina"
-      description="Vozači, rashlađena vozila i obračun pouzeća."
+      title="Vozači"
+      description="Nalog sa ulogom „Vozač“ dodaje se u „Zaposleni“, a ovde se aktivira. Prosečna vremena su iz poslednjih 30 dana."
     />
-    <FleetAndCash />
+    <DriverList />
   </>
 );
 

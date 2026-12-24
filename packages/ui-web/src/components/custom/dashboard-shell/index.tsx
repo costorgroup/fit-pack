@@ -2,7 +2,7 @@
 
 import { t, type TMessageKey } from '@fitpack/i18n';
 import type { TThemeMode } from '@fitpack/theme';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
 import { usePresence } from '../../../hooks/use-presence';
 import { useThemeMode } from '../../../providers/theme-mode';
 import { Icon } from '../../ui/icon';
@@ -72,6 +72,7 @@ export const DashboardShell = ({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [tooltip, setTooltip] = useState<{ label: string; top: number } | null>(null);
   const active = findActive(categories, pathname);
+  const railCategories = categories.filter((c) => !c.hideInRail);
   const subnav =
     active.category && active.category.items.length >= subnavMinItems ? active.category : null;
 
@@ -117,16 +118,21 @@ export const DashboardShell = ({
   ) : null;
 
   const subLinks = (category: TDashboardCategory, onNavigate?: () => void) =>
-    category.items.map((item) => (
-      <li key={item.href}>
-        <Link
-          href={item.href}
-          aria-current={active.item?.href === item.href ? 'page' : undefined}
-          onClick={onNavigate}
-        >
-          {item.label}
-        </Link>
-      </li>
+    category.items.map((item, i) => (
+      <Fragment key={item.href}>
+        {item.group && item.group !== category.items[i - 1]?.group && (
+          <li data-heading>{item.group}</li>
+        )}
+        <li>
+          <Link
+            href={item.href}
+            aria-current={active.item?.href === item.href ? 'page' : undefined}
+            onClick={onNavigate}
+          >
+            {item.label}
+          </Link>
+        </li>
+      </Fragment>
     ));
 
   return (
@@ -141,7 +147,7 @@ export const DashboardShell = ({
           </SRailLogo>
           <nav aria-label={navLabel} style={{ display: 'contents' }}>
             <SRailList>
-              {categories.map((category) => (
+              {railCategories.map((category) => (
                 <SRailItem
                   key={category.key}
                   onMouseEnter={showTooltip(category.label)}
@@ -233,7 +239,7 @@ export const DashboardShell = ({
       {mobileNav === 'tabs' && (
         <STabBar aria-label={navLabel}>
           <ul>
-            {categories.map((category) => (
+            {railCategories.map((category) => (
               <li key={category.key}>
                 <Link
                   href={category.items[0]?.href ?? homeHref}
@@ -326,19 +332,21 @@ const MobileDrawer = ({
           <SCircleButton type="button" aria-label="Zatvori meni" onClick={onClose}>
             <Icon name="close" size={22} />
           </SCircleButton>
-          {categories.map((c) => (
-            <SCircleButton
-              key={c.key}
-              type="button"
-              role="tab"
-              aria-selected={c.key === category?.key}
-              aria-label={c.label}
-              data-active={c.key === category?.key}
-              onClick={() => setSelected(c.key)}
-            >
-              <Icon path={c.icon} size={22} />
-            </SCircleButton>
-          ))}
+          {categories.map((c) =>
+            c.hideInRail ? null : (
+              <SCircleButton
+                key={c.key}
+                type="button"
+                role="tab"
+                aria-selected={c.key === category?.key}
+                aria-label={c.label}
+                data-active={c.key === category?.key}
+                onClick={() => setSelected(c.key)}
+              >
+                <Icon path={c.icon} size={22} />
+              </SCircleButton>
+            ),
+          )}
         </div>
         {category && (
           <nav aria-label={category.label}>

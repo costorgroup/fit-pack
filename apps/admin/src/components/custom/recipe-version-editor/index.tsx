@@ -527,6 +527,7 @@ const Builder = ({
         recipe={{
           id: v.recipeId,
           name: v.recipeName,
+          nameEn: v.recipeNameEn,
           mealCategory: v.mealCategory,
           description: v.recipeDescription,
           illustration: v.recipeIllustration,

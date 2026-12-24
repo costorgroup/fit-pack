@@ -1,22 +1,45 @@
-import type { Metadata } from 'next';
+import { cookies } from 'next/headers';
+import { CitySwitcher } from '@/components/custom/city-switcher';
+import { NOTE_COOKIES } from '@/components/custom/closable-note/data';
 import { PageContainer } from '@/components/custom/page-container';
 import { PlanPricing } from '@/components/custom/plan-pricing';
 import { getRegisterUrl } from '@/lib/features';
-import { getPublicPlans } from '@/lib/catalog';
+import { getPublicPlans, getPublicPrograms, resolveCity } from '@/lib/catalog';
+import { pageMetadata } from '@/lib/i18n/server';
 
-export const metadata: Metadata = {
-  title: 'Planovi obroka',
-  description: 'Paketi obroka, trajanje, broj dana u nedelji i načini dostave.',
-  // Same published prices as /pricing: point search engines at one URL.
-  alternates: { canonical: '/pricing' },
+export const generateMetadata = () =>
+  pageMetadata('/meal-plans', {
+    sr: {
+      title: 'Planovi i cene',
+      description: 'Paketi obroka po ishrani i kalorijama, sa cenama po trajanju i PDV-om.',
+    },
+    en: {
+      title: 'Plans and prices',
+      description: 'Meal packages by diet and calories, with prices by length, VAT included.',
+    },
+  });
+
+type TPageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+const Page = async ({ searchParams }: TPageProps) => {
+  const { cities, current } = await resolveCity((await searchParams).grad);
+  const [plans, programs, registerUrl, jar] = await Promise.all([
+    getPublicPlans(current),
+    getPublicPrograms(),
+    getRegisterUrl(),
+    cookies(),
+  ]);
+  return (
+    <PageContainer>
+      <CitySwitcher cities={cities} current={current} path="/meal-plans" />
+      <PlanPricing
+        plans={plans}
+        programs={programs}
+        registerUrl={registerUrl}
+        noteHidden={jar.has(NOTE_COOKIES.delivery)}
+      />
+    </PageContainer>
+  );
 };
-
-export const revalidate = 300;
-
-const Page = async () => (
-  <PageContainer>
-    <PlanPricing plans={await getPublicPlans()} registerUrl={await getRegisterUrl()} />
-  </PageContainer>
-);
 
 export default Page;

@@ -1,4 +1,4 @@
-import { SEED_PASSWORD, staffLogin } from './fixtures-auth';
+import { dismissCookieNotice, SEED_PASSWORD, staffLogin } from './fixtures-auth';
 import { expect, test, URLS } from './fixtures';
 
 test.describe('support inbox (ADR 032)', () => {
@@ -8,7 +8,7 @@ test.describe('support inbox (ADR 032)', () => {
     const subject = `Termin dostave ${Date.now().toString(36)}`;
     const customer = await (await browser.newContext()).newPage();
     await customer.goto(`${URLS.app}/login`);
-    await customer.waitForLoadState('networkidle');
+    await dismissCookieNotice(customer);
     await customer.getByLabel('E-pošta').fill('kupac@fitpack.test');
     await customer.getByLabel('Lozinka').fill(SEED_PASSWORD);
     await customer.getByRole('button', { name: 'Prijavi se' }).click();

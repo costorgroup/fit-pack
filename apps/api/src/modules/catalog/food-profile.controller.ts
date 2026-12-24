@@ -31,10 +31,20 @@ export class FoodProfileController {
   async exclusionTiles(): Promise<ExclusionTileDto[]> {
     const rows = await this.prisma.ingredient.findMany({
       where: { isActive: true, deletedAt: null, showInOnboarding: true },
-      select: { id: true, name: true, illustration: true, svgMarkup: true },
-      orderBy: [{ onboardingSortOrder: 'asc' }, { name: 'asc' }],
+      select: {
+        id: true,
+        name: true,
+        illustration: true,
+        svgMarkup: true,
+        category: { select: { name: true } },
+      },
+      orderBy: [
+        { category: { sortOrder: 'asc' } },
+        { onboardingSortOrder: 'asc' },
+        { name: 'asc' },
+      ],
     });
-    return rows;
+    return rows.map((r) => ({ ...r, category: r.category?.name ?? null }));
   }
 
   @Get('public/allergens')

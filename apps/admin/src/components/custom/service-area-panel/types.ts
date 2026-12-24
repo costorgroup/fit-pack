@@ -1,12 +1,4 @@
-import type { TAdminCity } from '@fitpack/api-client';
-import type { TOnGeographySaved } from '../geography-settings/types';
-
-export type TServiceAreaPanelProps = {
-  city: TAdminCity;
-  kitchenNames: Map<string, string>;
-  canEdit: boolean;
-  onSaved: TOnGeographySaved;
-};
+export type TAreaForm = { id: string | null; cityId: string; name: string; status: string };
 
 export type TZoneForm = {
   id: string | null;

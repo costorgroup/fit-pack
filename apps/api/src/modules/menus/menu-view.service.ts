@@ -15,6 +15,7 @@ import {
   combineSafety,
   menuDaysByDate,
   optionDisplayName,
+  optionNameEn,
   type TMenuOptionRow,
 } from './rotation-data.js';
 import { loadCustomerSafetyProfile, loadKitchenControls, loadRecipeSafety } from './safety-data.js';
@@ -45,6 +46,7 @@ export type TMenuOptionView = {
   items: TMenuOptionItemView[];
   recipeSlug: string;
   name: string;
+  nameEn: string | null;
   description: string | null;
   illustration: string | null;
   svgMarkup: string | null;
@@ -180,6 +182,7 @@ export class MenuViewService {
         })),
         recipeSlug: first.recipe.slug,
         name: optionDisplayName(o),
+        nameEn: optionNameEn(o),
         description:
           o.items.length === 1
             ? first.recipe.description

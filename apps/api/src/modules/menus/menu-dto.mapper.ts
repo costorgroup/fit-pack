@@ -18,6 +18,7 @@ export const toMenuDays = (view: TMenuView, labels: ReadonlyMap<string, string>)
         optionId: o.optionId,
         recipeSlug: o.recipeSlug,
         name: o.name,
+        nameEn: o.nameEn,
         description: o.description,
         items: o.items.map((i) => ({
           recipeSlug: i.recipeSlug,

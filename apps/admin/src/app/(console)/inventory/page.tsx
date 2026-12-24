@@ -8,7 +8,7 @@ const Page = () => (
   <>
     <PageHeader
       title="Zalihe"
-      description="Lotovi, rokovi, rezervacije, otpis i kretanja zaliha."
+      description="Stanje po stavci i lotu. Slobodno je ono što nije obećano proizvodnji."
     />
     <InventoryOverview />
   </>

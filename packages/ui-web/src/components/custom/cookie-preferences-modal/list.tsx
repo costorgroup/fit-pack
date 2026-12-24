@@ -5,14 +5,15 @@ import {
   formatCookieDuration,
   type TConsentCategory,
 } from '@fitpack/contracts';
-import { t } from '@fitpack/i18n';
 import { useState } from 'react';
+import { useT } from '../../../providers/locale';
 import { Icon } from '../../ui/icon';
 import { Switch } from '../../ui/switch';
 import { SCategory, SEmpty, SEntries, SEntry, SList, SToggle } from './styles';
 
-const Entries = ({ category }: { category: TConsentCategory }) =>
-  category.definitions.length === 0 ? (
+const Entries = ({ category }: { category: TConsentCategory }) => {
+  const t = useT();
+  return category.definitions.length === 0 ? (
     <SEmpty>{t('cookies.noEntries')}</SEmpty>
   ) : (
     <SEntries>
@@ -53,6 +54,7 @@ const Entries = ({ category }: { category: TConsentCategory }) =>
       ))}
     </SEntries>
   );
+};
 
 export type TCookieCategoryListProps = {
   categories: readonly TConsentCategory[];
@@ -72,6 +74,7 @@ export const CookieCategoryList = ({
   onChange,
   disabled = false,
 }: TCookieCategoryListProps) => {
+  const t = useT();
   const [expanded, setExpanded] = useState<string[]>([]);
   const toggle = (key: string) =>
     setExpanded((list) => (list.includes(key) ? list.filter((k) => k !== key) : [...list, key]));

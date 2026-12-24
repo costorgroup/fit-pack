@@ -4,6 +4,6 @@ export type TCitySwitcherProps = {
   cities: TCity[];
   /** Slug of the city shown on the page. */
   current: string;
-  /** Page path the links keep, e.g. `/pricing`. */
+  /** Page path the links keep, e.g. `/meal-plans`. */
   path: string;
 };

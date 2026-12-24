@@ -643,6 +643,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/public/delivery-zones': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Outlines of the active delivery zones of a city */
+    get: operations['listDeliveryZones'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/public/address-search': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Coordinates of a typed street and number, inside the delivery area of a city */
+    get: operations['searchAddress'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/public/serviceability': {
     parameters: {
       query?: never;
@@ -3205,6 +3239,54 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/admin/content/testimonials': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['listTestimonialsAdmin'];
+    put?: never;
+    post: operations['createTestimonial'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/content/testimonials/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['updateTestimonial'];
+    post?: never;
+    delete: operations['deleteTestimonial'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/content/contact': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['getContactChannels'];
+    put: operations['updateContactChannels'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/public/pages/{slug}': {
     parameters: {
       query?: never;
@@ -3245,6 +3327,22 @@ export interface paths {
       cookie?: never;
     };
     get: operations['getPublicFaq'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/public/testimonials': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['listTestimonials'];
     put?: never;
     post?: never;
     delete?: never;
@@ -3359,6 +3457,23 @@ export interface paths {
     get?: never;
     put?: never;
     post: operations['rejectPrivacyRequest'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/public/contact': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Message from the website to support */
+    post: operations['sendContactForm'];
     delete?: never;
     options?: never;
     head?: never;
@@ -5836,10 +5951,29 @@ export interface components {
       /** @example 20.9114 */
       centerLng: number;
     };
+    PublicDeliveryZoneDto: {
+      /** @description GeoJSON Polygon/MultiPolygon [lng, lat] */
+      geometry: {
+        [key: string]: unknown;
+      };
+      /** @description Extra gross RSD per delivery; "0.00" = none */
+      surcharge: string;
+    };
+    FoundAddressDto: {
+      street: string;
+      /** @description null: only the street was found */
+      houseNumber: string | null;
+      postalCode: string | null;
+      district: string | null;
+      lat: number;
+      lng: number;
+    };
     ServiceabilityDto: {
       serviceable: boolean;
       cityId?: string;
       zoneName?: string;
+      /** @description Extra gross RSD per delivery; "0.00" = none */
+      surcharge?: string;
     };
     AdminZoneDto: {
       id: string;
@@ -6829,6 +6963,8 @@ export interface components {
     };
     CreateRecipeDto: {
       name: string;
+      /** @description English name (website) */
+      nameEn?: string | null;
       /** @enum {string} */
       mealCategory: 'BREAKFAST' | 'LUNCH' | 'DINNER' | 'SNACK' | 'COMPONENT';
       description?: string | null;
@@ -6843,6 +6979,7 @@ export interface components {
       id: string;
       slug: string;
       name: string;
+      nameEn: string | null;
       description: string | null;
       /** @enum {string} */
       mealCategory: 'BREAKFAST' | 'LUNCH' | 'DINNER' | 'SNACK' | 'COMPONENT';
@@ -6858,6 +6995,8 @@ export interface components {
     };
     UpdateRecipeDto: {
       name?: string;
+      /** @description English name (website) */
+      nameEn?: string | null;
       /** @enum {string} */
       mealCategory?: 'BREAKFAST' | 'LUNCH' | 'DINNER' | 'SNACK' | 'COMPONENT';
       description?: string | null;
@@ -6944,6 +7083,7 @@ export interface components {
       recipeId: string;
       recipeName: string;
       recipeSlug: string;
+      recipeNameEn: string | null;
       recipeDescription: string | null;
       recipeIllustration: string | null;
       recipeSvgMarkup: string | null;
@@ -7132,6 +7272,8 @@ export interface components {
       name: string;
       illustration: string | null;
       svgMarkup: string | null;
+      /** @description Ingredient category */
+      category: string | null;
     };
     PublicAllergenDto: {
       code: string;
@@ -7699,6 +7841,8 @@ export interface components {
       recipeSlug: string;
       /** @description Recipe names joined with " + " unless named by staff */
       name: string;
+      /** @description English name (website) */
+      nameEn: string | null;
       description: string | null;
       /** @description Recipes served together */
       items: components['schemas']['MenuOptionItemDto'][];
@@ -8193,11 +8337,19 @@ export interface components {
       available: boolean;
       unavailableReason: string | null;
     };
+    PublicWindowDto: {
+      startMinute: number;
+      endMinute: number;
+      /** @description −1 = the evening before, 0 = the day of the meals */
+      dayOffset: number;
+    };
     PublicPlansDto: {
       cityName: string;
       effectiveFrom: string | null;
       plans: components['schemas']['PublicPlanDto'][];
       modes: components['schemas']['PlanModeDto'][];
+      /** @description Windows of the daily delivery */
+      windows: components['schemas']['PublicWindowDto'][];
     };
     PlanPackageDto: {
       id: string;
@@ -8670,6 +8822,9 @@ export interface components {
       legalReviewedAt: string | null;
       legalReviewer: string | null;
       updatedAt: string;
+      titleEn: string | null;
+      summaryEn: string | null;
+      bodyEn: string | null;
     };
     SavePageDto: {
       slug: string;
@@ -8678,6 +8833,9 @@ export interface components {
       title: string;
       summary?: string;
       body: string;
+      titleEn?: string;
+      summaryEn?: string;
+      bodyEn?: string;
     };
     FaqEntryDto: {
       id: string;
@@ -8686,6 +8844,8 @@ export interface components {
       answer: string;
       sortOrder: number;
       isPublished: boolean;
+      questionEn: string | null;
+      answerEn: string | null;
     };
     SaveFaqDto: {
       category: string;
@@ -8693,6 +8853,41 @@ export interface components {
       answer: string;
       sortOrder: number;
       isPublished: boolean;
+      questionEn?: string;
+      answerEn?: string;
+    };
+    TestimonialDto: {
+      id: string;
+      authorName: string;
+      detail: string | null;
+      quote: string;
+      quoteEn: string | null;
+      consentConfirmed: boolean;
+      sortOrder: number;
+      isPublished: boolean;
+    };
+    SaveTestimonialDto: {
+      authorName: string;
+      detail?: string;
+      quote: string;
+      quoteEn?: string;
+      /** @description The customer agreed to have these words published */
+      consentConfirmed: boolean;
+      sortOrder: number;
+      isPublished: boolean;
+    };
+    ContactChannelsDto: {
+      supportPhone: string;
+      supportEmail: string;
+      viberPhone: string;
+      whatsappPhone: string;
+      instagramUrl: string;
+      facebookUrl: string;
+      tiktokUrl: string;
+      /** @description Only a published App Store listing */
+      appStoreUrl: string;
+      /** @description Only a published Google Play listing */
+      playStoreUrl: string;
     };
     PublicPageDto: {
       slug: string;
@@ -8705,6 +8900,16 @@ export interface components {
       publishedAt: string;
       /** @description Legal text not yet reviewed by counsel (show a notice) */
       pendingLegalReview: boolean;
+      titleEn: string | null;
+      summaryEn: string | null;
+      bodyEn: string | null;
+    };
+    PublicTestimonialDto: {
+      id: string;
+      authorName: string;
+      detail: string | null;
+      quote: string;
+      quoteEn: string | null;
     };
     NotificationPreferencesDto: {
       cutoffReminders: boolean;
@@ -8739,6 +8944,17 @@ export interface components {
     DecidePrivacyRequestDto: {
       note: string;
     };
+    ContactFormDto: {
+      name: string;
+      email: string;
+      phone?: string;
+      message: string;
+      /** @description Hidden from people; a filled one is dropped as spam */
+      website?: string;
+    };
+    ContactReceiptDto: {
+      received: boolean;
+    };
     SupportPersonDto: {
       id: string;
       name: string;
@@ -8748,7 +8964,7 @@ export interface components {
       /** @example 1042 */
       number: number;
       /** @enum {string} */
-      channel: 'EMAIL' | 'APP';
+      channel: 'EMAIL' | 'APP' | 'WEB';
       /** @enum {string} */
       status: 'OPEN' | 'WAITING_CUSTOMER' | 'RESOLVED';
       subject: string;
@@ -8796,7 +9012,7 @@ export interface components {
       /** @example 1042 */
       number: number;
       /** @enum {string} */
-      channel: 'EMAIL' | 'APP';
+      channel: 'EMAIL' | 'APP' | 'WEB';
       /** @enum {string} */
       status: 'OPEN' | 'WAITING_CUSTOMER' | 'RESOLVED';
       subject: string;
@@ -10256,6 +10472,11 @@ export interface components {
       logoDarkUrl: string | null;
       supportEmail: string | null;
       supportPhone: string | null;
+      viberPhone: string | null;
+      whatsappPhone: string | null;
+      instagramUrl: string | null;
+      facebookUrl: string | null;
+      tiktokUrl: string | null;
       /** @description Null until a verified App Store listing exists. */
       appStoreUrl: string | null;
       /** @description Null until a verified Google Play listing exists. */
@@ -11218,6 +11439,49 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['CityDto'][];
+        };
+      };
+    };
+  };
+  listDeliveryZones: {
+    parameters: {
+      query: {
+        city: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PublicDeliveryZoneDto'][];
+        };
+      };
+    };
+  };
+  searchAddress: {
+    parameters: {
+      query: {
+        city: string;
+        query: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FoundAddressDto'][];
         };
       };
     };
@@ -15721,6 +15985,136 @@ export interface operations {
       };
     };
   };
+  listTestimonialsAdmin: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TestimonialDto'][];
+        };
+      };
+    };
+  };
+  createTestimonial: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveTestimonialDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TestimonialDto'][];
+        };
+      };
+    };
+  };
+  updateTestimonial: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveTestimonialDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TestimonialDto'][];
+        };
+      };
+    };
+  };
+  deleteTestimonial: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TestimonialDto'][];
+        };
+      };
+    };
+  };
+  getContactChannels: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ContactChannelsDto'];
+        };
+      };
+    };
+  };
+  updateContactChannels: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ContactChannelsDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ContactChannelsDto'];
+        };
+      };
+    };
+  };
   getPublicPage: {
     parameters: {
       query?: never;
@@ -15778,6 +16172,25 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['FaqEntryDto'][];
+        };
+      };
+    };
+  };
+  listTestimonials: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PublicTestimonialDto'][];
         };
       };
     };
@@ -15950,6 +16363,29 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['AdminPrivacyRequestDto'][];
+        };
+      };
+    };
+  };
+  sendContactForm: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ContactFormDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ContactReceiptDto'];
         };
       };
     };

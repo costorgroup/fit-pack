@@ -7,6 +7,7 @@ import { PrismaService } from '../../database/prisma.service.js';
 import { FoodProfileService } from '../catalog/food-profile.service.js';
 import type { CreateQuoteDto, PlanOptionsDto, QuoteDto } from '../pricing/dto/pricing.dto.js';
 import { PlanOptionsService } from '../pricing/plan-options.service.js';
+import { MODE_ORDER } from '../pricing/labels.js';
 import { QuotesService } from '../pricing/quotes.service.js';
 import type {
   AddressStepDto,
@@ -99,12 +100,15 @@ export class OnboardingService {
     ]);
     const state = profile?.onboardingState ?? 'NOT_STARTED';
     const effective = state === 'NOT_STARTED' ? 'PROFILE' : state;
+    // With one delivery mode there is nothing to ask: `skipOnlyMode` has already answered.
+    const modeAsked =
+      indexOf(effective) <= indexOf('DELIVERY_MODE') || !(await this.isOnlyMode(draft));
     return {
       state: effective,
       steps: WIZARD_STEPS.map((step) => ({
         step,
         completed: indexOf(effective) > indexOf(step),
-        available: true,
+        available: step !== 'DELIVERY_MODE' || modeAsked,
       })),
       displayName: profile?.displayName ?? null,
       phoneE164: user.phoneE164,
@@ -155,8 +159,47 @@ export class OnboardingService {
     });
   };
 
+  /** Is the answered delivery mode the only one the area offers? */
+  private isOnlyMode = async (draft: TPlanDraft) => {
+    if (!draft.deliveryMode || !draft.addressId) return false;
+    const address = await this.prisma.customerAddress.findUnique({
+      where: { id: draft.addressId },
+      select: { serviceAreaId: true },
+    });
+    if (!address?.serviceAreaId) return false;
+    const enabled = await this.prisma.deliveryModeSetting.findMany({
+      where: {
+        serviceAreaId: address.serviceAreaId,
+        isEnabled: true,
+        mode: { in: [...MODE_ORDER] },
+      },
+    });
+    return enabled.length === 1 && enabled[0]!.mode === draft.deliveryMode;
+  };
+
+  /** Answers the delivery-mode step for the customer when only one mode can be chosen (ADR 044). */
+  private skipOnlyMode = async (userId: string) => {
+    const profile = await this.prisma.customerProfile.findUnique({ where: { userId } });
+    if (profile?.onboardingState !== 'DELIVERY_MODE') return;
+    const draft = await loadPlanDraft(this.prisma, userId);
+    const options = await this.planOptions.forUser(userId, draft.addressId);
+    const [mode, ...others] = options.modes.filter((m) => m.available);
+    if (!mode || others.length > 0) return;
+    const hasPrice = options.prices.some(
+      (p) =>
+        p.packageTemplateId === draft.packageTemplateId &&
+        p.portionTier === draft.portionTier &&
+        p.deliveryMode === mode.mode,
+    );
+    if (!hasPrice) return;
+    await this.prisma.$transaction((tx) =>
+      this.record(tx, userId, 'DELIVERY_MODE', { deliveryMode: mode.mode }),
+    );
+  };
+
   private save = async (userId: string, step: OnboardingState, answer: Prisma.InputJsonValue) => {
     await this.prisma.$transaction((tx) => this.record(tx, userId, step, answer));
+    await this.skipOnlyMode(userId);
     return this.get(userId);
   };
 

@@ -6,6 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../src/generated/prisma/client.js';
 import { addDays, fromDbDate, localDateOf } from '../../src/common/time/local-date.js';
+import { DISHES_EN } from '../english/dishes.js';
 import { AuditService } from '../../src/modules/audit/audit.service.js';
 import { CALORIE_TIERS, calorieMultiplier } from '../../src/modules/catalog/calc/calorie-levels.js';
 import {
@@ -315,6 +316,7 @@ const installRecipes = async (ingredients: Map<string, string>, packaging: Map<s
     const recipe = await prisma.recipe.create({
       data: {
         slug: r.slug,
+        nameEn: DISHES_EN[r.slug],
         mealCategory: r.meal,
         illustration: 'plate',
         ...face,

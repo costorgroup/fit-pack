@@ -13,7 +13,12 @@ export type TDashboardLinkProps = {
 /** The app's router link (Next `Link`), so navigation stays client-side and typed there. */
 export type TDashboardLink = ComponentType<TDashboardLinkProps>;
 
-export type TDashboardNavItem = { href: string; label: string };
+export type TDashboardNavItem = {
+  href: string;
+  label: string;
+  /** Heading above the first page of a group (long categories only). */
+  group?: string;
+};
 
 export type TDashboardCategory = {
   key: string;
@@ -21,6 +26,8 @@ export type TDashboardCategory = {
   /** 24×24 stroke path (`ICON_PATHS` from `@fitpack/theme`). */
   icon: string;
   items: readonly TDashboardNavItem[];
+  /** Left out of the rail; reachable from elsewhere (own account in the user menu). */
+  hideInRail?: boolean;
 };
 
 export type TDashboardUser = { name: string; email: string };

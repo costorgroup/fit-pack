@@ -3,6 +3,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Prisma } from '../src/generated/prisma/client.js';
 import { PrismaService } from '../src/database/prisma.service.js';
+import { ADDRESS_SEARCH } from '../src/modules/geography/address-search.service.js';
 import { createTestApp } from './helpers.js';
 import { createVerifiedCustomer } from './int-helpers.js';
 
@@ -76,12 +77,27 @@ describe('serviceability', () => {
       .get('/v1/public/serviceability')
       .query(INSIDE)
       .expect(200);
-    expect(inside.body).toMatchObject({ serviceable: true, zoneName: 'Test zona' });
+    expect(inside.body).toMatchObject({
+      serviceable: true,
+      zoneName: 'Test zona',
+      surcharge: '0.00',
+    });
     const outside = await request(server())
       .get('/v1/public/serviceability')
       .query(OUTSIDE)
       .expect(200);
     expect(outside.body).toEqual({ serviceable: false });
+  });
+
+  it('publishes the outlines of active zones, without their internal names', async () => {
+    const res = await request(server())
+      .get('/v1/public/delivery-zones')
+      .query({ city: 'int-test-city' })
+      .expect(200);
+    expect(res.body.length).toBeGreaterThan(0);
+    expect(Object.keys(res.body[0])).toEqual(['geometry', 'surcharge']);
+    expect(res.body[0].surcharge).toBe('0.00');
+    expect(res.body[0].geometry.type).toBe('Polygon');
   });
 
   it('ignores zones of paused service areas', async () => {
@@ -90,6 +106,11 @@ describe('serviceability', () => {
     });
     await prisma.serviceArea.update({ where: { id: area.id }, data: { status: 'PAUSED' } });
     try {
+      const outlines = await request(server())
+        .get('/v1/public/delivery-zones')
+        .query({ city: 'int-test-city' })
+        .expect(200);
+      expect(outlines.body).toEqual([]);
       const res = await request(server())
         .get('/v1/public/serviceability')
         .query(INSIDE)
@@ -214,5 +235,14 @@ describe('onboarding drafts', () => {
       .send({ displayName: 'Ivana P.' })
       .expect(200);
     expect(edited.body.state).toBe('PREFERENCES');
+  });
+
+  it('address search: off without a server, unknown city finds nothing, short text refused', async () => {
+    expect(app.get(ADDRESS_SEARCH)).toBeNull();
+    const search = (query: object) =>
+      request(server()).get('/v1/public/address-search').query(query);
+    await search({ city: 'int-test-city', query: 'Test ulica 1' }).expect(503);
+    expect((await search({ city: 'nema-ga', query: 'Test ulica 1' }).expect(200)).body).toEqual([]);
+    await search({ city: 'int-test-city', query: ' a ' }).expect(422);
   });
 });

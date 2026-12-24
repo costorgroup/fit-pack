@@ -1,14 +1,47 @@
+import { type TDeliveryZone, unwrap } from '@fitpack/api-client';
+import { useTheme } from '@emotion/react';
 import { Button } from '@fitpack/ui-native';
+import { useQuery } from '@tanstack/react-query';
 import * as Location from 'expo-location';
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import MapView from 'react-native-maps';
+import MapView, { Polygon } from 'react-native-maps';
+import { api } from '@/lib/api';
+import { AddressSearch } from './address-search';
 import { SContainer, SHint, SPin } from './styles';
 import type { TLocationMapProps } from './types';
 
 const DELTA = { latitudeDelta: 0.008, longitudeDelta: 0.008 };
+/** About 25 km: the whole delivery area. */
+const AREA_DELTA = { latitudeDelta: 0.23, longitudeDelta: 0.31 };
+/** Zone with a surcharge: the same yellow as on the web, in both themes. */
+const EXTRA_COLOR = '#EAB308';
 
-export const LocationMap = ({ initialCenter, onChange }: TLocationMapProps) => {
+type TRing = [number, number][];
+const toPoints = (ring: TRing) => ring.map(([longitude, latitude]) => ({ latitude, longitude }));
+/** Rings of each polygon: the outline, then its holes. */
+const polygonsOf = (zone: TDeliveryZone) => {
+  const geometry = zone.geometry as { type: string; coordinates: TRing[] | TRing[][] };
+  return geometry.type === 'Polygon'
+    ? [geometry.coordinates as TRing[]]
+    : (geometry.coordinates as TRing[][]);
+};
+
+export const LocationMap = ({
+  citySlug,
+  initialCenter,
+  isPlaced,
+  onChange,
+  onFound,
+}: TLocationMapProps) => {
+  const theme = useTheme();
+  const zones = useQuery({
+    queryKey: ['public', 'delivery-zones', citySlug],
+    queryFn: () =>
+      unwrap(api.GET('/v1/public/delivery-zones', { params: { query: { city: citySlug } } })),
+    staleTime: 5 * 60_000,
+  });
+  const isExtraUsed = zones.data?.some((z) => Number(z.surcharge) > 0) ?? false;
   const map = useRef<MapView>(null);
   const [message, setMessage] = useState('Pomerite mapu tako da je pin tačno na ulazu u zgradu.');
   const [locating, setLocating] = useState(false);
@@ -37,11 +70,21 @@ export const LocationMap = ({ initialCenter, onChange }: TLocationMapProps) => {
 
   return (
     <View style={{ gap: 8 }}>
+      <AddressSearch
+        citySlug={citySlug}
+        onPick={(address) => {
+          map.current?.animateToRegion(
+            { latitude: address.lat, longitude: address.lng, ...DELTA },
+            400,
+          );
+          onFound(address);
+        }}
+      />
       <SContainer>
         <MapView
           ref={map}
           style={StyleSheet.absoluteFill}
-          initialRegion={{ ...initialCenter, ...DELTA }}
+          initialRegion={{ ...initialCenter, ...(isPlaced ? DELTA : AREA_DELTA) }}
           onRegionChangeComplete={(region) => {
             onChange(
               { latitude: region.latitude, longitude: region.longitude },
@@ -50,9 +93,27 @@ export const LocationMap = ({ initialCenter, onChange }: TLocationMapProps) => {
             fromDevice.current = false;
           }}
           accessibilityLabel="Mapa za izbor lokacije"
-        />
+        >
+          {(zones.data ?? []).flatMap((zone, i) => {
+            const color = Number(zone.surcharge) > 0 ? EXTRA_COLOR : theme.colors.accent.solid;
+            return polygonsOf(zone).map(([outline, ...holes], j) => (
+              <Polygon
+                key={`${i}-${j}`}
+                coordinates={toPoints(outline ?? [])}
+                holes={holes.map(toPoints)}
+                strokeColor={color}
+                strokeWidth={2}
+                fillColor={`${color}33`}
+              />
+            ));
+          })}
+        </MapView>
         <SPin pointerEvents="none" />
       </SContainer>
+      <SHint>
+        Zeleno: do 5 km od centra, dostava je u ceni.
+        {isExtraUsed ? ' Žuto: preko 5 km, paketi mogu biti skuplji.' : ''}
+      </SHint>
       <SHint accessibilityLiveRegion="polite">{message}</SHint>
       <Button
         label="Koristi moju lokaciju"

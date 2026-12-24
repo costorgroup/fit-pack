@@ -7,6 +7,9 @@ import type { TChoiceTilesProps } from './types';
 
 const BADGE_ICON = { select: 'check', exclude: 'close', flag: 'exclamation' } as const;
 
+/** Large tiles fill their rows: 2 and 4 in pairs, 3 in one row, more in threes. */
+const largeColumns = (count: number) => (count === 2 || count === 4 ? 2 : Math.min(count, 3));
+
 /** Picture tiles over real checkboxes/radios, so keyboard and screen readers just work. */
 export const ChoiceTiles = ({
   legend,
@@ -23,7 +26,7 @@ export const ChoiceTiles = ({
   return (
     <SFieldset>
       <SLegend $hidden={hideLegend}>{legend}</SLegend>
-      <SGrid $size={size}>
+      <SGrid $size={size} $columns={largeColumns(options.length)}>
         {options.map((option) => {
           const checked = selected.includes(option.value);
           return (

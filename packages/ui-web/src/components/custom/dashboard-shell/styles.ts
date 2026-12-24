@@ -270,11 +270,22 @@ export const SSubList = styled.ul`
   padding: 0 ${({ theme }) => theme.spacing[3]} ${({ theme }) => theme.spacing[6]};
   list-style: none;
 
+  > li[data-heading] {
+    padding: ${({ theme }) => theme.spacing[4]} ${({ theme }) => theme.spacing[4]}
+      ${({ theme }) => theme.spacing[1]};
+    color: ${({ theme }) => theme.colors.text.muted};
+    font-size: 12px;
+    font-weight: ${({ theme }) => theme.typography.weights.bold};
+    &:first-of-type {
+      padding-top: 0;
+    }
+  }
+
   a {
     display: flex;
     align-items: center;
     gap: ${({ theme }) => theme.spacing[3]};
-    min-height: 44px;
+    min-height: 40px;
     padding: 0 ${({ theme }) => theme.spacing[4]};
     border-radius: ${({ theme }) => theme.radii.full};
     color: ${({ theme }) => theme.colors.text.secondary};
@@ -379,8 +390,16 @@ export const SPills = styled.nav`
   overflow-x: auto;
   scrollbar-width: none;
 
+  li {
+    flex-shrink: 0;
+    list-style: none;
+  }
+  li[data-heading] {
+    display: none;
+  }
   a {
     flex-shrink: 0;
+    white-space: nowrap;
     display: inline-flex;
     align-items: center;
     min-height: 40px;

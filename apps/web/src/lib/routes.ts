@@ -6,7 +6,6 @@ export const routes = {
   home: '/',
   howItWorks: '/how-it-works',
   mealPlans: '/meal-plans',
-  pricing: '/pricing',
   weeklyMenu: '/weekly-menu',
   meal: (slug: string) => `/meals/${encodeURIComponent(slug)}` as Route,
   about: '/about',

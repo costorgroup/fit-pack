@@ -3,6 +3,7 @@
 // review" and the readiness check lists each as a launch blocker until counsel approves them.
 // Created once per slug/question; edits in admin are never overwritten.
 import { type PrismaClient } from '../src/generated/prisma/client.js';
+import { fillEnglish } from './english/fill.js';
 
 const NOTE =
   '_Nacrt pripremljen za razvoj platforme. Tekst nije pravno pregledan i ne predstavlja važeće uslove dok ga ne odobri advokat._';
@@ -21,20 +22,20 @@ const PAGES: {
     title: 'Kako funkcioniše',
     summary: 'Od izbora plana do obroka na vratima.',
     publish: true,
-    body: `## 1. Izaberite plan
-Broj obroka dnevno, 5, 6 ili 7 dana nedeljno i trajanje paketa. Cena se računa na serveru i vidite je pre plaćanja.
+    body: `## 1. Izaberi svoj paket
+Ishrana, kalorije i trajanje, od probnog dana do tri nedelje, sa vikendom ili bez njega. Cenu vidiš pre plaćanja.
 
-## 2. Označite alergene
-Alergeni su obavezan korak. Obroke koji sadrže vaš alergen (ili mogu da ga sadrže) ne nudimo — ni kao podrazumevani izbor.
+## 2. Označi alergene
+Obroke koji sadrže tvoj alergen, ili mogu da ga sadrže, ne nudimo ni kao automatski izbor.
 
-## 3. Birajte obroke do roka
-Svaki dan ima rok za izmene, obično **dva dana ranije u 14:00**. Posle roka obrok je zaključan jer se po njemu naručuju namirnice i kuva.
+## 3. Biraj šta ti se jede
+Za svaki obrok biraš između više jela. Izbor menjaš do roka, obično **dva dana ranije u 14:00**.
 
-## 4. Kuvamo i pakujemo
-Svaki obrok ima etiketu sa alergenima, rokom upotrebe i uputstvom za čuvanje. Kutija se proverava skeniranjem pre polaska.
+## 4. Mi kuvamo i pakujemo
+Svaki obrok ima etiketu sa alergenima, rokom upotrebe i uputstvom za čuvanje. Kutiju proveravamo skeniranjem pre polaska.
 
-## 5. Dostava u terminu
-Kutija stiže u dvočasovnom terminu koji ste izabrali. Čuvajte obroke u frižideru na 0–4 °C i pojedite ih do roka sa etikete.`,
+## 5. Stiže u tvom terminu
+Dostavljamo u dvočasovnom terminu koji izabereš. Obroke čuvaj u frižideru na 0–4 °C i pojedi ih do roka sa etikete.`,
   },
   {
     slug: 'food-safety',
@@ -60,9 +61,14 @@ Za svaki obrok znamo seriju i lotove namirnica, pa u slučaju povlačenja proizv
     title: 'Zone dostave',
     summary: 'Gde dostavljamo u Kragujevcu.',
     publish: true,
-    body: `Trenutno dostavljamo u delovima **Kragujevca**. Tačnu dostupnost za vašu adresu proveravamo na mapi pri registraciji — ako adresa nije u zoni, to ćete videti pre plaćanja.
+    body: `## Veče pre
+Svi obroci za naredni dan stižu između 18 i 20 ili između 20 i 22 časa.
 
-Termini dostave su dvočasovni (npr. 18:00–20:00). Dostava jednom dnevno donosi obroke za sledeći dan; dostava na dva dana donosi obroke za dva dana, samo za jela odobrena za taj rok.`,
+## Ujutru
+Svi obroci za taj dan stižu između 8 i 10 ili između 10 i 12 časova.
+
+## Do 10 km od centra
+Dostava do 5 km je u ceni. Preko 5 km cena može biti veća. Tačan iznos vidiš pre plaćanja.`,
   },
   {
     slug: 'about',
@@ -200,6 +206,23 @@ const FAQ: { category: string; question: string; answer: string }[] = [
   },
 ];
 
+/**
+ * Placeholders that say so themselves: they show where real testimonials go and can never be
+ * mistaken for customers. Delete them in admin once real ones are in.
+ */
+const SAMPLE_TESTIMONIALS = [1, 2, 3].map((n) => ({
+  authorName: `Primer ${n}`,
+  detail: 'Ime kupca i paket',
+  quote:
+    'Ovde dolazi prava izjava kupca, u dve ili tri rečenice: šta je naručio, šta mu se dopalo i šta mu je lakše otkako ne kuva.',
+  quoteEn:
+    'A real customer quote goes here, in two or three sentences: what they ordered, what they liked and what got easier now that they do not cook.',
+  // Nobody is quoted, so there is nobody to ask.
+  consentConfirmed: true,
+  isPublished: true,
+  sortOrder: n * 10,
+}));
+
 export const seedContent = async (prisma: PrismaClient) => {
   for (const p of PAGES) {
     if (await prisma.cmsPage.findUnique({ where: { slug: p.slug } })) continue;
@@ -220,4 +243,8 @@ export const seedContent = async (prisma: PrismaClient) => {
       data: FAQ.map((f, i) => ({ ...f, sortOrder: (i + 1) * 10, isPublished: true })),
     });
   }
+  if ((await prisma.testimonial.count()) === 0) {
+    await prisma.testimonial.createMany({ data: SAMPLE_TESTIMONIALS });
+  }
+  await fillEnglish(prisma);
 };

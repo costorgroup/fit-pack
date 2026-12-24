@@ -2,13 +2,13 @@ import type { Metadata } from 'next';
 import { ProcurementBoard } from '@/components/custom/procurement-board';
 import { PageHeader } from '@/components/custom/page-header';
 
-export const metadata: Metadata = { title: 'Trebovanje i narudžbenice' };
+export const metadata: Metadata = { title: 'Trebovanje' };
 
 const Page = () => (
   <>
     <PageHeader
-      title="Trebovanje i narudžbenice"
-      description="Šta nedostaje, zaokruženo na pakovanja dobavljača; narudžbenice i prijem robe."
+      title="Trebovanje"
+      description="Šta nedostaje za izabrani period, zaokruženo na pakovanja dobavljača."
     />
     <ProcurementBoard />
   </>

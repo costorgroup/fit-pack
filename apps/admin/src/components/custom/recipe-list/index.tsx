@@ -30,6 +30,7 @@ import {
 } from '@/lib/catalog';
 import { useCan } from '@/lib/session';
 import { SMuted, SNum, SRow, SRowLink, SStack, SToolbar } from '../catalog-layout';
+import { PageAction } from '../page-action';
 import { ConfirmDialog } from '../confirm-dialog';
 import { RecipeFormModal } from '../recipe-form';
 import { SRecipeCell } from './styles';
@@ -78,9 +79,9 @@ export const RecipeList = () => {
   return (
     <SStack>
       {canWrite && (
-        <SRow>
+        <PageAction>
           <Button onClick={() => setCreating(true)}>Novi recept</Button>
-        </SRow>
+        </PageAction>
       )}
       <SToolbar role="search" onSubmit={(e) => e.preventDefault()}>
         <Input

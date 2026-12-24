@@ -6,14 +6,15 @@ import {
   type TRecipeValidation,
   unwrap,
 } from '@fitpack/api-client';
-import { Alert, Badge, Button, Card, Input, Select, Table } from '@fitpack/ui-web';
+import { Alert, Badge, Button, Icon, Input, Select, Table } from '@fitpack/ui-web';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '@/lib/api';
 import { errorMessage, formatDate, MEAL_LABELS } from '@/lib/catalog';
 import { CONTROL_LABELS, CONTROL_TONES, modeShort, PLAN_KEYS } from '@/lib/plans';
 import { useCan } from '@/lib/session';
-import { SMuted, SRow, SSectionHeader, SSectionTitle, SStack } from '../catalog-layout';
+import { SMuted, SRow, SStack, SToolbar } from '../catalog-layout';
+import { FormModal } from '../form-modal';
 import { KitchenPicker } from '../kitchen-picker';
 
 type TControl = keyof typeof CONTROL_LABELS;
@@ -49,55 +50,49 @@ const ControlRow = ({
     <tr>
       <th scope="row">{row.allergenLabel}</th>
       <td>
-        {editing ? (
-          <Select
-            label="Kontrola"
-            value={control}
-            placeholder="Izaberite"
-            onChange={(e) => setControl(e.target.value as TControl)}
-            options={Object.entries(CONTROL_LABELS).map(([value, label]) => ({ value, label }))}
-          />
-        ) : row.control ? (
+        {row.control ? (
           <Badge tone={CONTROL_TONES[row.control]}>{CONTROL_LABELS[row.control]}</Badge>
         ) : (
           <Badge tone="warning">Nepoznato — ručna provera</Badge>
         )}
       </td>
       <td>
-        {editing ? (
-          <Input
-            label="Dokaz / procedura"
-            value={evidence}
-            onChange={(e) => setEvidence(e.target.value)}
-            error={save.isError ? errorMessage(save.error) : undefined}
-          />
-        ) : (
-          <SMuted>
-            {row.evidence ?? '—'}
-            {row.reviewedAt ? ` · ${formatDate(row.reviewedAt)}` : ''}
-          </SMuted>
-        )}
+        <SMuted>
+          {row.evidence ?? '—'}
+          {row.reviewedAt ? ` · ${formatDate(row.reviewedAt)}` : ''}
+        </SMuted>
       </td>
       <td>
-        {canEdit &&
-          (editing ? (
-            <SRow>
-              <Button
-                onClick={() => save.mutate()}
-                loading={save.isPending}
-                disabled={!control || evidence.trim().length < 3}
-              >
-                Sačuvaj
-              </Button>
-              <Button variant="ghost" onClick={() => setEditing(false)}>
-                Otkaži
-              </Button>
-            </SRow>
-          ) : (
-            <Button variant="secondary" onClick={() => setEditing(true)}>
-              Izmeni
-            </Button>
-          ))}
+        {canEdit && (
+          <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>
+            Izmeni
+          </Button>
+        )}
+        {editing && (
+          <FormModal
+            title={row.allergenLabel}
+            description="Kako kuhinja kontroliše unakrsni kontakt sa ovim alergenom."
+            size="md"
+            onClose={() => setEditing(false)}
+            onSubmit={() => save.mutate()}
+            submitting={save.isPending}
+            submitDisabled={!control || evidence.trim().length < 3}
+            error={save.error}
+          >
+            <Select
+              label="Kontrola"
+              value={control}
+              placeholder="Izaberite"
+              onChange={(e) => setControl(e.target.value as TControl)}
+              options={Object.entries(CONTROL_LABELS).map(([value, label]) => ({ value, label }))}
+            />
+            <Input
+              label="Dokaz / procedura"
+              value={evidence}
+              onChange={(e) => setEvidence(e.target.value)}
+            />
+          </FormModal>
+        )}
       </td>
     </tr>
   );
@@ -153,6 +148,12 @@ const ValidationRow = ({
     <tr>
       <th scope="row">
         {row.recipeName} <SMuted>v{row.version}</SMuted>
+        {row.evidence && (
+          <>
+            <br />
+            <SMuted>{row.evidence}</SMuted>
+          </>
+        )}
       </th>
       <td>{MEAL_LABELS[row.mealCategory as keyof typeof MEAL_LABELS] ?? row.mealCategory}</td>
       <td>
@@ -176,9 +177,23 @@ const ValidationRow = ({
         </SRow>
       </td>
       <td>
-        {editing ? (
-          <SStack $gap={3}>
-            {error && <Alert tone="danger">{errorMessage(error)}</Alert>}
+        {canEdit && (
+          <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>
+            {row.validationId ? 'Izmeni' : 'Potvrdi rok'}
+          </Button>
+        )}
+        {editing && (
+          <FormModal
+            title={row.recipeName}
+            description="Koliko sati posle pakovanja je jelo potvrđeno bezbedno."
+            size="md"
+            onClose={() => setEditing(false)}
+            onSubmit={() => save.mutate()}
+            submitLabel="Potvrdi"
+            submitting={save.isPending}
+            submitDisabled={!hours || evidence.trim().length < 3}
+            error={error}
+          >
             <Input
               label="Potvrđeno sati"
               inputMode="numeric"
@@ -191,18 +206,6 @@ const ValidationRow = ({
               value={evidence}
               onChange={(e) => setEvidence(e.target.value)}
             />
-            <SRow>
-              <Button
-                onClick={() => save.mutate()}
-                loading={save.isPending}
-                disabled={!hours || evidence.trim().length < 3}
-              >
-                Potvrdi
-              </Button>
-              <Button variant="ghost" onClick={() => setEditing(false)}>
-                Otkaži
-              </Button>
-            </SRow>
             {row.validationId && (
               <SRow>
                 <Input
@@ -220,25 +223,16 @@ const ValidationRow = ({
                 </Button>
               </SRow>
             )}
-          </SStack>
-        ) : (
-          <SMuted>{row.evidence ?? '—'}</SMuted>
-        )}
-      </td>
-      <td>
-        {canEdit && !editing && (
-          <Button variant="secondary" onClick={() => setEditing(true)}>
-            {row.validationId ? 'Izmeni' : 'Potvrdi rok'}
-          </Button>
+          </FormModal>
         )}
       </td>
     </tr>
   );
 };
 
-/** Cross-contact matrix and validated holding times per kitchen (ADR 009). */
-export const KitchenSafety = () => {
-  const can = useCan();
+/** Safety record of the chosen kitchen, shared by both pages (ADR 009). */
+const useKitchenSafety = () => {
+  const canEdit = useCan()('allergens.review');
   const queryClient = useQueryClient();
   const [kitchenId, setKitchenId] = useState<string | null>(null);
   const safety = useQuery({
@@ -249,91 +243,116 @@ export const KitchenSafety = () => {
   });
   const onSaved = (s: TKitchenSafety) =>
     queryClient.setQueryData(PLAN_KEYS.kitchenSafety(s.kitchen.id), s);
-  const canEdit = can('allergens.review');
-  const data = safety.data;
-
-  return (
-    <SStack>
+  const status = (
+    <>
       <KitchenPicker value={kitchenId} onChange={setKitchenId} />
       {safety.isError && <Alert tone="danger">{errorMessage(safety.error)}</Alert>}
+      {safety.data && safety.data.kitchen.safetyStatus !== 'APPROVED' && (
+        <Alert tone="warning" title="Kuhinja nema odobrenje bezbednosti hrane">
+          Kupci mogu da vide ponudu, ali ponuda nosi blokadu za plaćanje dok se kuhinja ne odobri.
+        </Alert>
+      )}
+    </>
+  );
+  return { data: safety.data, status, canEdit, onSaved };
+};
+
+/** Cross-contact matrix: which allergens a kitchen keeps apart. */
+export const AllergenControls = () => {
+  const { data, status, canEdit, onSaved } = useKitchenSafety();
+  return (
+    <SStack>
+      {status}
+      {data && (
+        <Table caption="Alergeni u kuhinji">
+          <thead>
+            <tr>
+              <th scope="col">Alergen</th>
+              <th scope="col">Stanje</th>
+              <th scope="col">Dokaz</th>
+              <th scope="col">Radnje</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.controls.map((row) => (
+              <ControlRow
+                key={row.allergenCode}
+                kitchenId={data.kitchen.id}
+                row={row}
+                canEdit={canEdit}
+                onSaved={onSaved}
+              />
+            ))}
+          </tbody>
+        </Table>
+      )}
+    </SStack>
+  );
+};
+
+/** Validated holding times per recipe; a delivery mode needs at least its minimum. */
+export const HoldingTimes = () => {
+  const { data, status, canEdit, onSaved } = useKitchenSafety();
+  const [search, setSearch] = useState('');
+  const [state, setState] = useState('');
+  const rows = (data?.recipes ?? []).filter(
+    (r) =>
+      r.recipeName.toLocaleLowerCase('sr').includes(search.trim().toLocaleLowerCase('sr')) &&
+      (!state || (state === 'open') === (r.validatedHoldingHours === null)),
+  );
+  return (
+    <SStack>
+      {status}
       {data && (
         <>
-          {data.kitchen.safetyStatus !== 'APPROVED' && (
-            <Alert tone="warning" title="Kuhinja nema odobrenje bezbednosti hrane">
-              Kupci mogu da vide ponudu, ali ponuda nosi blokadu za plaćanje dok se kuhinja ne
-              odobri.
-            </Alert>
-          )}
-          <Card as="section" padding="lg" aria-labelledby="matrix">
-            <SSectionHeader>
-              <div>
-                <SSectionTitle id="matrix">Matrica unakrsnog kontakta</SSectionTitle>
-                <p>
-                  „Bez potvrđene kontrole” blokira kupce sa tim alergenom; nepoznato znači ručnu
-                  proveru. Nikad se ne rešava automatski.
-                </p>
-              </div>
-            </SSectionHeader>
-            <Table caption="Alergeni u kuhinji">
-              <thead>
-                <tr>
-                  <th scope="col">Alergen</th>
-                  <th scope="col">Stanje</th>
-                  <th scope="col">Dokaz</th>
-                  <th scope="col">Radnje</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.controls.map((row) => (
-                  <ControlRow
-                    key={row.allergenCode}
-                    kitchenId={data.kitchen.id}
-                    row={row}
-                    canEdit={canEdit}
-                    onSaved={onSaved}
-                  />
-                ))}
-              </tbody>
-            </Table>
-          </Card>
-          <Card as="section" padding="lg" aria-labelledby="holding">
-            <SSectionHeader>
-              <div>
-                <SSectionTitle id="holding">Potvrđeni rok čuvanja po receptu</SSectionTitle>
-                <p>
-                  Način dostave nosi obrok samo ako je potvrđen rok ≥ minimuma načina:{' '}
-                  {data.modes
-                    .filter((m) => m.isEnabled)
-                    .map((m) => `${modeShort(m.mode)} ${m.minHoldingHours} h`)
-                    .join(' · ') || 'nijedan način nije uključen'}
-                  .
-                </p>
-              </div>
-            </SSectionHeader>
-            <Table caption="Recepti i rok čuvanja">
-              <thead>
-                <tr>
-                  <th scope="col">Recept</th>
-                  <th scope="col">Obrok</th>
-                  <th scope="col">Rok</th>
-                  <th scope="col">Načini dostave</th>
-                  <th scope="col">Dokaz</th>
-                  <th scope="col">Radnje</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.recipes.map((row) => (
-                  <ValidationRow
-                    key={row.recipeVersionId}
-                    kitchenId={data.kitchen.id}
-                    row={row}
-                    canEdit={canEdit}
-                    onSaved={onSaved}
-                  />
-                ))}
-              </tbody>
-            </Table>
-          </Card>
+          <SToolbar role="search" onSubmit={(e) => e.preventDefault()}>
+            <Input
+              label="Pretraga recepata"
+              type="search"
+              startAdornment={<Icon name="search" />}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <Select
+              label="Rok"
+              value={state}
+              onChange={(e) => setState(e.target.value)}
+              options={[
+                { value: '', label: 'Svi recepti' },
+                { value: 'open', label: 'Bez potvrde' },
+                { value: 'done', label: 'Potvrđeni' },
+              ]}
+            />
+          </SToolbar>
+          <SMuted>
+            Potrebno za dostavu:{' '}
+            {data.modes
+              .filter((m) => m.isEnabled)
+              .map((m) => `${modeShort(m.mode)} ${m.minHoldingHours} h`)
+              .join(' · ') || 'nijedan način nije uključen'}
+          </SMuted>
+          <Table caption="Recepti i rok čuvanja">
+            <thead>
+              <tr>
+                <th scope="col">Recept</th>
+                <th scope="col">Obrok</th>
+                <th scope="col">Rok</th>
+                <th scope="col">Načini dostave</th>
+                <th scope="col">Radnje</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <ValidationRow
+                  key={row.recipeVersionId}
+                  kitchenId={data.kitchen.id}
+                  row={row}
+                  canEdit={canEdit}
+                  onSaved={onSaved}
+                />
+              ))}
+            </tbody>
+          </Table>
         </>
       )}
     </SStack>

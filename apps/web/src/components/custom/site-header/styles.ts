@@ -13,7 +13,7 @@ export const SHeader = styled.header<{ $solid: boolean }>`
     backdrop-filter ${({ theme }) => theme.motion.normal} ease;
   background: ${({ theme, $solid }) =>
     $solid
-      ? `color-mix(in srgb, ${theme.colors.surface.primary} 72%, transparent)`
+      ? `color-mix(in srgb, ${theme.colors.surface.primary} 92%, transparent)`
       : 'transparent'};
   box-shadow: ${({ theme, $solid }) =>
     $solid ? `0 1px 0 ${theme.colors.border.subtle}` : '0 1px 0 transparent'};

@@ -150,8 +150,8 @@ Decisions: ADR 008 (publishing workflow, cost layers, margin guardrail, quote) a
   card; shared labels/helpers in `@fitpack/contracts`.
 - **Admin UI**: Meniji (list + editor), Paketi i programi, Bezbednost kuhinje, Načini i termini,
   Cenovnici (list + editor with live margin preview), Troškovi i marže, Promocije.
-- **Website**: `/pricing` and `/weekly-menu` render published data on the server (ISR 5 min);
-  `/meal-plans` canonicalises to `/pricing`.
+- **Website**: `/meal-plans` and `/weekly-menu` render published data on the server (ISR 5 min);
+  `/pricing` redirects to `/meal-plans` (ADR 042).
 - **API**: `/v1/admin/{kitchens…, programs, menus…, menu-options, menu-days, packages,
 durations, promotions, price-books…, package-prices, service-areas…, delivery-windows}`,
   `/v1/public/{menus, plans, meal-slots, programs}`, `/v1/me/{menu, plan-options}`,
@@ -1122,3 +1122,35 @@ Decisions are in ADR 039 (migration `20261224090000_recipe_photo`; `pnpm db:menu
   and in the mobile app; no migration.
 - **Verified:** unit and integration tests; the purchase and the snack choice in a browser on
   desktop and phone size. The mobile app was not tried on a device.
+
+## Launch delivery, new home page, English website ✅ (2026-12-24)
+
+- **Delivery (ADR 044, `pnpm db:delivery`):** one delivery a day in Kragujevac, the evening before
+  or in the morning; two circles, up to 5 km included and up to 10 km with a surcharge.
+- **Website:** new home page from published data (dishes, prices, delivery, testimonials), a top bar
+  with the phone and the language switch, English under `/en` (migration
+  `20261225090000_testimonials_english`, `pnpm db:english`).
+- **Verified:** unit and integration tests; website suite and the purchase with one delivery mode
+  in a browser on desktop and phone size.
+- **Open:** the support phone, real testimonials with consent, a review of
+  the English texts; the customer app and the mobile app are in Serbian only; the mobile app on a device.
+
+## Contact channels, contact form, home page in motion ✅ (2026-12-24)
+
+- **ADR 045, migration `20261226090000_contact_channels`:** phone, Viber, WhatsApp, networks and store
+  links from admin; the contact form of the website lands in the support inbox.
+- **Delivery beyond 5 km:** 100 RSD per delivery, only in the quote; the website names no amount.
+- **Website:** home page without boxes, a section with the mobile app, stronger contrast.
+- **Food safety and allergens pages:** published text beside an example label; an overview of dishes
+  by allergen (ingredients only, not a safety promise) above the policy and its draft notice.
+- **Verified:** unit and integration tests; website suite and the purchase in a browser on desktop
+  and phone size.
+- **Open:** real contacts, store links, testimonials; the mobile app on a device.
+
+## Setup wizard, address search, admin by topic ✅ (2026-12-24)
+
+- **ADR 046, no migration.** Setup in six sections with a fixed step panel, foods left out grouped by
+  category, search by street and number, delivery zones on the map (web and mobile app; the
+  website's delivery page has the search too).
+- **Admin:** nine categories, one topic per page, create and edit in dialogs.
+- **Open:** an address search server for production (`GEOCODER_URL`); the mobile app on a device.

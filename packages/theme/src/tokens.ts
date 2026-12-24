@@ -20,6 +20,12 @@ export const BRAND_COLORS = {
   mint: '#D1F2EB',
 } as const satisfies Record<string, THexColor>;
 
+/**
+ * The one dark green surface for areas that should stand out. White text is readable on every
+ * part of it, in light and dark mode.
+ */
+export const DEEP_GRADIENT = 'linear-gradient(120deg, #00211a 0%, #00483a 48%, #016a55 100%)';
+
 /** Initial brand accent. The live value comes from server-side `PublicBrandSetting`. */
 export const DEFAULT_ACCENT_HEX: THexColor = BRAND_COLORS.emerald;
 /** Product decision (2026-11-25): buttons carry white text; the fill deepens as needed. */

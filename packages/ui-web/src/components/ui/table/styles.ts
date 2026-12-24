@@ -31,6 +31,14 @@ export const STable = styled.table`
     color: ${({ theme }) => theme.colors.text.muted};
     white-space: nowrap;
   }
+  /* A row header is content, not a column label. */
+  tbody th {
+    color: ${({ theme }) => theme.colors.text.primary};
+    font-size: inherit;
+    letter-spacing: normal;
+    text-transform: none;
+    white-space: normal;
+  }
   tbody tr {
     transition: background-color ${({ theme }) => theme.motion.fast} ease;
   }
@@ -41,7 +49,7 @@ export const STable = styled.table`
       transparent
     );
   }
-  tbody tr:last-of-type td {
+  tbody tr:last-of-type > * {
     border-bottom: 0;
   }
 `;

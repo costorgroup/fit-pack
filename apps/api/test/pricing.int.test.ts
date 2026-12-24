@@ -873,3 +873,40 @@ describe('weekdays or every day, daily or every-two-days delivery (ADR 026)', ()
     ).toBe(true);
   });
 });
+
+describe('one delivery mode (ADR 044)', () => {
+  it('answers the delivery step for the customer when only one mode is offered', async () => {
+    const c = await customer();
+    const { serviceAreaId } = await prisma.customerAddress.findUniqueOrThrow({
+      where: { id: c.addressId },
+    });
+    const twoDays = { serviceAreaId: serviceAreaId!, mode: 'EVERY_TWO_DAYS' as const };
+    await prisma.deliveryModeSetting.updateMany({ where: twoDays, data: { isEnabled: false } });
+    try {
+      await c
+        .put('/v1/me/onboarding/steps/preferences', { programId: null, excludedIngredients: [] })
+        .expect(200);
+      await c
+        .put('/v1/me/onboarding/steps/allergens', {
+          declaration: 'NONE',
+          allergenCodes: [],
+          acceptAllergenPolicy: false,
+        })
+        .expect(200);
+      const options = (await c.get('/v1/me/plan-options').expect(200)).body;
+      const pkg = options.packages.find((p: { code: string }) => p.code === 'PART_BL');
+      const after = await c
+        .put('/v1/me/onboarding/steps/meals', {
+          packageTemplateId: pkg.id,
+          portionTier: 'KCAL_2000',
+        })
+        .expect(200);
+      expect(after.body.state).toBe('DELIVERY_WINDOW');
+      expect(
+        after.body.steps.find((s: { step: string }) => s.step === 'DELIVERY_MODE'),
+      ).toMatchObject({ completed: true, available: false });
+    } finally {
+      await prisma.deliveryModeSetting.updateMany({ where: twoDays, data: { isEnabled: true } });
+    }
+  });
+});

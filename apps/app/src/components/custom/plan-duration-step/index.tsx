@@ -9,7 +9,8 @@ import { useState } from 'react';
 import { api } from '@/lib/api';
 import { apiErrorText } from '@/lib/form-errors';
 import { type TStepProps, usePlanOptions } from '@/lib/plan';
-import { useScreens } from '@/lib/wizard';
+import { clearPlanIntent, readPlanIntent } from '@/lib/plan-intent';
+import { useDraft, useScreens } from '@/lib/wizard';
 import { OptionCards } from '../option-cards';
 import { WizardStep } from '../wizard-step';
 import { SPromo, SPromoToggle } from './styles';
@@ -25,9 +26,13 @@ export const PlanDurationStep = (props: TStepProps) => {
   const screens = useScreens(SCREENS, props);
   const options = usePlanOptions();
   const plan = onboarding.plan;
-  const [picked, setPicked] = useState(`${plan.durationId}:${plan.daysPerWeek}`);
-  const [promo, setPromo] = useState(plan.promoCode ?? '');
-  const [promoOpen, setPromoOpen] = useState(!!plan.promoCode);
+  const [picked, setPicked] = useDraft(
+    'PACKAGE_SELECTION.choice',
+    `${plan.durationId}:${plan.daysPerWeek}`,
+  );
+  const [intent] = useState(readPlanIntent);
+  const [promo, setPromo] = useDraft('PACKAGE_SELECTION.promo', plan.promoCode ?? '');
+  const [promoOpen, setPromoOpen] = useState(!!promo);
   const groups = planChoices(
     options.data?.durations ?? [],
     pricesForProgram(options.data, plan.programId),
@@ -37,7 +42,8 @@ export const PlanDurationStep = (props: TStepProps) => {
   // The test day has one choice, whatever the saved number of days per week.
   const choice =
     choices.find((c) => c.key === picked) ??
-    choices.find((c) => c.durationId === picked.split(':')[0] && c.label === '1 dan');
+    choices.find((c) => c.durationId === picked.split(':')[0] && c.label === '1 dan') ??
+    choices.find((c) => c.mealDays === intent?.mealDays);
   const save = useMutation({
     mutationFn: () =>
       unwrap(
@@ -49,7 +55,10 @@ export const PlanDurationStep = (props: TStepProps) => {
           },
         }),
       ),
-    onSuccess: onDone,
+    onSuccess: (next) => {
+      clearPlanIntent();
+      onDone(next);
+    },
   });
 
   return (

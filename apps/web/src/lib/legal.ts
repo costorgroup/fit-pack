@@ -7,9 +7,9 @@ import {
 import { siteEnv } from './env';
 
 export const LEGAL_SLUGS = {
-  terms: { type: 'TERMS_AND_CONDITIONS', title: 'Uslovi korišćenja' },
-  privacy: { type: 'PRIVACY_POLICY', title: 'Politika privatnosti' },
-  cookies: { type: 'COOKIE_POLICY', title: 'Politika kolačića' },
+  terms: { type: 'TERMS_AND_CONDITIONS', title: { sr: 'Uslovi korišćenja', en: 'Terms of use' } },
+  privacy: { type: 'PRIVACY_POLICY', title: { sr: 'Politika privatnosti', en: 'Privacy policy' } },
+  cookies: { type: 'COOKIE_POLICY', title: { sr: 'Politika kolačića', en: 'Cookie policy' } },
 } as const;
 export type TLegalSlug = keyof typeof LEGAL_SLUGS;
 

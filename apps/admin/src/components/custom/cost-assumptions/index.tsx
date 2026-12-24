@@ -1,23 +1,17 @@
 'use client';
 
 import { type TCreateCostAssumption, unwrap } from '@fitpack/api-client';
-import { Alert, Badge, Button, Card, Input, Table, Textarea } from '@fitpack/ui-web';
+import { Alert, Badge, Button, Input, Table, Textarea } from '@fitpack/ui-web';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '@/lib/api';
-import { errorLines, errorMessage, formatRsd, toDecimal } from '@/lib/catalog';
+import { errorMessage, formatRsd, toDecimal } from '@/lib/catalog';
 import { formatDateTime, fromLocalInput, PLAN_KEYS, toLocalInput } from '@/lib/plans';
 import { useCan } from '@/lib/session';
-import {
-  SGrid,
-  SMuted,
-  SNum,
-  SRow,
-  SSectionHeader,
-  SSectionTitle,
-  SStack,
-} from '../catalog-layout';
+import { SGrid, SMuted, SNum, SStack } from '../catalog-layout';
+import { FormModal } from '../form-modal';
 import { KitchenPicker } from '../kitchen-picker';
+import { PageAction } from '../page-action';
 
 type TField = Exclude<keyof TCreateCostAssumption, 'effectiveFrom' | 'note'>;
 
@@ -70,6 +64,7 @@ export const CostAssumptions = () => {
   const current = rows.data?.find((r) => r.isCurrent);
   const [form, setForm] = useState<Record<string, string>>({});
   const [effectiveFrom, setEffectiveFrom] = useState(() => toLocalInput());
+  const [isAdding, setIsAdding] = useState(false);
   const [note, setNote] = useState('');
   const value = (k: TField) => form[k] ?? current?.[k] ?? '';
   const save = useMutation({
@@ -91,11 +86,17 @@ export const CostAssumptions = () => {
       void queryClient.invalidateQueries({ queryKey: ['admin', 'price-book'] });
       setForm({});
       setNote('');
+      setIsAdding(false);
     },
   });
 
   return (
     <SStack>
+      {can('pricing.write') && kitchenId && (
+        <PageAction>
+          <Button onClick={() => setIsAdding(true)}>Nove pretpostavke</Button>
+        </PageAction>
+      )}
       <KitchenPicker value={kitchenId} onChange={setKitchenId} />
       {rows.isError && <Alert tone="danger">{errorMessage(rows.error)}</Alert>}
       {rows.data && !current && (
@@ -103,55 +104,42 @@ export const CostAssumptions = () => {
           Kuhinja nema važeće pretpostavke — marže u cenovnicima su „trošak nepoznat”.
         </Alert>
       )}
-      {can('pricing.write') && kitchenId && (
-        <Card as="section" padding="lg" aria-labelledby="new-costs">
-          <SSectionHeader>
-            <div>
-              <SSectionTitle id="new-costs">Nove pretpostavke</SSectionTitle>
-              <p>
-                Neto iznosi bez PDV-a. Ne unosite iste troškove dva puta (npr. rad u pripremi i u
-                opštim troškovima). Stare vrednosti ostaju u istoriji.
-              </p>
-            </div>
-          </SSectionHeader>
-          <SStack $gap={4}>
-            {save.isError && (
-              <Alert tone="danger">
-                {[errorMessage(save.error), ...errorLines(save.error)].join(' ')}
-              </Alert>
-            )}
-            <SGrid $min={220}>
-              {FIELDS.map((f) => (
-                <Input
-                  key={f.key}
-                  label={f.label}
-                  hint={f.hint}
-                  endAdornment={f.unit}
-                  inputMode="decimal"
-                  value={value(f.key)}
-                  onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
-                />
-              ))}
+      {isAdding && (
+        <FormModal
+          title="Nove pretpostavke"
+          description="Neto iznosi bez PDV-a. Isti trošak unosite samo jednom. Stare vrednosti ostaju u istoriji."
+          onClose={() => setIsAdding(false)}
+          onSubmit={() => save.mutate()}
+          submitLabel="Sačuvaj pretpostavke"
+          submitting={save.isPending}
+          error={save.error}
+        >
+          <SGrid $min={220}>
+            {FIELDS.map((f) => (
               <Input
-                label="Važi od"
-                type="datetime-local"
-                value={effectiveFrom}
-                onChange={(e) => setEffectiveFrom(e.target.value)}
+                key={f.key}
+                label={f.label}
+                hint={f.hint}
+                endAdornment={f.unit}
+                inputMode="decimal"
+                value={value(f.key)}
+                onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
               />
-            </SGrid>
-            <Textarea
-              label="Napomena / izvor"
-              maxLength={500}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
+            ))}
+            <Input
+              label="Važi od"
+              type="datetime-local"
+              value={effectiveFrom}
+              onChange={(e) => setEffectiveFrom(e.target.value)}
             />
-            <SRow>
-              <Button onClick={() => save.mutate()} loading={save.isPending}>
-                Sačuvaj pretpostavke
-              </Button>
-            </SRow>
-          </SStack>
-        </Card>
+          </SGrid>
+          <Textarea
+            label="Napomena / izvor"
+            maxLength={500}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+        </FormModal>
       )}
       {rows.data && rows.data.length > 0 && (
         <Table caption="Istorija pretpostavki">

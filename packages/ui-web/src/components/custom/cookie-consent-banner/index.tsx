@@ -1,6 +1,6 @@
 'use client';
 
-import { t } from '@fitpack/i18n';
+import { useT } from '../../../providers/locale';
 import { useOptionalCookieConsent } from '../../../providers/cookie-consent/context';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
@@ -12,6 +12,7 @@ import { SActions, SBadge, SBanner, SBody } from './styles';
  * button: closing is not a choice). "Only necessary" is exactly as prominent as "Accept all".
  */
 export const CookieConsentBanner = () => {
+  const t = useT();
   const consent = useOptionalCookieConsent();
   if (
     !consent ||

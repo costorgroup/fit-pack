@@ -1,7 +1,7 @@
 'use client';
 
-import { t } from '@fitpack/i18n';
 import { useState } from 'react';
+import { useT } from '../../../providers/locale';
 import { useThemeMode } from '../../../providers/theme-mode';
 import { IconButton } from '../../ui/icon-button';
 import { ThemeModal } from '../theme-modal';
@@ -14,6 +14,7 @@ import type { TThemeButtonProps } from './types';
  * and admin. The icon comes from CSS, so it is right before hydration.
  */
 export const ThemeButton = ({ className, variant = 'ghost' }: TThemeButtonProps) => {
+  const t = useT();
   const { mode } = useThemeMode();
   const [open, setOpen] = useState(false);
   return (

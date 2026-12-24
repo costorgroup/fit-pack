@@ -397,7 +397,7 @@ export class AdminGeographyService {
       'Aktivna oblast dostave',
       areas.length > 0,
       `Aktivno: ${areas.length} od ${city.serviceAreas.length}`,
-      '/settings',
+      '/settings/zones',
     );
     const noZone = areas.filter((a) => a.zones.length === 0);
     add(
@@ -405,7 +405,7 @@ export class AdminGeographyService {
       'Zone (poligoni) u svakoj oblasti',
       areas.length > 0 && !noZone.length,
       noZone.length ? `Bez zone: ${names(noZone)}` : 'U redu',
-      '/settings',
+      '/settings/zones',
     );
     const noKitchen = areas.filter((a) => !a.kitchens.some((l) => l.kitchen.isActive));
     add(
@@ -413,7 +413,7 @@ export class AdminGeographyService {
       'Aktivna kuhinja za svaku oblast',
       areas.length > 0 && !noKitchen.length,
       noKitchen.length ? `Bez kuhinje: ${names(noKitchen)}` : `Kuhinje: ${kitchens.length}`,
-      '/settings',
+      '/settings/kitchens',
     );
     const unapproved = kitchens.filter((k) => k.safetyStatus !== 'APPROVED');
     add(
@@ -421,7 +421,7 @@ export class AdminGeographyService {
       'Bezbednosno odobrenje kuhinja',
       kitchens.length > 0 && !unapproved.length,
       unapproved.length ? `Nije odobreno: ${names(unapproved)}` : 'U redu',
-      '/settings',
+      '/settings/kitchens',
     );
     const noMatrix: string[] = [];
     const noHolding: string[] = [];
@@ -467,7 +467,7 @@ export class AdminGeographyService {
       'Validirano vreme čuvanja recepata',
       kitchens.length > 0 && !noHolding.length,
       noHolding.length ? `Bez validacija: ${noHolding.join(', ')}` : 'U redu',
-      '/kitchen-safety',
+      '/kitchen-safety/holding',
     );
     add(
       'menu',
@@ -501,7 +501,7 @@ export class AdminGeographyService {
       'Način dostave sa terminima',
       areas.length > 0 && !noDelivery.length,
       noDelivery.length ? `Bez termina: ${names(noDelivery)}` : 'U redu',
-      '/delivery-settings',
+      '/delivery-settings/windows',
     );
     const book = await effectivePriceBook(db, cityId, this.clock.now());
     add(

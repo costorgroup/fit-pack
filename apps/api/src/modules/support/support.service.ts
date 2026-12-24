@@ -11,6 +11,7 @@ import { EmailOutboxService } from '../email/email-outbox.service.js';
 import { NotificationCenterService } from '../push/notification-center.service.js';
 import { cleanSubject, replySubject, stripQuoted, threadNumberFrom } from './calc/email-text.js';
 import type {
+  ContactFormDto,
   InboundEmailDto,
   InboundResultDto,
   MySupportThreadDto,
@@ -143,6 +144,34 @@ export class SupportService {
       if (t && owns(t)) return t;
     }
     return null;
+  }
+
+  // ── Contact form of the website ─────────────────────────────────────────────
+
+  /**
+   * Nobody has proved that the e-mail is theirs, so the conversation is never linked to a customer:
+   * otherwise a stranger's message would appear in that customer's app. Staff see the address.
+   */
+  async fromWebsite(input: ContactFormDto): Promise<void> {
+    if (input.website?.trim()) return;
+    const email = input.email.trim().toLowerCase();
+    const name = input.name.replace(/\s+/g, ' ').trim();
+    const phone = input.phone?.trim();
+    await this.prisma.supportThread.create({
+      data: {
+        channel: 'WEB',
+        subject: cleanSubject(`Poruka sa sajta: ${name}`),
+        contactEmail: email,
+        contactName: name,
+        messages: {
+          create: {
+            kind: 'INBOUND',
+            fromEmail: email,
+            text: phone ? `${input.message.trim()}\n\nTelefon: ${phone}` : input.message.trim(),
+          },
+        },
+      },
+    });
   }
 
   // ── Admin ───────────────────────────────────────────────────────────────────

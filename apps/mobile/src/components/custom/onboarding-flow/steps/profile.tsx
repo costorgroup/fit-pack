@@ -27,7 +27,7 @@ import { NutritionTargets } from '../../nutrition-targets';
 import { OptionCards } from '../../option-cards';
 import { WizardStep } from '../../wizard-step';
 import type { TStepProps } from '../types';
-import { useScreens } from '../use-screens';
+import { useDraft, useScreens } from '../use-screens';
 
 type TBody = {
   wants: '' | 'yes' | 'no';
@@ -48,7 +48,7 @@ const fromProfile = (n: TNutrition | undefined): TBody => {
   return {
     wants: p ? 'yes' : '',
     consent: !!p && !n?.consentOutdated,
-    sex: (p?.sex as TSex) ?? '',
+    sex: SEX_OPTIONS.find((o) => o.value === p?.sex)?.value ?? '',
     birth: birthFromIso(p?.birthDate),
     heightCm: p ? String(Number(p.heightCm)) : '',
     weightKg: n?.latestWeightKg ? String(Number(n.latestWeightKg)) : '',
@@ -64,7 +64,11 @@ const fromProfile = (n: TNutrition | undefined): TBody => {
 export const ProfileStep = ({ nutrition, ...props }: TStepProps & { nutrition?: TNutrition }) => {
   const { onboarding, onDone } = props;
   const queryClient = useQueryClient();
-  const [body, setBody] = useState<TBody>(() => fromProfile(nutrition));
+  const [body, setBody] = useDraft<TBody>('PROFILE.body', () => {
+    const from = fromProfile(nutrition);
+    const skipped = onboarding.steps.some((s) => s.step === 'PROFILE' && s.completed);
+    return !from.wants && skipped ? { ...from, wants: 'no' } : from;
+  });
   const [result, setResult] = useState<TNutrition | null>(nutrition?.profile ? nutrition : null);
   const set = <K extends keyof TBody>(key: K, value: TBody[K]) =>
     setBody((b) => ({ ...b, [key]: value }));

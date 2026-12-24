@@ -13,12 +13,13 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { ChoiceTiles } from '../../choice-tiles';
+import { FoodGroups } from '../../food-groups';
 import { OptionCards } from '../../option-cards';
 import { WizardStep } from '../../wizard-step';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import type { TStepProps } from '../types';
-import { useScreens } from '../use-screens';
+import { useDraft, useScreens } from '../use-screens';
 
 const SNote = styled.Text(({ theme }) => ({
   ...theme.typography.fonts.regular,
@@ -68,11 +69,11 @@ const PreferencesFlow = ({
     queryKey: ['public', 'programs'],
     queryFn: () => unwrap(api.GET('/v1/public/programs')),
   });
-  const [picked, setPicked] = useState(onboarding.plan.programId);
+  const [picked, setPicked] = useDraft('PREFERENCES.program', onboarding.plan.programId);
   // The first program (varied) is the default, also when the saved one is no longer offered.
   const programId = (programs.data?.find((p) => p.id === picked) ?? programs.data?.[0])?.id ?? '';
   // Every exclusion is an ingredient id; tiles are just the pictured ones.
-  const [excluded, setExcluded] = useState(() => new Map(initial));
+  const [excluded, setExcluded] = useDraft('PREFERENCES.excluded', () => new Map(initial));
   const tileIds = new Set(tiles.map((t) => t.id));
   const others = [...excluded].filter(([id]) => !tileIds.has(id));
   const [term, setTerm] = useState('');
@@ -133,7 +134,7 @@ const PreferencesFlow = ({
     <WizardStep
       screenKey="exclusions"
       title="Ima li nešto što ne jedete?"
-      hint="Dodirnite namirnicu i sklonićemo je iz vaših obroka. Alergije su sledeći korak."
+      hint="Otvorite grupu i dodirnite namirnicu; sklonićemo je iz vaših obroka. Alergije su sledeći korak."
       error={save.isError ? errorMessage(save.error) : null}
       submitting={save.isPending}
       submitLabel={count === 0 ? 'Jedem sve' : 'Nastavi'}
@@ -141,21 +142,14 @@ const PreferencesFlow = ({
       onSubmit={() => save.mutate()}
     >
       {tiles.length ? (
-        <ChoiceTiles
-          legend="Namirnice koje izbegavate"
-          tone="exclude"
-          options={tiles.map((g) => ({
-            value: g.id,
-            label: g.name,
-            illustration: g.illustration,
-            svgMarkup: g.svgMarkup,
-          }))}
-          selected={[...excluded.keys()].filter((id) => tileIds.has(id))}
-          onChange={(selected) =>
+        <FoodGroups
+          tiles={tiles}
+          excluded={new Set(excluded.keys())}
+          onChange={(ids) =>
             setExcluded(
               new Map([
                 ...others,
-                ...tiles.filter((t) => selected.includes(t.id)).map((t) => [t.id, t.name] as const),
+                ...tiles.filter((t) => ids.includes(t.id)).map((t) => [t.id, t.name] as const),
               ]),
             )
           }
@@ -220,11 +214,16 @@ const AllergenFlow = ({ initial, ...props }: TStepProps & { initial: string[] })
     queryKey: ['public', 'allergens'],
     queryFn: () => unwrap(api.GET('/v1/public/allergens')),
   });
-  const [declaration, setDeclaration] = useState<TAllergenDeclaration | ''>(
+  const [declaration, setDeclaration] = useDraft<TAllergenDeclaration | ''>(
+    'ALLERGEN_SAFETY.declaration',
     onboarding.allergenDeclaration ?? '',
   );
-  const [codes, setCodes] = useState(initial);
-  const [accepted, setAccepted] = useState(false);
+  const [codes, setCodes] = useDraft('ALLERGEN_SAFETY.codes', initial);
+  // The policy was accepted for the saved allergens; a different list needs a new confirmation.
+  const [accepted, setAccepted] = useDraft(
+    'ALLERGEN_SAFETY.accepted',
+    initial.length > 0 && onboarding.steps.some((s) => s.step === 'ALLERGEN_SAFETY' && s.completed),
+  );
   const needsList = declaration === 'DECLARED' || declaration === 'NEEDS_FOLLOW_UP';
   const keys: ('declaration' | 'list' | 'policy')[] = [
     'declaration',
@@ -302,7 +301,10 @@ const AllergenFlow = ({ initial, ...props }: TStepProps & { initial: string[] })
             illustration: ALLERGEN_ILLUSTRATIONS[a.code] ?? 'alert',
           }))}
           selected={codes}
-          onChange={setCodes}
+          onChange={(next) => {
+            setCodes(next);
+            setAccepted(false);
+          }}
         />
       </WizardStep>
     );

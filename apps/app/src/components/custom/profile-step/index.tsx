@@ -24,7 +24,8 @@ import {
   useNutrition,
 } from '@/lib/nutrition';
 import type { TStepProps } from '@/lib/plan';
-import { useScreens } from '@/lib/wizard';
+import { readPlanIntent } from '@/lib/plan-intent';
+import { useDraft, useScreens } from '@/lib/wizard';
 import { ChoiceTiles } from '../choice-tiles';
 import { NutritionTargets } from '../nutrition-targets';
 import { OptionCards } from '../option-cards';
@@ -45,12 +46,15 @@ type TBody = {
   pregnant: '' | 'yes' | 'no';
 };
 
-const fromProfile = (n: TNutrition | undefined): TBody => {
+const knownSex = (sex: string) => SEX_OPTIONS.find((o) => o.value === sex)?.value;
+
+const fromProfile = (n: TNutrition | undefined, skipped: boolean): TBody => {
   const p = n?.profile;
   return {
-    wants: p ? 'yes' : '',
+    wants: p ? 'yes' : skipped ? 'no' : '',
     consent: !!p && !n?.consentOutdated,
-    sex: (p?.sex as TSex) ?? '',
+    // Older profiles may hold no sex; the question is then open again.
+    sex: (p ? knownSex(p.sex) : readPlanIntent()?.sex) ?? '',
     birthDate: p?.birthDate ?? '',
     heightCm: p ? String(Number(p.heightCm)) : '',
     weightKg: n?.latestWeightKg ? String(Number(n.latestWeightKg)) : '',
@@ -74,7 +78,12 @@ export const ProfileStep = (props: TStepProps) => {
 const ProfileFlow = ({ nutrition, ...props }: TStepProps & { nutrition?: TNutrition }) => {
   const { onboarding, onDone } = props;
   const queryClient = useQueryClient();
-  const [body, setBody] = useState<TBody>(() => fromProfile(nutrition));
+  const [body, setBody] = useDraft<TBody>('PROFILE.body', () =>
+    fromProfile(
+      nutrition,
+      onboarding.steps.some((s) => s.step === 'PROFILE' && s.completed),
+    ),
+  );
   const [result, setResult] = useState<TNutrition | null>(nutrition?.profile ? nutrition : null);
   const set = <K extends keyof TBody>(key: K, value: TBody[K]) =>
     setBody((b) => ({ ...b, [key]: value }));

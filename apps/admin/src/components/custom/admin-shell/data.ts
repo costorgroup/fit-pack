@@ -1,18 +1,26 @@
 import { ICON_PATHS } from '@fitpack/theme';
 import type { Route } from 'next';
 
-export type TAdminNavItem = { href: Route; label: string; permission?: string };
+export type TAdminNavItem = {
+  href: Route;
+  label: string;
+  permission?: string;
+  /** Heading in the sub-navigation. */
+  group?: string;
+};
 
 export type TAdminNavGroup = {
   key: string;
   title: string;
   /** Rail icon (24×24 stroke path). */
   icon: string;
+  hideInRail?: boolean;
   items: readonly TAdminNavItem[];
 };
 
 /**
- * Module navigation, filtered by the signed-in staff member's permissions.
+ * Module navigation, filtered by the signed-in staff member's permissions: a few categories in the
+ * rail, one topic per page in the sub-navigation (ADR 046).
  * This is a convenience only: the API authorizes every request.
  */
 export const ADMIN_NAV: readonly TAdminNavGroup[] = [
@@ -20,7 +28,10 @@ export const ADMIN_NAV: readonly TAdminNavGroup[] = [
     key: 'overview',
     title: 'Pregled',
     icon: ICON_PATHS.grid,
-    items: [{ href: '/dashboard', label: 'Kontrolna tabla' }],
+    items: [
+      { href: '/dashboard', label: 'Kontrolna tabla' },
+      { href: '/analytics', label: 'Analitika', permission: 'analytics.read' },
+    ],
   },
   {
     key: 'customers',
@@ -31,22 +42,39 @@ export const ADMIN_NAV: readonly TAdminNavGroup[] = [
       { href: '/subscriptions', label: 'Pretplate', permission: 'subscriptions.read' },
       { href: '/orders', label: 'Porudžbine', permission: 'orders.read' },
       { href: '/change-requests', label: 'Zahtevi za izmenu', permission: 'subscriptions.read' },
-      { href: '/support', label: 'Podrška', permission: 'support.inbox' },
-      { href: '/announcements', label: 'Obaveštenja', permission: 'announcements.send' },
+      { href: '/support', label: 'Podrška', permission: 'support.inbox', group: 'Komunikacija' },
+      {
+        href: '/announcements',
+        label: 'Obaveštenja',
+        permission: 'announcements.send',
+        group: 'Komunikacija',
+      },
     ],
   },
   {
-    key: 'catalog',
-    title: 'Katalog',
+    key: 'offer',
+    title: 'Ponuda',
     icon: ICON_PATHS.book,
     items: [
-      { href: '/menus', label: 'Meniji', permission: 'catalog.read' },
-      { href: '/packages', label: 'Paketi i programi', permission: 'catalog.read' },
-      { href: '/recipes', label: 'Recepti', permission: 'catalog.read' },
-      { href: '/ingredients', label: 'Namirnice', permission: 'catalog.read' },
-      { href: '/ingredient-categories', label: 'Kategorije namirnica', permission: 'catalog.read' },
-      { href: '/allergens', label: 'Alergeni', permission: 'catalog.read' },
-      { href: '/nutrition', label: 'Nutritivne vrednosti', permission: 'catalog.read' },
+      { href: '/menus', label: 'Meniji', permission: 'catalog.read', group: 'Jela' },
+      { href: '/recipes', label: 'Recepti', permission: 'catalog.read', group: 'Jela' },
+      { href: '/ingredients', label: 'Namirnice', permission: 'catalog.read', group: 'Jela' },
+      {
+        href: '/ingredient-categories',
+        label: 'Kategorije namirnica',
+        permission: 'catalog.read',
+        group: 'Jela',
+      },
+      { href: '/allergens', label: 'Alergeni', permission: 'catalog.read', group: 'Jela' },
+      {
+        href: '/nutrition',
+        label: 'Nutritivne vrednosti',
+        permission: 'catalog.read',
+        group: 'Jela',
+      },
+      { href: '/packages', label: 'Paketi', permission: 'catalog.read', group: 'Paketi' },
+      { href: '/durations', label: 'Trajanja', permission: 'catalog.read', group: 'Paketi' },
+      { href: '/programs', label: 'Programi ishrane', permission: 'catalog.read', group: 'Paketi' },
     ],
   },
   {
@@ -54,12 +82,34 @@ export const ADMIN_NAV: readonly TAdminNavGroup[] = [
     title: 'Kuhinja',
     icon: ICON_PATHS.chefHat,
     items: [
-      { href: '/kitchen-safety', label: 'Bezbednost kuhinje', permission: 'catalog.read' },
-      { href: '/kitchen-schedule', label: 'Rokovi i neradni dani', permission: 'catalog.read' },
-      { href: '/kitchen', label: 'Smena (serije)', permission: 'production.release' },
-      { href: '/production', label: 'Proizvodnja', permission: 'catalog.read' },
-      { href: '/kitchen-load', label: 'Opterećenje kuhinja', permission: 'catalog.read' },
-      { href: '/packing', label: 'Pakovanje', permission: 'packing.verify' },
+      { href: '/production', label: 'Proizvodnja', permission: 'catalog.read', group: 'Rad' },
+      { href: '/kitchen', label: 'Smena (serije)', permission: 'production.release', group: 'Rad' },
+      { href: '/packing', label: 'Pakovanje', permission: 'packing.verify', group: 'Rad' },
+      { href: '/kitchen-load', label: 'Opterećenje', permission: 'catalog.read', group: 'Rad' },
+      {
+        href: '/kitchen-safety',
+        label: 'Unakrsni kontakt',
+        permission: 'catalog.read',
+        group: 'Bezbednost i rokovi',
+      },
+      {
+        href: '/kitchen-safety/holding',
+        label: 'Rokovi čuvanja',
+        permission: 'catalog.read',
+        group: 'Bezbednost i rokovi',
+      },
+      {
+        href: '/kitchen-schedule',
+        label: 'Rokovi za izmene',
+        permission: 'catalog.read',
+        group: 'Bezbednost i rokovi',
+      },
+      {
+        href: '/kitchen-schedule/closures',
+        label: 'Neradni dani',
+        permission: 'catalog.read',
+        group: 'Bezbednost i rokovi',
+      },
     ],
   },
   {
@@ -67,11 +117,28 @@ export const ADMIN_NAV: readonly TAdminNavGroup[] = [
     title: 'Nabavka',
     icon: ICON_PATHS.box,
     items: [
-      { href: '/inventory', label: 'Zalihe', permission: 'catalog.read' },
-      { href: '/procurement', label: 'Trebovanje', permission: 'catalog.read' },
-      { href: '/traceability', label: 'Sledljivost', permission: 'catalog.read' },
-      { href: '/suppliers', label: 'Dobavljači', permission: 'catalog.read' },
-      { href: '/packaging', label: 'Ambalaža', permission: 'catalog.read' },
+      { href: '/inventory', label: 'Zalihe', permission: 'catalog.read', group: 'Magacin' },
+      {
+        href: '/inventory/movements',
+        label: 'Kretanja zaliha',
+        permission: 'catalog.read',
+        group: 'Magacin',
+      },
+      { href: '/traceability', label: 'Sledljivost', permission: 'catalog.read', group: 'Magacin' },
+      {
+        href: '/procurement',
+        label: 'Trebovanje',
+        permission: 'catalog.read',
+        group: 'Naručivanje',
+      },
+      {
+        href: '/procurement/orders',
+        label: 'Narudžbenice',
+        permission: 'catalog.read',
+        group: 'Naručivanje',
+      },
+      { href: '/suppliers', label: 'Dobavljači', permission: 'catalog.read', group: 'Naručivanje' },
+      { href: '/packaging', label: 'Ambalaža', permission: 'catalog.read', group: 'Naručivanje' },
     ],
   },
   {
@@ -79,10 +146,40 @@ export const ADMIN_NAV: readonly TAdminNavGroup[] = [
     title: 'Dostava',
     icon: ICON_PATHS.deliveries,
     items: [
-      { href: '/deliveries', label: 'Dostave', permission: 'delivery.assign' },
-      { href: '/routes', label: 'Rute', permission: 'delivery.assign' },
-      { href: '/drivers', label: 'Vozači i gotovina', permission: 'delivery.assign' },
-      { href: '/delivery-settings', label: 'Načini i termini', permission: 'catalog.read' },
+      { href: '/deliveries', label: 'Dostave', permission: 'delivery.assign', group: 'Rad' },
+      { href: '/routes', label: 'Rute', permission: 'delivery.assign', group: 'Rad' },
+      { href: '/drivers/cash', label: 'Gotovina vozača', permission: 'cash.settle', group: 'Rad' },
+      { href: '/drivers', label: 'Vozači', permission: 'delivery.assign', group: 'Podešavanja' },
+      {
+        href: '/drivers/vehicles',
+        label: 'Vozila',
+        permission: 'delivery.assign',
+        group: 'Podešavanja',
+      },
+      {
+        href: '/delivery-settings',
+        label: 'Načini dostave',
+        permission: 'catalog.read',
+        group: 'Podešavanja',
+      },
+      {
+        href: '/delivery-settings/windows',
+        label: 'Periodi i termini',
+        permission: 'catalog.read',
+        group: 'Podešavanja',
+      },
+      {
+        href: '/driver/today',
+        label: 'Današnja ruta',
+        permission: 'delivery.confirm',
+        group: 'Za vozača',
+      },
+      {
+        href: '/driver/cash-reconciliation',
+        label: 'Obračun gotovine',
+        permission: 'delivery.confirm',
+        group: 'Za vozača',
+      },
     ],
   },
   {
@@ -90,31 +187,71 @@ export const ADMIN_NAV: readonly TAdminNavGroup[] = [
     title: 'Finansije',
     icon: ICON_PATHS.wallet,
     items: [
-      { href: '/payments', label: 'Plaćanja', permission: 'payments.read' },
-      { href: '/payment-settings', label: 'Načini plaćanja', permission: 'settings.payments' },
-      { href: '/fiscalization', label: 'Fiskalizacija', permission: 'fiscal.manage' },
-      { href: '/price-books', label: 'Cenovnici', permission: 'catalog.read' },
-      { href: '/costs', label: 'Troškovi i marže', permission: 'catalog.read' },
-      { href: '/analytics', label: 'Analitika', permission: 'analytics.read' },
-      { href: '/promotions', label: 'Promocije', permission: 'promotions.write' },
+      { href: '/payments', label: 'Plaćanja', permission: 'payments.read', group: 'Naplata' },
+      {
+        href: '/payment-settings',
+        label: 'Načini plaćanja',
+        permission: 'settings.payments',
+        group: 'Naplata',
+      },
+      {
+        href: '/fiscalization',
+        label: 'Fiskalizacija',
+        permission: 'fiscal.manage',
+        group: 'Naplata',
+      },
+      { href: '/price-books', label: 'Cenovnici', permission: 'catalog.read', group: 'Cene' },
+      { href: '/costs', label: 'Troškovi i marže', permission: 'catalog.read', group: 'Cene' },
+      { href: '/promotions', label: 'Promocije', permission: 'promotions.write', group: 'Cene' },
     ],
   },
   {
-    key: 'legal',
-    title: 'Pravno i privatnost',
-    icon: ICON_PATHS.shield,
+    key: 'site',
+    title: 'Sajt',
+    icon: ICON_PATHS.globe,
     items: [
-      { href: '/legal/documents', label: 'Pravni dokumenti', permission: 'legal.manage' },
-      { href: '/legal/cookies', label: 'Registar kolačića', permission: 'legal.manage' },
+      { href: '/content', label: 'Stranice', permission: 'content.write', group: 'Sadržaj' },
+      {
+        href: '/content/faq',
+        label: 'Česta pitanja',
+        permission: 'content.write',
+        group: 'Sadržaj',
+      },
+      {
+        href: '/content/testimonials',
+        label: 'Utisci kupaca',
+        permission: 'content.write',
+        group: 'Sadržaj',
+      },
+      {
+        href: '/content/contact',
+        label: 'Kontakt i mreže',
+        permission: 'content.write',
+        group: 'Sadržaj',
+      },
+      {
+        href: '/legal/documents',
+        label: 'Pravni dokumenti',
+        permission: 'legal.manage',
+        group: 'Pravno',
+      },
+      {
+        href: '/legal/cookies',
+        label: 'Registar kolačića',
+        permission: 'legal.manage',
+        group: 'Pravno',
+      },
       {
         href: '/legal/cookie-categories',
         label: 'Kategorije kolačića',
         permission: 'legal.manage',
+        group: 'Pravno',
       },
       {
         href: '/legal/consent',
-        label: 'Objava i istorija saglasnosti',
+        label: 'Objava i saglasnosti',
         permission: 'legal.manage',
+        group: 'Pravno',
       },
     ],
   },
@@ -123,34 +260,43 @@ export const ADMIN_NAV: readonly TAdminNavGroup[] = [
     title: 'Sistem',
     icon: ICON_PATHS.sliders,
     items: [
-      { href: '/content', label: 'Sadržaj sajta', permission: 'content.write' },
-      { href: '/settings', label: 'Gradovi i kuhinje', permission: 'settings.geography' },
-      { href: '/staff', label: 'Zaposleni', permission: 'staff.manage' },
-      { href: '/features', label: 'Funkcije', permission: 'settings.features' },
-      { href: '/audit', label: 'Revizioni trag', permission: 'audit.read' },
-      { href: '/privacy-requests', label: 'Zahtevi za privatnost', permission: 'customers.read' },
-      { href: '/readiness', label: 'Spremnost za pokretanje', permission: 'staff.manage' },
-    ],
-  },
-  {
-    key: 'driver',
-    title: 'Vozač',
-    icon: ICON_PATHS.mapPin,
-    items: [
-      { href: '/driver/today', label: 'Današnja ruta', permission: 'delivery.confirm' },
+      { href: '/settings', label: 'Gradovi', permission: 'settings.geography', group: 'Lokacije' },
       {
-        href: '/driver/cash-reconciliation',
-        label: 'Obračun gotovine',
-        permission: 'delivery.confirm',
+        href: '/settings/zones',
+        label: 'Zone dostave',
+        permission: 'settings.geography',
+        group: 'Lokacije',
+      },
+      {
+        href: '/settings/kitchens',
+        label: 'Kuhinje',
+        permission: 'settings.geography',
+        group: 'Lokacije',
+      },
+      { href: '/staff', label: 'Zaposleni', permission: 'staff.manage', group: 'Uprava' },
+      {
+        href: '/privacy-requests',
+        label: 'Zahtevi za privatnost',
+        permission: 'customers.read',
+        group: 'Uprava',
+      },
+      { href: '/audit', label: 'Revizioni trag', permission: 'audit.read', group: 'Uprava' },
+      { href: '/features', label: 'Funkcije', permission: 'settings.features', group: 'Uprava' },
+      {
+        href: '/readiness',
+        label: 'Spremnost',
+        permission: 'staff.manage',
+        group: 'Uprava',
       },
     ],
   },
 ];
 
-/** Own account (ADR 028): every signed-in staff member, no permission needed; last in the rail. */
+/** Own account (ADR 028): every signed-in staff member, no permission needed; opened from the user menu. */
 export const ACCOUNT_NAV: TAdminNavGroup = {
   key: 'account',
   title: 'Moj nalog',
+  hideInRail: true,
   icon: ICON_PATHS.profile,
   items: [
     { href: '/account', label: 'Profil' },

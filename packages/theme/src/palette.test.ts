@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { contrastRatio } from './color';
-import { assessAccent, createPalette, MIN_TEXT_CONTRAST, MIN_UI_CONTRAST } from './palette';
+import {
+  assessAccent,
+  createPalette,
+  MIN_ON_SOFT_CONTRAST,
+  MIN_TEXT_CONTRAST,
+  MIN_UI_CONTRAST,
+} from './palette';
 import { DEFAULT_ACCENT_HEX } from './tokens';
 import type { TResolvedThemeMode } from './types';
 
@@ -47,6 +53,9 @@ describe('createPalette', () => {
           for (const s of [...surfaces, p.accent.soft]) {
             expect(contrastRatio(p.accent.text, s)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
           }
+          expect(contrastRatio(p.accent.onSoft, p.accent.soft)).toBeGreaterThanOrEqual(
+            MIN_ON_SOFT_CONTRAST,
+          );
         });
 
         it('keeps status colors readable', () => {

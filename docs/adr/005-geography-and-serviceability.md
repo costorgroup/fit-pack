@@ -30,3 +30,6 @@ provider has been chosen.
 
 - Demo zones in seed data are labelled as demos and are not operational approvals.
 - OpenStreetMap public tiles are acceptable for development only.
+- Since 2026-12-24 the website's `/delivery-areas` shows the active zones on a map
+  (`GET /v1/public/delivery-zones`, outlines only) and checks the point under the pin with the same
+  public serviceability endpoint. The point is not stored.

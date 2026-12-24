@@ -59,7 +59,8 @@ export const ChoiceTiles = ({
               )
             }
             style={({ pressed }) => ({
-              flexBasis: size === 'lg' ? '47%' : '30%',
+              // Two and four large tiles in pairs, three in one row.
+              flexBasis: size === 'lg' && options.length !== 3 ? '47%' : '30%',
               flexGrow: 1,
               minHeight: size === 'lg' ? 150 : 120,
               alignItems: 'center',

@@ -1,12 +1,17 @@
 import { mealPhotoUrl } from '@fitpack/contracts';
+import { allergenName, dishName } from '@/lib/i18n/content';
 import { publicEnv } from '@/lib/public-env';
+import { useSiteLocale, useText } from '../locale-provider';
+import { TEXT } from './data';
 import { SAllergens, SBody, SMeal, SMuted } from './styles';
 import type { TPublicMealCardProps } from './types';
 
-const names = (list: { label: string }[]) => list.map((a) => a.label.toLowerCase()).join(', ');
-
 /** Compact meal: picture, name, energy and allergens. */
 export const PublicMealCard = ({ option: o }: TPublicMealCardProps) => {
+  const text = useText(TEXT);
+  const locale = useSiteLocale();
+  const names = (list: { code: string; label: string }[]) =>
+    list.map((a) => allergenName(a, locale)).join(', ');
   const amount = (code: string) =>
     o.nutrition.find((n) => n.code === code)?.amount.split('.')[0] ?? null;
   const kcal = amount('ENERGY_KCAL');
@@ -19,18 +24,20 @@ export const PublicMealCard = ({ option: o }: TPublicMealCardProps) => {
         <img src={photo} alt="" loading="lazy" width={480} height={320} />
       )}
       <SBody>
-        <h3>{o.name}</h3>
+        <h3>{dishName(o, locale)}</h3>
         {kcal && (
           <SMuted>
-            ≈ {kcal} kcal{protein ? ` · ${protein} g proteina` : ''}
+            ≈ {kcal} kcal{protein ? ` · ${text.protein(protein)}` : ''}
           </SMuted>
         )}
         <SAllergens>
           {o.allergenDataComplete
-            ? `Alergeni: ${names(o.contains) || 'nema u sastojcima'}`
-            : 'Podaci o alergenima nisu potpuni'}
-          {o.mayContain.length > 0 && ` · Može sadržati: ${names(o.mayContain)}`}
-          {o.crossContact.length > 0 && ` · Unakrsni kontakt: ${names(o.crossContact)}`}
+            ? o.contains.length > 0
+              ? text.allergens(names(o.contains))
+              : text.noAllergens
+            : text.unknownAllergens}
+          {o.mayContain.length > 0 && ` · ${text.mayContain(names(o.mayContain))}`}
+          {o.crossContact.length > 0 && ` · ${text.crossContact(names(o.crossContact))}`}
         </SAllergens>
       </SBody>
     </SMeal>

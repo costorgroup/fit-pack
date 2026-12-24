@@ -1,17 +1,16 @@
-import type { Metadata, Route } from 'next';
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { LegalArticle } from '@/components/custom/legal-article';
 import { PageContainer } from '@/components/custom/page-container';
+import { getLocale } from '@/lib/i18n/server';
 import { getLegalVersion, isLegalSlug, LEGAL_SLUGS } from '@/lib/legal';
 
 type TProps = { params: Promise<{ slug: string; id: string }> };
 
-export const revalidate = 300;
-
 export const generateMetadata = async ({ params }: TProps): Promise<Metadata> => {
   const { slug } = await params;
   return isLegalSlug(slug)
-    ? { title: LEGAL_SLUGS[slug].title, robots: { index: false, follow: true } }
+    ? { title: LEGAL_SLUGS[slug].title[await getLocale()], robots: { index: false, follow: true } }
     : {};
 };
 
@@ -25,9 +24,9 @@ const Page = async ({ params }: TProps) => {
     <PageContainer>
       <LegalArticle
         document={document}
-        fallbackTitle={LEGAL_SLUGS[slug].title}
-        historyHref={`/legal/${slug}/versions` as Route}
-        currentHref={`/${slug}` as Route}
+        fallbackTitle={LEGAL_SLUGS[slug].title[await getLocale()]}
+        historyHref={`/legal/${slug}/versions`}
+        currentHref={`/${slug}`}
       />
     </PageContainer>
   );

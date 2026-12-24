@@ -110,3 +110,4 @@ export * from './legal';
 export * from './meal-photo';
 export * from './cookie-consent';
 export * from './meal-choice';
+export * from './plan-intent';

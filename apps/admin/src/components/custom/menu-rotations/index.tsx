@@ -11,6 +11,7 @@ import { errorMessage, fieldError, formatDate, plural } from '@/lib/catalog';
 import { MENU_STATUS_LABELS, MENU_STATUS_TONES, PLAN_KEYS } from '@/lib/plans';
 import { useCan } from '@/lib/session';
 import { SMuted, SRow, SRowLink, SStack } from '../catalog-layout';
+import { PageAction } from '../page-action';
 import { ConfirmDialog } from '../confirm-dialog';
 import { KitchenPicker } from '../kitchen-picker';
 
@@ -106,9 +107,9 @@ export const MenuRotations = () => {
   return (
     <SStack>
       {canWrite && (
-        <SRow>
+        <PageAction>
           <Button onClick={() => setCreating(true)}>Novi meni</Button>
-        </SRow>
+        </PageAction>
       )}
       {copy.isError && <Alert tone="danger">{errorMessage(copy.error)}</Alert>}
       {query.isError ? (

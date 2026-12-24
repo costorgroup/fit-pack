@@ -19,6 +19,8 @@ export type TWizardStepProps = {
   onBack?: () => void;
   /** Extra actions in the bottom bar, before the main button. */
   secondary?: ReactNode;
+  /** Hint that the screen goes on below the bottom bar; off where nothing there is a choice. */
+  moreHint?: boolean;
   /** Wider content for tile grids. */
   wide?: boolean;
 };

@@ -1319,6 +1319,85 @@
         ]
       }
     },
+    "/v1/public/delivery-zones": {
+      "get": {
+        "operationId": "listDeliveryZones",
+        "parameters": [
+          {
+            "name": "city",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "kragujevac",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PublicDeliveryZoneDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Outlines of the active delivery zones of a city",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/v1/public/address-search": {
+      "get": {
+        "operationId": "searchAddress",
+        "parameters": [
+          {
+            "name": "city",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "kragujevac",
+              "type": "string"
+            }
+          },
+          {
+            "name": "query",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "Kralja Petra 10",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FoundAddressDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Coordinates of a typed street and number, inside the delivery area of a city",
+        "tags": [
+          "public"
+        ]
+      }
+    },
     "/v1/public/serviceability": {
       "get": {
         "operationId": "checkServiceability",
@@ -8165,6 +8244,192 @@
         ]
       }
     },
+    "/v1/admin/content/testimonials": {
+      "get": {
+        "operationId": "listTestimonialsAdmin",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TestimonialDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-content"
+        ]
+      },
+      "post": {
+        "operationId": "createTestimonial",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveTestimonialDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TestimonialDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-content"
+        ]
+      }
+    },
+    "/v1/admin/content/testimonials/{id}": {
+      "put": {
+        "operationId": "updateTestimonial",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveTestimonialDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TestimonialDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-content"
+        ]
+      },
+      "delete": {
+        "operationId": "deleteTestimonial",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TestimonialDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-content"
+        ]
+      }
+    },
+    "/v1/admin/content/contact": {
+      "get": {
+        "operationId": "getContactChannels",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactChannelsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-content"
+        ]
+      },
+      "put": {
+        "operationId": "updateContactChannels",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactChannelsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactChannelsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-content"
+        ]
+      }
+    },
     "/v1/public/pages/{slug}": {
       "get": {
         "operationId": "getPublicPage",
@@ -8248,6 +8513,31 @@
                   "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/FaqEntryDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/v1/public/testimonials": {
+      "get": {
+        "operationId": "listTestimonials",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PublicTestimonialDto"
                   }
                 }
               }
@@ -8508,6 +8798,38 @@
         "summary": "",
         "tags": [
           "admin-privacy"
+        ]
+      }
+    },
+    "/v1/public/contact": {
+      "post": {
+        "operationId": "sendContactForm",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactFormDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactReceiptDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Message from the website to support",
+        "tags": [
+          "public"
         ]
       }
     },
@@ -14768,6 +15090,59 @@
           "centerLng"
         ]
       },
+      "PublicDeliveryZoneDto": {
+        "type": "object",
+        "properties": {
+          "geometry": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "GeoJSON Polygon/MultiPolygon [lng, lat]"
+          },
+          "surcharge": {
+            "type": "string",
+            "description": "Extra gross RSD per delivery; \"0.00\" = none"
+          }
+        },
+        "required": [
+          "geometry",
+          "surcharge"
+        ]
+      },
+      "FoundAddressDto": {
+        "type": "object",
+        "properties": {
+          "street": {
+            "type": "string"
+          },
+          "houseNumber": {
+            "type": "string",
+            "nullable": true,
+            "description": "null: only the street was found"
+          },
+          "postalCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "district": {
+            "type": "string",
+            "nullable": true
+          },
+          "lat": {
+            "type": "number"
+          },
+          "lng": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "street",
+          "houseNumber",
+          "postalCode",
+          "district",
+          "lat",
+          "lng"
+        ]
+      },
       "ServiceabilityDto": {
         "type": "object",
         "properties": {
@@ -14779,6 +15154,10 @@
           },
           "zoneName": {
             "type": "string"
+          },
+          "surcharge": {
+            "type": "string",
+            "description": "Extra gross RSD per delivery; \"0.00\" = none"
           }
         },
         "required": [
@@ -18275,6 +18654,11 @@
           "name": {
             "type": "string"
           },
+          "nameEn": {
+            "type": "string",
+            "nullable": true,
+            "description": "English name (website)"
+          },
           "mealCategory": {
             "type": "string",
             "enum": [
@@ -18320,6 +18704,10 @@
           },
           "name": {
             "type": "string"
+          },
+          "nameEn": {
+            "type": "string",
+            "nullable": true
           },
           "description": {
             "type": "string",
@@ -18368,6 +18756,7 @@
           "id",
           "slug",
           "name",
+          "nameEn",
           "description",
           "mealCategory",
           "illustration",
@@ -18383,6 +18772,11 @@
         "properties": {
           "name": {
             "type": "string"
+          },
+          "nameEn": {
+            "type": "string",
+            "nullable": true,
+            "description": "English name (website)"
           },
           "mealCategory": {
             "type": "string",
@@ -18691,6 +19085,10 @@
           "recipeSlug": {
             "type": "string"
           },
+          "recipeNameEn": {
+            "type": "string",
+            "nullable": true
+          },
           "recipeDescription": {
             "type": "string",
             "nullable": true
@@ -18810,6 +19208,7 @@
           "recipeId",
           "recipeName",
           "recipeSlug",
+          "recipeNameEn",
           "recipeDescription",
           "recipeIllustration",
           "recipeSvgMarkup",
@@ -19437,13 +19836,19 @@
           "svgMarkup": {
             "type": "string",
             "nullable": true
+          },
+          "category": {
+            "type": "string",
+            "nullable": true,
+            "description": "Ingredient category"
           }
         },
         "required": [
           "id",
           "name",
           "illustration",
-          "svgMarkup"
+          "svgMarkup",
+          "category"
         ]
       },
       "PublicAllergenDto": {
@@ -21480,6 +21885,11 @@
             "type": "string",
             "description": "Recipe names joined with \" + \" unless named by staff"
           },
+          "nameEn": {
+            "type": "string",
+            "nullable": true,
+            "description": "English name (website)"
+          },
           "description": {
             "type": "string",
             "nullable": true
@@ -21594,6 +22004,7 @@
           "optionId",
           "recipeSlug",
           "name",
+          "nameEn",
           "description",
           "items",
           "illustration",
@@ -23282,6 +23693,26 @@
           "unavailableReason"
         ]
       },
+      "PublicWindowDto": {
+        "type": "object",
+        "properties": {
+          "startMinute": {
+            "type": "number"
+          },
+          "endMinute": {
+            "type": "number"
+          },
+          "dayOffset": {
+            "type": "number",
+            "description": "−1 = the evening before, 0 = the day of the meals"
+          }
+        },
+        "required": [
+          "startMinute",
+          "endMinute",
+          "dayOffset"
+        ]
+      },
       "PublicPlansDto": {
         "type": "object",
         "properties": {
@@ -23303,13 +23734,21 @@
             "items": {
               "$ref": "#/components/schemas/PlanModeDto"
             }
+          },
+          "windows": {
+            "description": "Windows of the daily delivery",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicWindowDto"
+            }
           }
         },
         "required": [
           "cityName",
           "effectiveFrom",
           "plans",
-          "modes"
+          "modes",
+          "windows"
         ]
       },
       "PlanPackageDto": {
@@ -25133,6 +25572,18 @@
           },
           "updatedAt": {
             "type": "string"
+          },
+          "titleEn": {
+            "type": "string",
+            "nullable": true
+          },
+          "summaryEn": {
+            "type": "string",
+            "nullable": true
+          },
+          "bodyEn": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
@@ -25147,7 +25598,10 @@
           "publishedAt",
           "legalReviewedAt",
           "legalReviewer",
-          "updatedAt"
+          "updatedAt",
+          "titleEn",
+          "summaryEn",
+          "bodyEn"
         ]
       },
       "SavePageDto": {
@@ -25171,6 +25625,15 @@
             "type": "string"
           },
           "body": {
+            "type": "string"
+          },
+          "titleEn": {
+            "type": "string"
+          },
+          "summaryEn": {
+            "type": "string"
+          },
+          "bodyEn": {
             "type": "string"
           }
         },
@@ -25201,6 +25664,14 @@
           },
           "isPublished": {
             "type": "boolean"
+          },
+          "questionEn": {
+            "type": "string",
+            "nullable": true
+          },
+          "answerEn": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
@@ -25209,7 +25680,9 @@
           "question",
           "answer",
           "sortOrder",
-          "isPublished"
+          "isPublished",
+          "questionEn",
+          "answerEn"
         ]
       },
       "SaveFaqDto": {
@@ -25229,6 +25702,12 @@
           },
           "isPublished": {
             "type": "boolean"
+          },
+          "questionEn": {
+            "type": "string"
+          },
+          "answerEn": {
+            "type": "string"
           }
         },
         "required": [
@@ -25237,6 +25716,126 @@
           "answer",
           "sortOrder",
           "isPublished"
+        ]
+      },
+      "TestimonialDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "authorName": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          },
+          "quote": {
+            "type": "string"
+          },
+          "quoteEn": {
+            "type": "string",
+            "nullable": true
+          },
+          "consentConfirmed": {
+            "type": "boolean"
+          },
+          "sortOrder": {
+            "type": "number"
+          },
+          "isPublished": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "authorName",
+          "detail",
+          "quote",
+          "quoteEn",
+          "consentConfirmed",
+          "sortOrder",
+          "isPublished"
+        ]
+      },
+      "SaveTestimonialDto": {
+        "type": "object",
+        "properties": {
+          "authorName": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "quote": {
+            "type": "string"
+          },
+          "quoteEn": {
+            "type": "string"
+          },
+          "consentConfirmed": {
+            "type": "boolean",
+            "description": "The customer agreed to have these words published"
+          },
+          "sortOrder": {
+            "type": "number"
+          },
+          "isPublished": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "authorName",
+          "quote",
+          "consentConfirmed",
+          "sortOrder",
+          "isPublished"
+        ]
+      },
+      "ContactChannelsDto": {
+        "type": "object",
+        "properties": {
+          "supportPhone": {
+            "type": "string"
+          },
+          "supportEmail": {
+            "type": "string"
+          },
+          "viberPhone": {
+            "type": "string"
+          },
+          "whatsappPhone": {
+            "type": "string"
+          },
+          "instagramUrl": {
+            "type": "string"
+          },
+          "facebookUrl": {
+            "type": "string"
+          },
+          "tiktokUrl": {
+            "type": "string"
+          },
+          "appStoreUrl": {
+            "type": "string",
+            "description": "Only a published App Store listing"
+          },
+          "playStoreUrl": {
+            "type": "string",
+            "description": "Only a published Google Play listing"
+          }
+        },
+        "required": [
+          "supportPhone",
+          "supportEmail",
+          "viberPhone",
+          "whatsappPhone",
+          "instagramUrl",
+          "facebookUrl",
+          "tiktokUrl",
+          "appStoreUrl",
+          "playStoreUrl"
         ]
       },
       "PublicPageDto": {
@@ -25268,6 +25867,18 @@
           "pendingLegalReview": {
             "type": "boolean",
             "description": "Legal text not yet reviewed by counsel (show a notice)"
+          },
+          "titleEn": {
+            "type": "string",
+            "nullable": true
+          },
+          "summaryEn": {
+            "type": "string",
+            "nullable": true
+          },
+          "bodyEn": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
@@ -25278,7 +25889,39 @@
           "body",
           "version",
           "publishedAt",
-          "pendingLegalReview"
+          "pendingLegalReview",
+          "titleEn",
+          "summaryEn",
+          "bodyEn"
+        ]
+      },
+      "PublicTestimonialDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "authorName": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          },
+          "quote": {
+            "type": "string"
+          },
+          "quoteEn": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "authorName",
+          "detail",
+          "quote",
+          "quoteEn"
         ]
       },
       "NotificationPreferencesDto": {
@@ -25412,6 +26055,43 @@
           "note"
         ]
       },
+      "ContactFormDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "website": {
+            "type": "string",
+            "description": "Hidden from people; a filled one is dropped as spam"
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "message"
+        ]
+      },
+      "ContactReceiptDto": {
+        "type": "object",
+        "properties": {
+          "received": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "received"
+        ]
+      },
       "SupportPersonDto": {
         "type": "object",
         "properties": {
@@ -25441,7 +26121,8 @@
             "type": "string",
             "enum": [
               "EMAIL",
-              "APP"
+              "APP",
+              "WEB"
             ]
           },
           "status": {
@@ -25644,7 +26325,8 @@
             "type": "string",
             "enum": [
               "EMAIL",
-              "APP"
+              "APP",
+              "WEB"
             ]
           },
           "status": {
@@ -31203,6 +31885,26 @@
             "type": "string",
             "nullable": true
           },
+          "viberPhone": {
+            "type": "string",
+            "nullable": true
+          },
+          "whatsappPhone": {
+            "type": "string",
+            "nullable": true
+          },
+          "instagramUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "facebookUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "tiktokUrl": {
+            "type": "string",
+            "nullable": true
+          },
           "appStoreUrl": {
             "type": "string",
             "nullable": true,
@@ -31225,6 +31927,11 @@
           "logoDarkUrl",
           "supportEmail",
           "supportPhone",
+          "viberPhone",
+          "whatsappPhone",
+          "instagramUrl",
+          "facebookUrl",
+          "tiktokUrl",
           "appStoreUrl",
           "playStoreUrl",
           "version"

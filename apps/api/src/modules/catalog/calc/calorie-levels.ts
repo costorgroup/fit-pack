@@ -21,6 +21,15 @@ export const isCalorieTier = (tier: unknown): tier is TCalorieTier =>
 
 export const tierKcal = (tier: TCalorieTier): number => Number(tier.slice('KCAL_'.length));
 
+/** Names of the levels (ADR 042); mirrors `@fitpack/contracts`. */
+export const CALORIE_TIER_NAMES: Record<TCalorieTier, string> = {
+  KCAL_1300: 'FitLight',
+  KCAL_1600: 'FitSlim',
+  KCAL_2000: 'FitBalance',
+  KCAL_2600: 'FitPower',
+  KCAL_3000: 'FitMax',
+};
+
 /** Levels offered to men and women; anyone may still choose any of them. */
 export const LEVELS_BY_SEX: Record<'MALE' | 'FEMALE' | 'UNSPECIFIED', readonly TCalorieTier[]> = {
   MALE: ['KCAL_1600', 'KCAL_2000', 'KCAL_2600', 'KCAL_3000'],

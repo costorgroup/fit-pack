@@ -446,6 +446,8 @@ export class MenuOptionDto {
   @ApiProperty({ description: 'First recipe (see items for combined meals)' }) recipeSlug: string;
   @ApiProperty({ description: 'Recipe names joined with " + " unless named by staff' })
   name: string;
+  @ApiProperty({ type: String, nullable: true, description: 'English name (website)' })
+  nameEn: string | null;
   @ApiProperty({ type: String, nullable: true }) description: string | null;
   @ApiProperty({ type: [MenuOptionItemDto], description: 'Recipes served together' })
   items: MenuOptionItemDto[];

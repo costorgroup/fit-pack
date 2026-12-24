@@ -511,11 +511,20 @@ export class PublicPlanDto {
   @ApiProperty({ type: [PublicPlanPriceDto] }) prices: PublicPlanPriceDto[];
 }
 
+export class PublicWindowDto {
+  @ApiProperty() startMinute: number;
+  @ApiProperty() endMinute: number;
+  @ApiProperty({ description: '−1 = the evening before, 0 = the day of the meals' })
+  dayOffset: number;
+}
+
 export class PublicPlansDto {
   @ApiProperty() cityName: string;
   @ApiProperty({ type: String, nullable: true }) effectiveFrom: string | null;
   @ApiProperty({ type: [PublicPlanDto] }) plans: PublicPlanDto[];
   @ApiProperty({ type: [PlanModeDto] }) modes: PlanModeDto[];
+  @ApiProperty({ type: [PublicWindowDto], description: 'Windows of the daily delivery' })
+  windows: PublicWindowDto[];
 }
 
 // ── Quotes ───────────────────────────────────────────────────────────────────

@@ -40,7 +40,7 @@ person at a time, from the code that caused them.
    - only active accounts are counted;
    - staff are everyone with a staff role.
 2. **Before sending**, the dialog shows how many accounts it reaches (`GET
-   /v1/admin/announcements/audience`). Staff choose "Odmah" or "Zakaži" (up to 90 days ahead).
+/v1/admin/announcements/audience`). Staff choose "Odmah" or "Zakaži" (up to 90 days ahead).
 3. **Delivery job:**
    - runs every minute, and right after "Odmah";
    - takes recipients in batches of 500, each batch in one transaction: notices in the center,

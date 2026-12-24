@@ -4,11 +4,11 @@ import { unwrap } from '@fitpack/api-client';
 import { ALLERGEN_DECLARATION_LABELS, type TAllergenDeclaration } from '@fitpack/contracts';
 import { Checkbox, Skeleton } from '@fitpack/ui-web';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { type FormEvent, useState } from 'react';
+import type { FormEvent } from 'react';
 import { api } from '@/lib/api';
 import { apiErrorText } from '@/lib/form-errors';
 import type { TStepProps } from '@/lib/plan';
-import { useScreens } from '@/lib/wizard';
+import { useDraft, useScreens } from '@/lib/wizard';
 import { ChoiceTiles } from '../choice-tiles';
 import type { TIllustrationName } from '@fitpack/ui-web';
 import { ALLERGEN_ILLUSTRATIONS } from '../onboarding-flow/illustration-map';
@@ -49,11 +49,16 @@ const AllergenFlow = ({ initial, ...props }: TStepProps & { initial: string[] })
     queryKey: ['public', 'allergens'],
     queryFn: () => unwrap(api.GET('/v1/public/allergens')),
   });
-  const [declaration, setDeclaration] = useState<TAllergenDeclaration | ''>(
+  const [declaration, setDeclaration] = useDraft<TAllergenDeclaration | ''>(
+    'ALLERGEN_SAFETY.declaration',
     onboarding.allergenDeclaration ?? '',
   );
-  const [codes, setCodes] = useState<string[]>(initial);
-  const [accepted, setAccepted] = useState(false);
+  const [codes, setCodes] = useDraft<string[]>('ALLERGEN_SAFETY.codes', initial);
+  // The policy was accepted for the saved allergens; a different list needs a new confirmation.
+  const [accepted, setAccepted] = useDraft(
+    'ALLERGEN_SAFETY.accepted',
+    initial.length > 0 && onboarding.steps.some((s) => s.step === 'ALLERGEN_SAFETY' && s.completed),
+  );
   const needsList = declaration === 'DECLARED' || declaration === 'NEEDS_FOLLOW_UP';
   const keys: TScreen[] = [
     'declaration',
@@ -140,7 +145,10 @@ const AllergenFlow = ({ initial, ...props }: TStepProps & { initial: string[] })
             illustration: ALLERGEN_ILLUSTRATIONS[a.code] ?? 'alert',
           }))}
           selected={codes}
-          onChange={setCodes}
+          onChange={(next) => {
+            setCodes(next);
+            setAccepted(false);
+          }}
         />
         <SChosen aria-live="polite">
           {codes.length === 0 ? (

@@ -8,11 +8,10 @@ import {
   type TOfferedDeliveryMode,
 } from '@fitpack/contracts';
 import { useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
 import { api } from '@/lib/api';
 import { apiErrorText } from '@/lib/form-errors';
 import { priceFrom, type TStepProps, usePlanOptions } from '@/lib/plan';
-import { useScreens } from '@/lib/wizard';
+import { useDraft, useScreens } from '@/lib/wizard';
 import { DELIVERY_MODE_ILLUSTRATIONS } from '../onboarding-flow/illustration-map';
 import { OptionCards } from '../option-cards';
 import { WizardStep } from '../wizard-step';
@@ -25,7 +24,7 @@ export const DeliveryModeStep = (props: TStepProps) => {
   const screens = useScreens(SCREENS, props);
   const options = usePlanOptions();
   const plan = onboarding.plan;
-  const [mode, setMode] = useState<string>(plan.deliveryMode ?? '');
+  const [mode, setMode] = useDraft<string>('DELIVERY_MODE.mode', plan.deliveryMode ?? '');
   const save = useMutation({
     mutationFn: () =>
       unwrap(

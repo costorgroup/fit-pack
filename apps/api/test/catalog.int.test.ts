@@ -565,6 +565,7 @@ describe('catalog structure (ADR 023)', () => {
       name: `Majonez ${t}`,
       illustration: null,
       svgMarkup: svg,
+      category: 'Ostalo',
     });
     // A tap on the tile is an ordinary ingredient exclusion.
     await asCustomer(request(server()).put('/v1/me/food-profile'))

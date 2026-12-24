@@ -1,16 +1,16 @@
 import type { Metadata } from 'next';
-import { DeliverySettings } from '@/components/custom/delivery-settings';
+import { DeliveryModes } from '@/components/custom/delivery-settings';
 import { PageHeader } from '@/components/custom/page-header';
 
-export const metadata: Metadata = { title: 'Načini i termini dostave' };
+export const metadata: Metadata = { title: 'Načini dostave' };
 
 const Page = () => (
   <>
     <PageHeader
-      title="Načini i termini dostave"
-      description="Po oblasti usluge: koji načini dostave se nude, koji obroci idu zajedno i u kojim dvosatnim terminima."
+      title="Načini dostave"
+      description="Obrok ide u način dostave samo ako mu je potvrđeni rok čuvanja bar toliki koliki je ovde minimum."
     />
-    <DeliverySettings />
+    <DeliveryModes />
   </>
 );
 

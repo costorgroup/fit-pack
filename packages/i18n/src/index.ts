@@ -1,7 +1,8 @@
+import { en } from './messages/en';
 import { srLatn } from './messages/sr-latn';
 
 export const DEFAULT_LOCALE = 'sr-Latn-RS';
-export const SUPPORTED_LOCALES = ['sr-Latn-RS'] as const;
+export const SUPPORTED_LOCALES = ['sr-Latn-RS', 'en'] as const;
 export type TLocale = (typeof SUPPORTED_LOCALES)[number];
 
 type TMessageTree = { [key: string]: string | TMessageTree };
@@ -13,7 +14,8 @@ type TLeafPaths<T> = {
 export type TMessages = typeof srLatn;
 export type TMessageKey = TLeafPaths<TMessages>;
 
-const catalogs: Record<TLocale, TMessages> = { 'sr-Latn-RS': srLatn };
+/** English covers what the public website shows; anything missing falls back to Serbian. */
+const catalogs: Record<TLocale, TMessageTree> = { 'sr-Latn-RS': srLatn, en };
 
 const lookup = (tree: TMessageTree, key: string): string | undefined => {
   let node: string | TMessageTree | undefined = tree;
@@ -28,7 +30,7 @@ const lookup = (tree: TMessageTree, key: string): string | undefined => {
 export const createTranslator = (locale: TLocale = DEFAULT_LOCALE) => {
   const catalog = catalogs[locale];
   return (key: TMessageKey, params?: Record<string, string | number>): string => {
-    const template = lookup(catalog, key) ?? key;
+    const template = lookup(catalog, key) ?? lookup(srLatn, key) ?? key;
     if (!params) return template;
     return template.replace(/\{(\w+)\}/g, (match, name: string) =>
       name in params ? String(params[name]) : match,
@@ -37,4 +39,5 @@ export const createTranslator = (locale: TLocale = DEFAULT_LOCALE) => {
 };
 
 export const t = createTranslator();
+export type TTranslator = typeof t;
 export { srLatn };

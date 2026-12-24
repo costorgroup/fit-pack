@@ -1,13 +1,15 @@
 'use client';
 
 import { type TPromotion, unwrap } from '@fitpack/api-client';
-import { Alert, Badge, Button, Card, Checkbox, Input, Select, Table } from '@fitpack/ui-web';
+import { Alert, Badge, Button, Checkbox, Input, Select, Table } from '@fitpack/ui-web';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '@/lib/api';
-import { errorLines, errorMessage, formatRsd, toDecimal } from '@/lib/catalog';
+import { errorMessage, formatRsd, toDecimal } from '@/lib/catalog';
 import { formatDateTime, fromLocalInput, PLAN_KEYS, toLocalInput } from '@/lib/plans';
-import { SGrid, SMuted, SRow, SSectionHeader, SSectionTitle, SStack } from '../catalog-layout';
+import { SGrid, SMuted, SRow, SStack } from '../catalog-layout';
+import { FormModal } from '../form-modal';
+import { PageAction } from '../page-action';
 
 const PromotionForm = ({ initial, onDone }: { initial: TPromotion | null; onDone: () => void }) => {
   const queryClient = useQueryClient();
@@ -55,97 +57,89 @@ const PromotionForm = ({ initial, onDone }: { initial: TPromotion | null; onDone
     },
   });
   return (
-    <Card as="section" padding="lg" aria-label="Promocija">
-      <SStack $gap={4}>
-        {save.isError && (
-          <Alert tone="danger">
-            {[errorMessage(save.error), ...errorLines(save.error)].join(' ')}
-          </Alert>
-        )}
-        <SGrid $min={200}>
-          <Input
-            label="Kod"
-            value={form.code}
-            onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
-          />
-          <Input label="Naziv" value={form.name} onChange={set('name')} />
-          <Select
-            label="Vrsta"
-            value={form.kind}
-            onChange={(e) => setForm({ ...form, kind: e.target.value as 'PERCENT' | 'FIXED' })}
-            options={[
-              { value: 'PERCENT', label: 'Procenat' },
-              { value: 'FIXED', label: 'Fiksni iznos' },
-            ]}
-          />
-          <Input
-            label="Vrednost"
-            inputMode="decimal"
-            endAdornment={form.kind === 'PERCENT' ? '%' : 'RSD'}
-            value={form.value}
-            onChange={set('value')}
-          />
-          <Input
-            label="Najveći popust"
-            endAdornment="RSD"
-            inputMode="decimal"
-            value={form.maxDiscountAmount}
-            onChange={set('maxDiscountAmount')}
-          />
-          <Input
-            label="Minimalni iznos"
-            endAdornment="RSD"
-            inputMode="decimal"
-            value={form.minSubtotal}
-            onChange={set('minSubtotal')}
-          />
-          <Input
-            label="Važi od"
-            type="datetime-local"
-            value={form.validFrom}
-            onChange={set('validFrom')}
-          />
-          <Input
-            label="Važi do (opciono)"
-            type="datetime-local"
-            value={form.validTo}
-            onChange={set('validTo')}
-          />
-          <Input
-            label="Ukupno korišćenja (opciono)"
-            inputMode="numeric"
-            value={form.maxRedemptions}
-            onChange={set('maxRedemptions')}
-          />
-          <Input
-            label="Po kupcu"
-            inputMode="numeric"
-            value={form.perCustomerLimit}
-            onChange={set('perCustomerLimit')}
-          />
-        </SGrid>
-        <SRow>
-          <Checkbox
-            label="Aktivna"
-            checked={form.isActive}
-            onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
-          />
-          <Checkbox
-            label="Samo prva porudžbina"
-            checked={form.firstOrderOnly}
-            onChange={(e) => setForm({ ...form, firstOrderOnly: e.target.checked })}
-          />
-        </SRow>
-        <SRow>
-          <Button onClick={() => save.mutate()} loading={save.isPending}>
-            Sačuvaj promociju
-          </Button>
-          <Button variant="ghost" onClick={onDone}>
-            Otkaži
-          </Button>
-        </SRow>
-      </SStack>
-    </Card>
+    <FormModal
+      title={initial ? `Promocija „${initial.code}“` : 'Nova promocija'}
+      onClose={onDone}
+      onSubmit={() => save.mutate()}
+      submitLabel="Sačuvaj promociju"
+      submitting={save.isPending}
+      error={save.error}
+    >
+      <SGrid $min={200}>
+        <Input
+          label="Kod"
+          value={form.code}
+          onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
+        />
+        <Input label="Naziv" value={form.name} onChange={set('name')} />
+        <Select
+          label="Vrsta"
+          value={form.kind}
+          onChange={(e) => setForm({ ...form, kind: e.target.value as 'PERCENT' | 'FIXED' })}
+          options={[
+            { value: 'PERCENT', label: 'Procenat' },
+            { value: 'FIXED', label: 'Fiksni iznos' },
+          ]}
+        />
+        <Input
+          label="Vrednost"
+          inputMode="decimal"
+          endAdornment={form.kind === 'PERCENT' ? '%' : 'RSD'}
+          value={form.value}
+          onChange={set('value')}
+        />
+        <Input
+          label="Najveći popust"
+          endAdornment="RSD"
+          inputMode="decimal"
+          value={form.maxDiscountAmount}
+          onChange={set('maxDiscountAmount')}
+        />
+        <Input
+          label="Minimalni iznos"
+          endAdornment="RSD"
+          inputMode="decimal"
+          value={form.minSubtotal}
+          onChange={set('minSubtotal')}
+        />
+        <Input
+          label="Važi od"
+          type="datetime-local"
+          value={form.validFrom}
+          onChange={set('validFrom')}
+        />
+        <Input
+          label="Važi do (opciono)"
+          type="datetime-local"
+          value={form.validTo}
+          onChange={set('validTo')}
+        />
+        <Input
+          label="Ukupno korišćenja (opciono)"
+          inputMode="numeric"
+          value={form.maxRedemptions}
+          onChange={set('maxRedemptions')}
+        />
+        <Input
+          label="Po kupcu"
+          inputMode="numeric"
+          value={form.perCustomerLimit}
+          onChange={set('perCustomerLimit')}
+        />
+      </SGrid>
+      <SRow>
+        <Checkbox
+          label="Aktivna"
+          checked={form.isActive}
+          onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
+        />
+        <Checkbox
+          label="Samo prva porudžbina"
+          checked={form.firstOrderOnly}
+          onChange={(e) => setForm({ ...form, firstOrderOnly: e.target.checked })}
+        />
+      </SRow>
+    </FormModal>
   );
 };
 
@@ -158,14 +152,9 @@ export const PromotionManager = () => {
   const [editing, setEditing] = useState<TPromotion | 'new' | null>(null);
   return (
     <SStack>
-      <Alert tone="info">
-        Popust nikad ne spušta cenu ispod minimalne marže: ponuda ga umanjuje i kupcu to piše.
-        Brojanje korišćenja i „prva porudžbina” primenjuju se uz porudžbine (sledeća faza).
-      </Alert>
-      <SSectionHeader>
-        <SSectionTitle>Promo kodovi</SSectionTitle>
-        {!editing && <Button onClick={() => setEditing('new')}>Nova promocija</Button>}
-      </SSectionHeader>
+      <PageAction>
+        <Button onClick={() => setEditing('new')}>Nova promocija</Button>
+      </PageAction>
       {editing && (
         <PromotionForm
           initial={editing === 'new' ? null : editing}

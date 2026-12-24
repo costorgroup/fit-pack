@@ -25,6 +25,8 @@
     "db:seed": "pnpm --filter @fitpack/api db:seed",
     "db:menu": "pnpm --filter @fitpack/api db:menu",
     "db:prices": "pnpm --filter @fitpack/api db:prices",
+    "db:delivery": "pnpm --filter @fitpack/api db:delivery",
+    "db:english": "pnpm --filter @fitpack/api db:english",
     "api:generate": "pnpm --filter @fitpack/api openapi:export && pnpm --filter @fitpack/api-client generate"
   },
   "devDependencies": {

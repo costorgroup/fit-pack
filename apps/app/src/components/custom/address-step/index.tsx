@@ -5,12 +5,12 @@ import { addressSchema, type TAddressForm } from '@fitpack/contracts';
 import { Alert, Input, Skeleton } from '@fitpack/ui-web';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useDeferredValue, useState } from 'react';
+import { useDeferredValue, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { api } from '@/lib/api';
 import { apiErrorText, applyApiError } from '@/lib/form-errors';
 import type { TStepProps } from '@/lib/plan';
-import { useScreens } from '@/lib/wizard';
+import { useDraft, useDrafts, useScreens } from '@/lib/wizard';
 import { LocationPicker } from '../location-picker';
 import type { TLatLng } from '../location-picker/types';
 import { OptionCards } from '../option-cards';
@@ -18,6 +18,7 @@ import { WizardStep } from '../wizard-step';
 import { SCoverage, SGrid, SRow } from './styles';
 
 const NEW = 'NEW';
+const FORM_DRAFT = 'ADDRESS.form';
 const round = (n: number) => Math.round(n * 1e5) / 1e5;
 const NEW_ADDRESS_SCREENS = ['pin', 'street', 'extras'] as const;
 type TScreen = 'city' | 'list' | (typeof NEW_ADDRESS_SCREENS)[number];
@@ -86,7 +87,6 @@ const AddressFlow = ({
       (cities.length === 1 ? cities[0]!.id : ''),
   );
   const city = cities.find((c) => c.id === cityId) ?? cities[0]!;
-  const center = { lat: city.centerLat, lng: city.centerLng };
   const cityName = city.name;
   // Only addresses in the chosen city can be used (ADR 034).
   const saved = allSaved.filter((a) => a.cityId === city.id);
@@ -114,8 +114,11 @@ const AddressFlow = ({
   const keys: readonly TScreen[] = canChooseCity ? ['city', ...addressKeys] : addressKeys;
   const screens = useScreens(keys, props);
 
-  const [location, setLocation] = useState<TLatLng | null>(null);
-  const [source, setSource] = useState<'USER_PINNED' | 'DEVICE_LOCATION'>('USER_PINNED');
+  const [location, setLocation] = useDraft<TLatLng | null>('ADDRESS.location', null);
+  const [source, setSource] = useDraft<'USER_PINNED' | 'DEVICE_LOCATION'>(
+    'ADDRESS.source',
+    'USER_PINNED',
+  );
   const [formError, setFormError] = useState<string | null>(null);
   const deferred = useDeferredValue(location);
   const coverage = useQuery({
@@ -134,10 +137,23 @@ const AddressFlow = ({
     enabled: !!deferred,
     staleTime: 60_000,
   });
-  const { register, handleSubmit, setError, formState, trigger } = useForm<TAddressForm>({
-    resolver: zodResolver(addressSchema),
-    defaultValues: { street: '', houseNumber: '', postalCode: '34000' },
-  });
+  const drafts = useDrafts();
+  const { register, handleSubmit, setError, formState, trigger, getValues, setValue } =
+    useForm<TAddressForm>({
+      resolver: zodResolver(addressSchema),
+      defaultValues: drafts.has(FORM_DRAFT)
+        ? (drafts.get(FORM_DRAFT) as TAddressForm)
+        : { street: '', houseNumber: '', postalCode: '34000' },
+    });
+  const { isDirty, isSubmitSuccessful } = formState;
+  // A half-written address is kept on "Nazad"; a saved one is offered in the list instead.
+  useEffect(
+    () => () => {
+      if (isSubmitSuccessful) drafts.clear('ADDRESS.');
+      else if (isDirty) drafts.set(FORM_DRAFT, getValues());
+    },
+    [drafts, getValues, isDirty, isSubmitSuccessful],
+  );
 
   const choose = useMutation({
     mutationFn: (addressId: string) =>
@@ -269,9 +285,9 @@ const AddressFlow = ({
       <WizardStep
         screenKey="pin"
         title="Označite gde dostavljamo"
-        hint="Pomerite mapu tako da je pin na ulazu u zgradu. Odmah proveravamo da li je u zoni dostave."
-        illustration="location"
+        hint="Ukucajte ulicu i broj ili pomerite mapu. Odmah proveravamo da li dostavljamo."
         wide
+        moreHint={false}
         submitDisabled={!location || ok !== true}
         onBack={screens.back}
         onSubmit={(event) => {
@@ -280,24 +296,33 @@ const AddressFlow = ({
         }}
       >
         <LocationPicker
-          initialCenter={center}
+          city={city}
           value={location}
+          status={
+            <SCoverage $ok={location ? ok : null} role="status" aria-live="polite">
+              {!location
+                ? `Grad: ${cityName}. Potražite adresu ili pomerite mapu.`
+                : ok === null
+                  ? 'Proveravam zonu dostave…'
+                  : ok
+                    ? Number(coverage.data?.surcharge ?? 0) > 0
+                      ? 'Dostavljamo ovde. Preko 5 km od centra paketi mogu biti skuplji.'
+                      : 'Dostavljamo na ovu lokaciju.'
+                    : coverage.data?.serviceable
+                      ? `Ova lokacija nije u gradu ${cityName}.`
+                      : 'Ova lokacija je van zone dostave.'}
+            </SCoverage>
+          }
           onChange={(value, how) => {
             setLocation(value);
             setSource(how);
           }}
+          onFound={(address) => {
+            setValue('street', address.street, { shouldDirty: true });
+            setValue('houseNumber', address.houseNumber ?? '', { shouldDirty: true });
+            if (address.postalCode) setValue('postalCode', address.postalCode);
+          }}
         />
-        <SCoverage $ok={location ? ok : null} role="status" aria-live="polite">
-          {!location
-            ? `Grad: ${cityName}. Pomerite mapu do vaše adrese.`
-            : ok === null
-              ? 'Proveravam zonu dostave…'
-              : ok
-                ? `Dostavljamo na ovu lokaciju (${coverage.data?.zoneName}).`
-                : coverage.data?.serviceable
-                  ? `Ova lokacija nije u gradu ${cityName}.`
-                  : 'Ova lokacija je van zone dostave.'}
-        </SCoverage>
       </WizardStep>
     );
   }

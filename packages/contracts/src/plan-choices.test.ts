@@ -81,16 +81,16 @@ describe('calorie levels (ADR 038)', () => {
 
   it('offers the levels of each sex and says when an effect is only typical', () => {
     expect(levelCards('MALE', null).map((l) => l.label)).toEqual([
-      '1600 kcal',
-      '2000 kcal',
-      '2600 kcal',
-      '3000 kcal',
+      'FitSlim · 1600 kcal',
+      'FitBalance · 2000 kcal',
+      'FitPower · 2600 kcal',
+      'FitMax · 3000 kcal',
     ]);
     expect(levelCards('FEMALE', null).map((l) => l.label)).toEqual([
-      '1300 kcal',
-      '1600 kcal',
-      '2000 kcal',
-      '2600 kcal',
+      'FitLight · 1300 kcal',
+      'FitSlim · 1600 kcal',
+      'FitBalance · 2000 kcal',
+      'FitPower · 2600 kcal',
     ]);
     expect(levelCards('MALE', null)[0]!.effectLabel).toBe('Obično za mršavljenje');
     const fit = {

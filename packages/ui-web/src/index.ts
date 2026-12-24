@@ -10,6 +10,7 @@ export {
 } from './providers/cookie-consent';
 export { cleanupStorage, readConsentCookie } from './providers/cookie-consent/storage';
 export { WebProviders } from './providers/web-providers';
+export { LocaleProvider, useT } from './providers/locale';
 
 export { Button } from './components/ui/button';
 export type { TButtonProps, TButtonSize, TButtonVariant } from './components/ui/button/types';

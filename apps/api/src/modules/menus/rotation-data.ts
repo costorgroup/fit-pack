@@ -107,6 +107,14 @@ export const optionDisplayName = (option: {
   items: { recipeVersion: { recipe: { name: string } } }[];
 }) => option.name?.trim() || option.items.map((i) => i.recipeVersion.recipe.name).join(' + ');
 
+/** English name for the website; null unless every dish of the option has one (ADR 044). */
+export const optionNameEn = (option: {
+  items: { recipeVersion: { recipe: { nameEn: string | null } } }[];
+}) => {
+  const names = option.items.map((i) => i.recipeVersion.recipe.nameEn);
+  return names.every(Boolean) ? names.join(' + ') : null;
+};
+
 /**
  * Safety of a multi-recipe option: union of allergens (missing data on any recipe = missing),
  * all ingredients, and the shortest validated holding time (any unvalidated = unvalidated).

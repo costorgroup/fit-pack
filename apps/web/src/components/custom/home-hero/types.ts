@@ -1,6 +1,6 @@
 export type THomeHeroProps = {
-  /** `null` while sign-up is closed: "Napravi nalog" is hidden. */
-  registerUrl: string | null;
+  /** City we deliver in. */
+  city: string;
   appStoreUrl: string | null;
   playStoreUrl: string | null;
 };

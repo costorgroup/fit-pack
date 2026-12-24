@@ -136,7 +136,11 @@ export const SupportInbox = () => {
                   {t.customer?.name ?? t.contactName ?? t.contactEmail}
                   <br />
                   <SMuted>
-                    {t.channel === 'APP' ? 'aplikacija' : 'e-pošta'}
+                    {t.channel === 'EMAIL'
+                      ? 'e-pošta'
+                      : t.channel === 'WEB'
+                        ? 'sajt'
+                        : 'aplikacija'}
                     {!t.customer && ' · nepoznat pošiljalac'}
                   </SMuted>
                 </td>

@@ -8,18 +8,150 @@ const noHorizontalScroll = async (page: Page) =>
   ).toBeLessThanOrEqual(0);
 
 test.describe('public prices and menu (website)', () => {
-  test('pricing shows published gross prices per plan', async ({ page }) => {
+  test('plans show published gross prices; the old prices address leads there', async ({
+    page,
+  }) => {
     await page.goto(`${URLS.website}/pricing`);
     await expect(
-      page.getByRole('heading', { level: 1, name: /Cene paketa — Kragujevac/ }),
+      page.getByRole('heading', { level: 1, name: /Planovi i cene — Kragujevac/ }),
     ).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Celodnevni paket' })).toBeVisible();
-    const table = page.getByRole('table', { name: 'Cene paketa Celodnevni paket' });
-    await expect(table).toContainText('RSD');
-    // Prices follow the calorie level (ADR 038).
-    const at2000 = await table.innerText();
-    await page.getByText('3000 kcal', { exact: true }).click();
-    await expect(table).not.toHaveText(at2000, { useInnerText: true });
+    await expect(page).toHaveURL(/\/meal-plans$/);
+    await page.waitForLoadState('networkidle');
+    const group = (name: string) => page.getByRole('region', { name, exact: true });
+    await expect(group('Jednodnevni paket').getByRole('link')).toHaveCount(1);
+    await expect(group('Tronedeljni paket').getByRole('link')).toHaveCount(2);
+    const weekly = group('Nedeljni paket');
+    await expect(weekly.getByRole('link', { name: /Bez vikenda.*RSD/ })).toBeVisible();
+    await expect(weekly.getByRole('link', { name: /Sa vikendom.*RSD/ })).toHaveAttribute(
+      'href',
+      /\/register/,
+    );
+    // A longer package shows what it saves against separate days.
+    await expect(weekly.getByRole('link', { name: /Bez vikenda/ })).toContainText(/−\d+%.*Štediš/s);
+    // Prices follow the calorie level (ADR 038), the diet's price group (ADR 040) and the package.
+    const changes = async (action: () => Promise<unknown>) => {
+      const before = await weekly.innerText();
+      await action();
+      await expect(weekly).not.toHaveText(before, { useInnerText: true });
+    };
+    await expect(page.getByRole('option', { name: /^FitMax/ })).toHaveCount(0);
+    await page.getByText('Muškarci', { exact: true }).click();
+    await changes(() =>
+      page.getByLabel('Kalorije dnevno').selectOption({ label: 'FitMax · 3000 kcal' }),
+    );
+    await changes(() => page.getByText('Keto', { exact: true }).click());
+    await changes(() => page.getByText(/^Želim parcijalni paket/).click());
+    await expect(weekly).toContainText('Dva obroka i užina');
+    await expect(weekly.getByRole('link', { name: /Sa vikendom/ })).toHaveAttribute(
+      'href',
+      /pol=m&kcal=3000&paket=parcijalni&dana=7/,
+    );
+    await noHorizontalScroll(page);
+  });
+
+  test('meal plans: a closed delivery note stays closed', async ({ page }) => {
+    await page.goto(`${URLS.website}/meal-plans`);
+    await page.waitForLoadState('networkidle');
+    await expect(page.getByRole('heading', { level: 1, name: /Planovi i cene/ })).toBeVisible();
+    const note = page.getByRole('status').filter({ hasText: 'Kako dostavljamo' });
+    await note.getByRole('button', { name: 'Zatvori' }).click();
+    await expect(note).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Nedeljni paket', exact: true })).toBeVisible();
+    await expect(note).toHaveCount(0);
+    await noHorizontalScroll(page);
+  });
+
+  test('how it works shows five steps and leads to the menu', async ({ page }) => {
+    await page.goto(`${URLS.website}/how-it-works`);
+    await expect(page.getByRole('heading', { level: 1, name: 'Kako funkcioniše' })).toBeVisible();
+    await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(5);
+    await noHorizontalScroll(page);
+    await page.getByRole('link', { name: 'Pogledaj meni' }).click();
+    await expect(page).toHaveURL(/\/weekly-menu$/);
+  });
+
+  test('allergens: marked ones leave fewer dishes, the policy stays below', async ({ page }) => {
+    await page.goto(`${URLS.website}/allergens`);
+    await page.waitForLoadState('networkidle');
+    const check = page.getByRole('region', { name: 'Šta ne smeš da jedeš?' });
+    const count = async () => Number(await check.getByRole('status').locator('strong').innerText());
+    const all = await count();
+    await check.getByRole('button', { name: 'mleko' }).click();
+    await expect.poll(count).toBeLessThan(all);
+    await check.getByRole('button', { name: 'Poništi izbor' }).click();
+    await expect.poll(count).toBe(all);
+    await expect(page.getByText('ne potvrda da je jelo bezbedno')).toBeVisible();
+    await expect(
+      page.getByRole('region', { name: 'Kako postupamo sa alergenima' }).getByText(/^Verzija/),
+    ).toBeVisible();
+    await noHorizontalScroll(page);
+  });
+
+  test('food safety shows the published sections and leads to the allergens', async ({ page }) => {
+    await page.goto(`${URLS.website}/food-safety`);
+    await expect(page.getByRole('heading', { level: 1, name: 'Hrana i bezbednost' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Sledljivost' })).toBeVisible();
+    await noHorizontalScroll(page);
+    await page.getByRole('link', { name: 'Proveri alergene' }).click();
+    await expect(page).toHaveURL(/\/allergens$/);
+  });
+
+  test('delivery areas: the map says whether we deliver under the pin', async ({ page }) => {
+    await page.goto(`${URLS.website}/delivery-areas`);
+    await expect(page.getByText('Dostavljamo na ovu lokaciju')).toBeVisible();
+    const map = page.getByRole('group', { name: 'Mapa zona dostave' });
+    // The seeded database has one zone; `pnpm db:delivery` adds the outer one with a surcharge.
+    await expect(map.locator('.fp-zone:not(.fp-zone-extra)')).toHaveCount(1);
+    if (await map.locator('.fp-zone-extra').count())
+      await expect(page.getByText('Preko 5 km: cena može biti veća')).toBeVisible();
+    await noHorizontalScroll(page);
+    // The map also moves with the arrow keys.
+    await map.locator('.leaflet-container').focus();
+    await expect(async () => {
+      await page.keyboard.press('ArrowUp');
+      await expect(page.getByText('Ovde još ne dostavljamo')).toBeVisible({ timeout: 700 });
+    }).toPass();
+    await expect(page.getByRole('link', { name: 'Javi nam gde da dođemo' })).toBeVisible();
+  });
+
+  test('delivery areas: a typed address moves the map', async ({ page }) => {
+    let areas = 0;
+    await page.route('**/v1/public/address-search*', async (route) => {
+      areas += 1;
+      const response = await route.fetch();
+      const far = { street: 'Daleka', houseNumber: '1', postalCode: null, district: null };
+      await route.fulfill({
+        response,
+        status: 200,
+        contentType: 'application/json',
+        json: areas === 1 ? [] : [{ ...far, lat: 43.2, lng: 21.9 }],
+      });
+    });
+    await page.goto(`${URLS.website}/delivery-areas`);
+    await expect(page.getByText('Dostavljamo na ovu lokaciju')).toBeVisible();
+    await page.getByLabel('Ulica i broj').fill('nema je');
+    await page.getByRole('button', { name: 'Pronađi' }).click();
+    await expect(page.getByText(/Nismo našli tu adresu/)).toBeVisible();
+    await page.getByLabel('Ulica i broj').fill('Daleka 1');
+    await page.getByRole('button', { name: 'Pronađi' }).click();
+    await expect(page.getByText(/Našli smo: Daleka 1/)).toBeVisible();
+    await expect(page.getByText('Ovde još ne dostavljamo')).toBeVisible();
+    await noHorizontalScroll(page);
+  });
+
+  test('questions: search ignores Serbian letters and an answer opens', async ({ page }) => {
+    await page.goto(`${URLS.website}/faq`);
+    await page.waitForLoadState('networkidle');
+    const search = page.getByRole('searchbox', { name: 'Pretraži pitanja' });
+    await search.fill('placanje');
+    await expect(page.getByRole('region', { name: 'Plaćanje', exact: true })).toBeVisible();
+    // Exact: the cookie notice is a region with "privatnost" in its name.
+    await expect(page.getByRole('region', { name: 'Privatnost', exact: true })).toHaveCount(0);
+    await page.getByText('Kako mogu da platim?').click();
+    await expect(page.getByText(/^Karticom ili IPS-om/)).toBeVisible();
+    await search.fill('xyzxyz');
+    await expect(page.getByText('Nema pitanja za ovu pretragu.')).toBeVisible();
     await noHorizontalScroll(page);
   });
 
@@ -101,10 +233,10 @@ test.describe('pricing and menus (admin)', () => {
       .click();
     await expect(page.getByRole('heading', { name: 'Dani rotacije' })).toBeVisible();
     await page.goto(`${URLS.admin}/kitchen-safety`);
-    await expect(page.getByRole('heading', { name: 'Matrica unakrsnog kontakta' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Unakrsni kontakt' })).toBeVisible();
     await expect(page.getByText('Bez potvrđene kontrole').first()).toBeVisible();
-    await page.goto(`${URLS.admin}/delivery-settings`);
-    await expect(page.getByRole('heading', { name: 'Periodi i termini' })).toBeVisible();
+    await page.goto(`${URLS.admin}/delivery-settings/windows`);
+    await expect(page.getByRole('table', { name: 'Periodi i termini dostave' })).toBeVisible();
     await page.goto(`${URLS.admin}/packages`);
     await expect(page.getByRole('table', { name: 'Paketi' })).toContainText('Celodnevni paket');
     await page.goto(`${URLS.admin}/costs`);
@@ -159,6 +291,45 @@ test.describe('pricing and menus (admin)', () => {
     await page.getByRole('button', { name: 'Obriši', exact: true }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Obriši' }).click();
     await expect(page).toHaveURL(/\/menus$/);
+  });
+
+  test('create and edit open in a dialog, from the button next to the title', async ({ page }) => {
+    await staffLogin(page, 'admin@fitpack.test');
+    for (const [path, button, title] of [
+      ['content/faq', 'Novo pitanje', 'Novo pitanje'],
+      ['packages', 'Novi paket', 'Novi paket'],
+      ['drivers/vehicles', 'Novo vozilo', 'Novo vozilo'],
+      ['settings/kitchens', 'Nova kuhinja', 'Nova kuhinja'],
+      ['costs', 'Nove pretpostavke', 'Nove pretpostavke'],
+    ] as const) {
+      await page.goto(`${URLS.admin}/${path}`);
+      // The slot on the right of the title (`PageHeader`).
+      await page
+        .locator('[data-page-actions]')
+        .getByRole('button', { name: button, exact: true })
+        .click();
+      const dialog = page.getByRole('dialog', { name: title });
+      await expect(dialog).toBeVisible();
+      await dialog.getByRole('button', { name: 'Otkaži' }).click();
+      await expect(dialog).toBeHidden();
+    }
+    // A whole round trip: create, edit and delete a question.
+    const question = `E2E pitanje ${Date.now().toString(36)}?`;
+    await page.goto(`${URLS.admin}/content/faq`);
+    await page.getByRole('button', { name: 'Novo pitanje' }).click();
+    const form = page.getByRole('dialog', { name: 'Novo pitanje' });
+    await form.getByLabel('Pitanje').fill(question);
+    await form.getByLabel('Odgovor').fill('Privremeni odgovor.');
+    await form.getByRole('button', { name: 'Sačuvaj' }).click();
+    const row = page.getByRole('row', { name: new RegExp(question.slice(0, -1)) });
+    await expect(row).toContainText('Nacrt');
+    await row.getByRole('button', { name: 'Uredi' }).click();
+    const edit = page.getByRole('dialog', { name: 'Uredi pitanje' });
+    await expect(edit.getByLabel('Odgovor')).toHaveValue('Privremeni odgovor.');
+    await edit.getByRole('button', { name: 'Otkaži' }).click();
+    await row.getByRole('button', { name: 'Obriši' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Obriši' }).click();
+    await expect(row).toHaveCount(0);
   });
 
   test('kitchen staff cannot see price books in the navigation they lack', async ({ page }) => {

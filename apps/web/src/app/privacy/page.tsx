@@ -1,22 +1,21 @@
-import type { Metadata, Route } from 'next';
 import { LegalArticle } from '@/components/custom/legal-article';
 import { PageContainer } from '@/components/custom/page-container';
+import { getLocale, pageMetadata } from '@/lib/i18n/server';
 import { getActiveLegal } from '@/lib/legal';
 
-export const metadata: Metadata = {
-  title: 'Politika privatnosti',
-  description: 'Koje podatke obrađujemo i zašto.',
-  alternates: { canonical: '/privacy' },
+const META = {
+  sr: { title: 'Politika privatnosti', description: 'Koje podatke obrađujemo i zašto.' },
+  en: { title: 'Privacy policy', description: 'Which data we process and why.' },
 };
 
-export const revalidate = 60;
+export const generateMetadata = () => pageMetadata('/privacy', META);
 
 const Page = async () => (
   <PageContainer>
     <LegalArticle
       document={await getActiveLegal('privacy')}
-      fallbackTitle="Politika privatnosti"
-      historyHref={'/legal/privacy/versions' as Route}
+      fallbackTitle={META[await getLocale()].title}
+      historyHref="/legal/privacy/versions"
     />
   </PageContainer>
 );

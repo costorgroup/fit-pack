@@ -6,4 +6,6 @@ export type TCmsArticleProps = {
   fallbackTitle: string;
   /** Version and publication line (off for generated pages such as contact). */
   showMeta?: boolean;
+  /** Off when the page around it already has the title. */
+  showTitle?: boolean;
 };
