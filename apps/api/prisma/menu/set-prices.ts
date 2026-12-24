@@ -3,6 +3,7 @@
 // Needs the real menu (`pnpm db:menu`). A book with this name is published only once.
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../src/generated/prisma/client.js';
+import { pgPoolConfig } from '../../src/database/pg-pool-config.js';
 import { AuditService } from '../../src/modules/audit/audit.service.js';
 import { CALORIE_TIERS } from '../../src/modules/catalog/calc/calorie-levels.js';
 import { mealDays } from '../../src/modules/pricing/calc/duration.js';
@@ -13,7 +14,7 @@ import { PriceBooksService } from '../../src/modules/pricing/price-books.service
 import { COSTS, PRICE_LIST } from './price-list.js';
 
 const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  adapter: new PrismaPg(pgPoolConfig(process.env.DATABASE_URL!, process.env.DATABASE_CA_CERT)),
 });
 
 const main = async () => {

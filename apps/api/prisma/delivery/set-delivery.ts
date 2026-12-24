@@ -4,6 +4,7 @@
 // again. Existing subscriptions keep their delivery mode and window.
 import { PrismaPg } from '@prisma/adapter-pg';
 import { type Prisma, PrismaClient } from '../../src/generated/prisma/client.js';
+import { pgPoolConfig } from '../../src/database/pg-pool-config.js';
 import { AuditService } from '../../src/modules/audit/audit.service.js';
 import { boundingBox, circleZone, type TPolygon } from '../../src/modules/geography/geo.js';
 import { MarginService } from '../../src/modules/pricing/margin.service.js';
@@ -13,7 +14,7 @@ import {
 } from '../../src/modules/pricing/price-books.service.js';
 
 const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  adapter: new PrismaPg(pgPoolConfig(process.env.DATABASE_URL!, process.env.DATABASE_CA_CERT)),
 });
 
 const INNER_KM = 5;
