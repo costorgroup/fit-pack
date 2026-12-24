@@ -1,3 +1,4 @@
+import { BRAND_COLORS, LOGO_MARK_PARTS, LOGO_WORDMARK_PATHS, logoViewBox } from '@fitpack/theme';
 import { SBox, SGround, SKm, SVan, SWheel } from './scene-styles';
 
 const COLORS = {
@@ -98,9 +99,18 @@ export const Route = () => (
       <path d="M1144 223h14q3 0 5 3l11 19h-30Z" fill="#17383a" />
       <path d="M1022 256h165v18H1022Z" fill="#01a07e" />
       <path d="M1181 250h6v9h-6Z" fill="#ffd97a" />
-      <text x="1078" y="237" textAnchor="middle" fill="#00483a" fontSize="25" fontWeight="700">
-        fitpack
-      </text>
+      <svg x="1030" y="204" width="98" height="46" viewBox={logoViewBox('lockup')}>
+        {LOGO_MARK_PARTS.map(({ role, d }) => (
+          <path
+            key={d}
+            d={d}
+            fill={role === 'outline' ? BRAND_COLORS.emerald : BRAND_COLORS.deep}
+          />
+        ))}
+        {LOGO_WORDMARK_PATHS.map((d) => (
+          <path key={d} d={d} fill={BRAND_COLORS.deep} />
+        ))}
+      </svg>
       {[1054, 1154].map((x) => (
         <SWheel key={x}>
           <circle cx={x} cy="275" r="15" fill="#101a1a" />
