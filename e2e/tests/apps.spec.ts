@@ -56,6 +56,13 @@ test.describe('website', () => {
     expect(balanced).not.toBe('');
     await dishes.getByText('Vegansko', { exact: true }).click();
     await expect.poll(titles).not.toBe(balanced);
+    const compare = page.getByRole('table', { name: 'Kuvaš ili jedeš uz nas?' });
+    await expect(compare.getByRole('columnheader')).toHaveText([
+      'Šta poredimo',
+      'Kod kuće',
+      'FitPack',
+    ]);
+    await expect(compare.getByRole('row')).toHaveCount(6);
     const packages = page.getByRole('region', { name: 'Koliko dana jedeš uz nas?' });
     const perDay = async () =>
       Number((await packages.locator('strong').textContent())!.replace(/\D/g, ''));

@@ -14,6 +14,7 @@ export const TEXT = defineText({
     },
     compare: {
       title: 'Kuvaš ili jedeš uz nas?',
+      topic: 'Šta poredimo',
       home: 'Kod kuće',
       rows: [
         {
@@ -104,6 +105,7 @@ export const TEXT = defineText({
     },
     compare: {
       title: 'Cook or eat with us?',
+      topic: 'What we compare',
       home: 'At home',
       rows: [
         {

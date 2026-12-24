@@ -192,60 +192,83 @@ export const SCompare = styled.div`
   }
 `;
 
-export const SRows = styled.ul`
-  padding: 0;
-  list-style: none;
-`;
-
-export const SRow = styled.li`
-  display: grid;
-  gap: ${({ theme }) => theme.spacing[2]} ${({ theme }) => theme.spacing[6]};
-  padding: ${({ theme }) => theme.spacing[5]} 0;
-  border-top: 1px solid ${({ theme }) => theme.colors.border.subtle};
-  &:first-of-type {
-    border-top: 0;
-    padding-top: 0;
+/** Ours is the tinted last column. On a phone the topic is a line of its own above both texts. */
+export const STable = styled.table`
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+  line-height: 1.5;
+  ${onScroll(rise, 'entry 0% entry 40%')}
+  tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  ${onScroll(rise, 'entry 0% entry 100%')}
-  h3 {
+  th,
+  td {
+    padding: ${({ theme }) => theme.spacing[3]};
+    vertical-align: top;
+  }
+  thead th {
     font-size: ${({ theme }) => theme.typography.sizes.lg};
+    color: ${({ theme }) => theme.colors.text.secondary};
+    &:first-of-type span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    &:first-of-type {
+      position: absolute;
+      padding: 0;
+    }
+    &:last-of-type {
+      border-radius: 20px 20px 0 0;
+      background: ${({ theme }) => theme.colors.accent.solid};
+      color: ${({ theme }) => theme.colors.accent.onSolid};
+    }
+  }
+  tbody th {
+    grid-column: 1 / -1;
+    padding: ${({ theme }) => theme.spacing[4]} ${({ theme }) => theme.spacing[3]} 0;
+    border-top: 1px solid ${({ theme }) => theme.colors.border.subtle};
+    /* The tint of our column runs on behind the topic line. */
+    background: linear-gradient(
+      90deg,
+      transparent 50%,
+      ${({ theme }) => theme.colors.accent.soft} 50%
+    );
+  }
+  tbody td {
+    color: ${({ theme }) => theme.colors.text.secondary};
+    &:last-of-type {
+      background: ${({ theme }) => theme.colors.accent.soft};
+      color: ${({ theme }) => theme.colors.text.primary};
+    }
+  }
+  tbody tr:last-of-type td:last-of-type {
+    border-radius: 0 0 20px 20px;
   }
   ${({ theme }) => theme.media.md} {
-    grid-template-columns: 110px minmax(0, 1fr) minmax(0, 1.25fr);
-  }
-`;
-
-const point = css`
-  display: grid;
-  grid-template-columns: 26px minmax(0, 1fr);
-  gap: 10px;
-  line-height: 1.5;
-  svg {
-    width: 26px;
-    height: 26px;
-    padding: 5px;
-    border-radius: 50%;
-    stroke-width: 2.6;
-  }
-  strong {
-    display: block;
-  }
-`;
-
-export const SHome = styled.p`
-  ${point}
-  color: ${({ theme }) => theme.colors.text.secondary};
-  svg {
-    background: ${({ theme }) => theme.colors.surface.secondary};
-  }
-`;
-
-export const SOurs = styled.p`
-  ${point}
-  color: ${({ theme }) => theme.colors.text.primary};
-  svg {
-    background: ${({ theme }) => theme.colors.accent.solid};
-    color: ${({ theme }) => theme.colors.accent.onSolid};
+    tr {
+      grid-template-columns: 130px minmax(0, 1fr) minmax(0, 1.2fr);
+    }
+    th,
+    td {
+      padding: ${({ theme }) => theme.spacing[4]} ${({ theme }) => theme.spacing[5]};
+    }
+    thead th:first-of-type {
+      position: static;
+    }
+    tbody th {
+      grid-column: auto;
+      padding: ${({ theme }) => theme.spacing[4]} 0;
+      background: none;
+    }
+    tbody td {
+      border-top: 1px solid ${({ theme }) => theme.colors.border.subtle};
+    }
   }
 `;
 
