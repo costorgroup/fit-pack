@@ -84,6 +84,8 @@ beforeAll(async () => {
   prisma = app.get(PrismaService);
   admin = await helpers.staff(['SUPER_ADMIN']);
   editor = await helpers.staff(['CONTENT_EDITOR']);
+  // An empty test database has nothing published yet (the test seed leaves that to the tests).
+  if ((await draft()).publishedNumber === null) await publishNow();
 });
 
 afterAll(async () => {
