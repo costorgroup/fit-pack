@@ -11,6 +11,7 @@ import {
   SDawn,
   SDay,
   SDistance,
+  SFill,
   SMarker,
   SMoon,
   SNight,
@@ -20,6 +21,7 @@ import {
   SStars,
   SSun,
   STrack,
+  SZone,
 } from './scene-styles';
 import { SHead, SInner, SSection, SZoneLink } from './styles';
 import type { TDeliveryProps } from './types';
@@ -80,15 +82,16 @@ export const HomeDelivery = ({ windows, zones }: TDeliveryProps) => {
             </SScene>
           )}
           <SInner>
-            <SDistance $hasOuterZone={hasOuterZone}>
+            <SDistance>
+              <SFill $hasOuterZone={hasOuterZone} aria-hidden="true" />
               <SMarker aria-hidden="true" />
-              <p>
+              <SZone $zone={hasOuterZone ? 'inner' : 'only'}>
                 <strong>{text.near[0]}</strong> {text.near[1]}
-              </p>
+              </SZone>
               {hasOuterZone && (
-                <p>
+                <SZone $zone="outer">
                   <strong>{text.far[0]}</strong> {text.far[1]}
-                </p>
+                </SZone>
               )}
               <SZoneLink href={href(routes.deliveryAreas)}>{text.map}</SZoneLink>
             </SDistance>

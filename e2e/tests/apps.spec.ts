@@ -102,9 +102,15 @@ test.describe('website', () => {
       km.evaluate((el) => getComputedStyle(el).getPropertyValue('--fp-km').trim());
     await expect.poll(() => dayAt(0.3)).toBe(0);
     await expect.poll(shownKm).toBe('3');
+    // Below the scale only the zone the van is in.
+    const inner = delivery.locator('p', { hasText: 'Zona A (0–5 km)' });
+    const outer = delivery.locator('p', { hasText: 'Zona B (5–10 km)' });
+    await expect(inner).toHaveCSS('opacity', '1');
+    await expect(outer).toHaveCSS('opacity', '0');
     await expect.poll(() => dayAt(0.9)).toBe(1);
     await expect.poll(shownKm).toBe('10');
-    await expect(delivery.getByText('Zona A (0–5 km)')).toBeVisible();
+    await expect(inner).toHaveCSS('opacity', '0');
+    await expect(outer).toHaveCSS('opacity', '1');
     await expect(delivery.getByRole('link', { name: 'Proveri svoju adresu' })).toBeVisible();
     // With reduced motion both parts of the day simply stand next to each other.
     await page.emulateMedia({ reducedMotion: 'reduce' });

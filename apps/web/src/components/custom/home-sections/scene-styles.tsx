@@ -18,6 +18,9 @@ const during = (animation: Keyframes, from = 0, to = 100) => css`
   animation-range: contain ${from}% contain ${to}%;
 `;
 
+/** The outer zone, from 5 to 10 km. */
+const OUTER_COLOR = '#f2b91d';
+
 const appear = keyframes`from { opacity: 0; } to { opacity: 1; }`;
 const vanish = keyframes`from { opacity: 1; } to { opacity: 0; }`;
 const setDown = keyframes`from { transform: none; } to { transform: translateY(90cqh); }`;
@@ -46,6 +49,9 @@ const drive = round(
 const spin = round((km) => `transform: rotate(${km * 547}deg);`);
 const count = round((km) => `--fp-km: ${km};`);
 const measure = round((km) => `left: ${km * 10}%;`);
+const fill = round((km) => `clip-path: inset(0 ${100 - km * 10}% 0 0);`);
+/** The point of the scene where the van passes 5 km and the outer zone begins. */
+const BORDER = GO + ((END - GO) * (5 - 3)) / (10 - 3);
 /** On a phone the street is wider than the screen and moves along with the van. */
 const pan = keyframes`
   0%, ${GO}% { transform: none; }
@@ -298,8 +304,11 @@ export const SBox = styled.g<{ $delivery: 'evening' | 'morning' }>`
     )}
 `;
 
-/** The road as a scale from 0 to 10 km, in the colours of the map with the zones. */
-export const SDistance = styled.div<{ $hasOuterZone: boolean }>`
+/**
+ * The road as a scale from 0 to 10 km. It fills up behind the van, green and then yellow like the
+ * map with the zones, and only the zone the van is in is named below. Standing still: both zones.
+ */
+export const SDistance = styled.div`
   position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -313,17 +322,7 @@ export const SDistance = styled.div<{ $hasOuterZone: boolean }>`
     left: 0;
     height: 8px;
     border-radius: 4px;
-    background: ${({ theme, $hasOuterZone }) =>
-      $hasOuterZone
-        ? `linear-gradient(90deg, ${theme.colors.accent.strong} 50%, #f2b91d 50%)`
-        : theme.colors.accent.strong};
-  }
-  p {
-    color: ${({ theme }) => theme.colors.text.secondary};
-  }
-  strong {
-    display: block;
-    color: ${({ theme }) => theme.colors.text.primary};
+    background: ${({ theme }) => theme.colors.border.subtle};
   }
   a {
     grid-column: 1 / -1;
@@ -338,6 +337,40 @@ export const SDistance = styled.div<{ $hasOuterZone: boolean }>`
       right: 0;
     }
   }
+`;
+
+export const SFill = styled.i<{ $hasOuterZone: boolean }>`
+  position: absolute;
+  top: 6px;
+  right: 0;
+  left: 0;
+  height: 8px;
+  border-radius: 4px;
+  background: ${({ theme, $hasOuterZone }) =>
+    $hasOuterZone
+      ? `linear-gradient(90deg, ${theme.colors.accent.strong} 50%, ${OUTER_COLOR} 50%)`
+      : theme.colors.accent.strong};
+  ${scene(during(fill))}
+`;
+
+export const SZone = styled.p<{ $zone: 'only' | 'inner' | 'outer' }>`
+  color: ${({ theme }) => theme.colors.text.secondary};
+  strong {
+    display: block;
+    width: fit-content;
+    margin-bottom: 4px;
+    padding: 2px 12px;
+    border-radius: ${({ theme }) => theme.radii.full};
+    background: ${({ theme, $zone }) =>
+      $zone === 'outer' ? OUTER_COLOR : theme.colors.accent.solid};
+    color: ${({ theme, $zone }) => ($zone === 'outer' ? '#2b2000' : theme.colors.accent.onSolid)};
+  }
+  ${({ $zone }) =>
+    scene(css`
+      grid-area: 1 / 1 / 2 / -1;
+      ${$zone === 'inner' && during(vanish, BORDER - 0.5, BORDER)}
+      ${$zone === 'outer' && during(appear, BORDER, BORDER + 0.5)}
+    `)}
 `;
 
 export const SMarker = styled.i`
