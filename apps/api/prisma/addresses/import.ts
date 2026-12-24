@@ -1,14 +1,10 @@
 /* eslint-disable no-console -- a command-line script reports to the terminal */
 // Address suggestions (ADR 047): `pnpm db:addresses [city-slug]` replaces the streets and house
 // numbers of a city with the current ones from OpenStreetMap. Safe to run again; takes a minute.
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../../src/generated/prisma/client.js';
-import { pgPoolConfig } from '../../src/database/pg-pool-config.js';
 import { groupAddresses, type TMapElement } from './group.js';
+import { scriptClient } from '../script-client.js';
 
-const prisma = new PrismaClient({
-  adapter: new PrismaPg(pgPoolConfig(process.env.DATABASE_URL!, process.env.DATABASE_CA_CERT)),
-});
+const prisma = scriptClient();
 
 const SERVER = process.env.OVERPASS_URL ?? 'https://overpass-api.de/api/interpreter';
 const CHUNK = 5_000;

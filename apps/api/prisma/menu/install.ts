@@ -3,9 +3,6 @@
 // reports). Safe to run again: existing recipes stay, changed prices become new price rows.
 import { resolve } from 'node:path';
 import { existsSync, readFileSync } from 'node:fs';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../../src/generated/prisma/client.js';
-import { pgPoolConfig } from '../../src/database/pg-pool-config.js';
 import { addDays, fromDbDate, localDateOf } from '../../src/common/time/local-date.js';
 import { DISHES_EN } from '../english/dishes.js';
 import { AuditService } from '../../src/modules/audit/audit.service.js';
@@ -25,6 +22,7 @@ import {
 import { holdingHours, ROTATION, ROTATION_DAYS } from './plan.js';
 import { macros, programsOf } from './programs.js';
 import { RECIPES, type TMenuRecipe } from './recipes.js';
+import { scriptClient } from '../script-client.js';
 
 const BATCH = 10;
 const MENU_NAME = 'Jelovnik po ishranama (14 dana, ponavlja se)';
@@ -116,9 +114,7 @@ const TILES: TIngredientKey[] = [
 ];
 
 const dryRun = process.argv.includes('--dry-run');
-const prisma = new PrismaClient({
-  adapter: new PrismaPg(pgPoolConfig(process.env.DATABASE_URL!, process.env.DATABASE_CA_CERT)),
-});
+const prisma = scriptClient();
 const sku = (key: string) => `NAM-${key.replaceAll('_', '-')}`;
 const net = (price: number, vat: number) => price / (1 + vat / 100);
 
@@ -536,7 +532,7 @@ const main = async () => {
   const packaging = await installPackaging(suppliers);
   const versions = await installRecipes(ingredients, packaging);
   for (const kitchen of await prisma.kitchen.findMany({
-    where: { name: { startsWith: 'DEMO' }, city: { isActive: true } },
+    where: { isActive: true, city: { isActive: true } },
   })) {
     await prepareKitchen(kitchen.id, versions);
     console.log(kitchen.name, 'menu from', await installMenu(kitchen.id, versions));

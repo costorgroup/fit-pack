@@ -23,6 +23,7 @@
     "db:migrate": "pnpm --filter @fitpack/api db:migrate",
     "db:migrate:deploy": "pnpm --filter @fitpack/api db:migrate:deploy",
     "db:seed": "pnpm --filter @fitpack/api db:seed",
+    "db:setup": "pnpm --filter @fitpack/api db:setup",
     "db:menu": "pnpm --filter @fitpack/api db:menu",
     "db:prices": "pnpm --filter @fitpack/api db:prices",
     "db:delivery": "pnpm --filter @fitpack/api db:delivery",

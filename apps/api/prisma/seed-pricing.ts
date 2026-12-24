@@ -240,6 +240,53 @@ const demoPriceRows = async (
   return rows;
 };
 
+/** Delivery modes with their periods and first windows; returns the meal slots by code. */
+export const seedDeliveryModes = async (prisma: PrismaClient, serviceAreaId: string) => {
+  const slots = new Map((await prisma.mealSlot.findMany()).map((s) => [s.code, s]));
+
+  for (const m of MODES) {
+    await prisma.deliveryModeSetting.upsert({
+      where: { serviceAreaId_mode: { serviceAreaId, mode: m.mode } },
+      update: {},
+      create: {
+        serviceAreaId,
+        mode: m.mode,
+        isEnabled: true,
+        minHoldingHours: m.minHoldingHours,
+        orderLeadHours: m.orderLeadHours,
+        description: m.description,
+        storageNote: m.storageNote,
+      },
+    });
+    for (const [i, p] of m.periods.entries()) {
+      const exists = await prisma.deliveryPeriod.findUnique({
+        where: { serviceAreaId_mode_code: { serviceAreaId, mode: m.mode, code: p.code } },
+      });
+      if (exists) continue;
+      await prisma.deliveryPeriod.create({
+        data: {
+          serviceAreaId,
+          mode: m.mode,
+          code: p.code,
+          name: p.name,
+          sortOrder: (i + 1) * 10,
+          slots: { create: p.slots.map((code) => ({ mealSlotId: slots.get(code)!.id })) },
+          windows: {
+            create: p.windows.map(([start, end, offset]) => ({
+              startMinute: start!,
+              endMinute: end!,
+              dayOffset: offset ?? m.dayOffset,
+              weekdays: ALL_DAYS,
+              maxStops: 500,
+            })),
+          },
+        },
+      });
+    }
+  }
+  return slots;
+};
+
 export const seedPricing = async (prisma: PrismaClient) => {
   const city = await prisma.city.findUniqueOrThrow({ where: { slug: 'kragujevac' } });
   const area = await prisma.serviceArea.findFirstOrThrow({
@@ -307,48 +354,7 @@ export const seedPricing = async (prisma: PrismaClient) => {
     }
   }
 
-  const slots = new Map((await prisma.mealSlot.findMany()).map((s) => [s.code, s]));
-
-  for (const m of MODES) {
-    await prisma.deliveryModeSetting.upsert({
-      where: { serviceAreaId_mode: { serviceAreaId: area.id, mode: m.mode } },
-      update: {},
-      create: {
-        serviceAreaId: area.id,
-        mode: m.mode,
-        isEnabled: true,
-        minHoldingHours: m.minHoldingHours,
-        orderLeadHours: m.orderLeadHours,
-        description: m.description,
-        storageNote: m.storageNote,
-      },
-    });
-    for (const [i, p] of m.periods.entries()) {
-      const exists = await prisma.deliveryPeriod.findUnique({
-        where: { serviceAreaId_mode_code: { serviceAreaId: area.id, mode: m.mode, code: p.code } },
-      });
-      if (exists) continue;
-      await prisma.deliveryPeriod.create({
-        data: {
-          serviceAreaId: area.id,
-          mode: m.mode,
-          code: p.code,
-          name: p.name,
-          sortOrder: (i + 1) * 10,
-          slots: { create: p.slots.map((code) => ({ mealSlotId: slots.get(code)!.id })) },
-          windows: {
-            create: p.windows.map(([start, end, offset]) => ({
-              startMinute: start!,
-              endMinute: end!,
-              dayOffset: offset ?? m.dayOffset,
-              weekdays: ALL_DAYS,
-              maxStops: 500,
-            })),
-          },
-        },
-      });
-    }
-  }
+  const slots = await seedDeliveryModes(prisma, area.id);
 
   // Programs, packages and durations on offer come from the migrations (ADR 029, ADR 038).
 

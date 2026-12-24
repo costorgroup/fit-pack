@@ -43,17 +43,22 @@ const PACKAGING_QTY: Record<string, string> = {
   'DEMO-CUP-120': '300',
 };
 
-export const seedKitchen = async (prisma: PrismaClient) => {
-  const kitchen = await prisma.kitchen.findFirstOrThrow({ where: { name: 'DEMO kuhinja' } });
+export const seedStorage = async (prisma: PrismaClient, kitchenId: string) => {
   const locations = new Map<string, string>();
   for (const l of LOCATIONS) {
     const row = await prisma.storageLocation.upsert({
-      where: { kitchenId_code: { kitchenId: kitchen.id, code: l.code } },
-      create: { kitchenId: kitchen.id, ...l },
+      where: { kitchenId_code: { kitchenId, code: l.code } },
+      create: { kitchenId, ...l },
       update: {},
     });
     locations.set(l.code, row.id);
   }
+  return locations;
+};
+
+export const seedKitchen = async (prisma: PrismaClient) => {
+  const kitchen = await prisma.kitchen.findFirstOrThrow({ where: { name: 'DEMO kuhinja' } });
+  const locations = await seedStorage(prisma, kitchen.id);
   if (await prisma.stockLot.findFirst({ where: { kitchenId: kitchen.id } })) return;
 
   const now = new Date();

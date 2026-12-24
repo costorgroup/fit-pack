@@ -1,9 +1,6 @@
 /* eslint-disable no-console -- a command-line script reports to the terminal */
 // Publishes the price list of ADR 040 for one city: `pnpm db:prices [city-slug]`.
 // Needs the real menu (`pnpm db:menu`). A book with this name is published only once.
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../../src/generated/prisma/client.js';
-import { pgPoolConfig } from '../../src/database/pg-pool-config.js';
 import { AuditService } from '../../src/modules/audit/audit.service.js';
 import { CALORIE_TIERS } from '../../src/modules/catalog/calc/calorie-levels.js';
 import { mealDays } from '../../src/modules/pricing/calc/duration.js';
@@ -12,10 +9,9 @@ import { MODE_ORDER, OFFERED_DAYS } from '../../src/modules/pricing/labels.js';
 import { MarginService } from '../../src/modules/pricing/margin.service.js';
 import { PriceBooksService } from '../../src/modules/pricing/price-books.service.js';
 import { COSTS, PRICE_LIST } from './price-list.js';
+import { scriptClient } from '../script-client.js';
 
-const prisma = new PrismaClient({
-  adapter: new PrismaPg(pgPoolConfig(process.env.DATABASE_URL!, process.env.DATABASE_CA_CERT)),
-});
+const prisma = scriptClient();
 
 const main = async () => {
   const city = await prisma.city.findUniqueOrThrow({

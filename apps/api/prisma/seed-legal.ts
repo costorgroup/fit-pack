@@ -250,7 +250,7 @@ export const seedLegal = async (prisma: PrismaClient, options: { publishConsent:
       categoryVersions: nextCategoryVersions({}, snapshot, []),
       materialKeys: [],
       changeSummary:
-        'Početna revizija iz razvojnog seed-a: samo neophodne tehnologije. Pre pokretanja proveriti sa advokatom.',
+        'Početna revizija: samo neophodne tehnologije. Pre pokretanja proveriti sa advokatom.',
       publishedById: publisher.id,
     },
   });

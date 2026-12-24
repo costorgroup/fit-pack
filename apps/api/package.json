@@ -15,6 +15,7 @@
     "db:migrate": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
+    "db:setup": "tsx prisma/setup/run.ts",
     "db:menu": "tsx prisma/menu/install.ts",
     "db:prices": "tsx prisma/menu/set-prices.ts",
     "db:delivery": "tsx prisma/delivery/set-delivery.ts",

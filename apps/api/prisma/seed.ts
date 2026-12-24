@@ -5,7 +5,6 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { Prisma, PrismaClient } from '../src/generated/prisma/client.js';
 import { pgPoolConfig } from '../src/database/pg-pool-config.js';
 import { boundingBox, parseZoneGeometry } from '../src/modules/geography/geo.js';
-import { PERMISSIONS, ROLES } from '../src/modules/rbac/catalog.js';
 import { seedCatalog } from './seed-catalog.js';
 import { seedCheckout } from './seed-checkout.js';
 import { seedContent } from './seed-content.js';
@@ -13,6 +12,7 @@ import { seedDelivery } from './seed-delivery.js';
 import { seedKitchen } from './seed-kitchen.js';
 import { seedLegal } from './seed-legal.js';
 import { seedPricing } from './seed-pricing.js';
+import { seedBrand, seedRbac } from './setup/base.js';
 
 if (process.env.NODE_ENV === 'production') {
   throw new Error('Refusing to seed a production database.');
@@ -40,30 +40,6 @@ const DEMO_ZONE = parseZoneGeometry({
     ],
   ],
 });
-
-const seedRbac = async () => {
-  for (const [code, description] of Object.entries(PERMISSIONS)) {
-    await prisma.permission.upsert({
-      where: { code },
-      update: { description },
-      create: { code, description },
-    });
-  }
-  const permissions = await prisma.permission.findMany();
-  const byCode = new Map(permissions.map((p) => [p.code, p.id]));
-  for (const [code, role] of Object.entries(ROLES)) {
-    const saved = await prisma.role.upsert({
-      where: { code },
-      update: { name: role.name, description: role.description, isStaff: role.isStaff },
-      create: { code, name: role.name, description: role.description, isStaff: role.isStaff },
-    });
-    // Development seed keeps the default mapping exact.
-    await prisma.rolePermission.deleteMany({ where: { roleId: saved.id } });
-    await prisma.rolePermission.createMany({
-      data: role.permissions.map((p) => ({ roleId: saved.id, permissionId: byCode.get(p)! })),
-    });
-  }
-};
 
 const seedGeography = async () => {
   const city = await prisma.city.upsert({
@@ -153,13 +129,12 @@ const seedUsers = async () => {
   }
 };
 
+const demoKitchenId = async () =>
+  (await prisma.kitchen.findFirstOrThrow({ where: { name: 'DEMO kuhinja' } })).id;
+
 const main = async () => {
-  await prisma.publicBrandSetting.upsert({
-    where: { key: 'default' },
-    update: {},
-    create: { key: 'default', companyName: 'FitPack', accentHex: '#01A07E' },
-  });
-  await seedRbac();
+  await seedBrand(prisma);
+  await seedRbac(prisma);
   await seedGeography();
   await seedUsers();
   // `pnpm db:menu` replaces the demo recipes, menu and prices (ADR 039); do not bring them back.
@@ -168,7 +143,7 @@ const main = async () => {
     await seedCatalog(prisma);
     await seedPricing(prisma);
   }
-  await seedCheckout(prisma);
+  await seedCheckout(prisma, await demoKitchenId());
   await seedKitchen(prisma);
   await seedDelivery(prisma);
   await seedContent(prisma);

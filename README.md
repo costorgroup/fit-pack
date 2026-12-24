@@ -55,6 +55,8 @@ pnpm dev:stop         # stops dev servers left over from an earlier run
 
    The seeded "DEMO zona — centar" covers central Kragujevac; pins outside it are refused.
 
+   A database without any demo data: `pnpm db:setup` on a new, empty database (ADR 048).
+
 4. Catalog (admin → Katalog / Nabavka): demo ingredients, suppliers and three approved demo
    recipes with live cost, nutrition and allergens. Open **Recepti → Piletina, kinoa i
    avokado → v1**, or create a recipe and take it through draft → review → approval

@@ -223,7 +223,7 @@ const SAMPLE_TESTIMONIALS = [1, 2, 3].map((n) => ({
   sortOrder: n * 10,
 }));
 
-export const seedContent = async (prisma: PrismaClient) => {
+export const seedContent = async (prisma: PrismaClient, { samples = true } = {}) => {
   for (const p of PAGES) {
     if (await prisma.cmsPage.findUnique({ where: { slug: p.slug } })) continue;
     await prisma.cmsPage.create({
@@ -243,7 +243,7 @@ export const seedContent = async (prisma: PrismaClient) => {
       data: FAQ.map((f, i) => ({ ...f, sortOrder: (i + 1) * 10, isPublished: true })),
     });
   }
-  if ((await prisma.testimonial.count()) === 0) {
+  if (samples && (await prisma.testimonial.count()) === 0) {
     await prisma.testimonial.createMany({ data: SAMPLE_TESTIMONIALS });
   }
   await fillEnglish(prisma);
